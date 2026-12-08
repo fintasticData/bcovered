@@ -87,11 +87,11 @@ const confirm: RouteAction = {
   handover: 'Record confirmed effective date and notify the client or log notification.',
   check: (_s, input) => formFieldsCheck(input, ['confirmed_effective_at', 'confirmation_source', 'channel']),
   async effect({ state, input, key, port }) {
-    if (!port.transitionServiceRequest) throw new Error('Service request transition is not available.')
-    await port.transitionServiceRequest({
+    if (!port.confirmCancellation) throw new Error('Cancellation confirm is not available.')
+    const confirmed = await port.confirmCancellation({
       request_id: state.request_id as string,
-      to_status: 'confirmed',
-      note: `Confirmed from ${input.confirmation_source} effective ${input.confirmed_effective_at}`,
+      effective_at: input.confirmed_effective_at as string,
+      confirmation_source: input.confirmation_source as string,
       key: `${key}:confirm`,
     })
     const c = clientOf(state)!
@@ -100,7 +100,11 @@ const confirm: RouteAction = {
       body: `Cancellation ${state.request_reference} notified via ${input.channel}. ${input.note ?? ''}`.trim(),
       key: `${key}:notify`,
     })
-    return asJson({ summary: 'Cancellation confirmed and client notified', notify_ref: note.reference })
+    return asJson({
+      summary: confirmed.summary || 'Cancellation confirmed and client notified',
+      notify_ref: note.reference,
+      status: confirmed.status,
+    })
   },
   apply: (_s, input, receipt) => ({
     patch: {

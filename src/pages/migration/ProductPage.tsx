@@ -1,8 +1,9 @@
 import { FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Check, Loader2, Radio } from 'lucide-react'
 import { PageHero } from './components/PageHero'
-import { MIGRATION_BASE, products, type ProductSlug } from './content/site'
+import { migAssets } from './content/assets'
+import { carTrackingDevice, MIGRATION_BASE, products, type ProductSlug } from './content/site'
 import {
   enquiryErrorMessage,
   splitName,
@@ -19,6 +20,8 @@ export default function MigrationProductPage() {
   const [result, setResult] = useState<WebsiteEnquiryResult | null>(null)
 
   if (!product) return <Navigate to={MIGRATION_BASE} replace />
+
+  const isCar = product.slug === 'car-insurance'
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -55,21 +58,80 @@ export default function MigrationProductPage() {
 
       <section className="mig-section">
         <div className="mig-wrap mig-split">
-          <div className="mig-panel" aria-hidden />
+          <div className="mig-panel mig-panel-media">
+            <img src={migAssets.productFeature[product.slug]} alt="" />
+          </div>
           <div>
             <span className="mig-eyebrow">{product.eyebrow}</span>
             <h2 className="mig-title">{product.title}</h2>
             <p className="mig-lead" style={{ margin: '0 0 1.25rem', textAlign: 'left', maxWidth: 'none' }}>
               {product.body}
             </p>
-            <a className="mig-btn mig-btn-navy" href="#quote">
-              Compare quotes <ArrowRight size={16} />
-            </a>
+            <div className="mig-form-actions">
+              <a className="mig-btn mig-btn-navy" href="#quote">
+                Compare quotes <ArrowRight size={16} />
+              </a>
+              {isCar && (
+                <a className="mig-btn mig-btn-ghost" href="#tracking-device">
+                  Tracking devices <ArrowRight size={16} />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mig-section mig-section-mist" id="quote">
+      {isCar && (
+        <section className="mig-section mig-section-mist" id="tracking-device">
+          <div className="mig-wrap mig-split">
+            <div>
+              <span className="mig-eyebrow">{carTrackingDevice.eyebrow}</span>
+              <h2 className="mig-title">{carTrackingDevice.title}</h2>
+              <p className="mig-lead" style={{ margin: '0 0 1.25rem', textAlign: 'left', maxWidth: 'none' }}>
+                {carTrackingDevice.lead}
+              </p>
+              <div className="mig-benefit-grid" style={{ marginTop: '0.5rem' }}>
+                {carTrackingDevice.points.map((point) => (
+                  <div key={point} className="mig-benefit">
+                    <span className="mig-check">
+                      <Check size={16} strokeWidth={3} />
+                    </span>
+                    {point}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mig-quote-box">
+              <div
+                className="mig-cover-icon"
+                style={{ marginBottom: '1rem', width: 72, height: 72, borderRadius: 16 }}
+                aria-hidden
+              >
+                <Radio size={32} strokeWidth={1.75} />
+              </div>
+              <h3 style={{ margin: '0 0 0.75rem', color: 'var(--mig-navy)', fontSize: '1.15rem' }}>
+                What to ask when you compare
+              </h3>
+              <ul style={{ margin: '0 0 1.25rem', paddingLeft: '1.15rem', color: 'var(--mig-muted)', lineHeight: 1.55 }}>
+                {carTrackingDevice.askAbout.map((item) => (
+                  <li key={item} style={{ marginBottom: '0.45rem' }}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mig-fine" style={{ textAlign: 'left', maxWidth: 'none', marginBottom: '1rem' }}>
+                BCovered is a comparison site. Your selected insurer sets and confirms tracking conditions on the
+                policy schedule.
+              </p>
+              <a className="mig-btn mig-btn-mint" href="#quote">
+                {carTrackingDevice.cta} <ArrowRight size={16} />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="mig-section" id="quote">
         <div className="mig-wrap" style={{ maxWidth: 720 }}>
           <span className="mig-eyebrow">Quick Quote</span>
           <h2 className="mig-title">Start your {product.shortLabel.toLowerCase()} comparison</h2>

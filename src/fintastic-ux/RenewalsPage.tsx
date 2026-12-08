@@ -5,6 +5,8 @@ import { PageHeader } from '@/broker/PageHeader'
 import { RightSlideout } from '@/broker/shared/RightSlideout'
 import { Page } from '@/broker/shared/ui'
 import { Button } from '@/components/ui/button'
+import { useDataCategory } from '@/lib/supabase/category'
+import { newKey, policyClaimsApi, usePolicyClaimsMutation, useRenewalsList } from '@/copilot/policyClaimsApi'
 import { ChangeReviewView, type TermField } from './ChangeReviewView'
 import { ViewModeToggle } from './ViewModeToggle'
 import { useLayoutView } from './useLayoutView'
@@ -25,6 +27,12 @@ import {
   filterRenewalRows,
   type WorkingQueueFilters,
 } from './WorkingQueueGrid'
+import {
+  usePublishWorkspaceSelection,
+  useRegisterWorkspaceFilters,
+  type WorkspaceFilterRegistration,
+} from '@/broker/shell'
+import { STATUS_LABEL, type RenewalStatus } from './renewalsDemo'
 
 const FILTER_STORAGE_KEY = 'bcovered_renewals_queue_filters_v1'
 
@@ -55,10 +63,47 @@ function writeStoredFilters(f: WorkingQueueFilters) {
   }
 }
 
+function mapLiveRenewal(r: {
+  id: string
+  policy_id?: string
+  policy_number: string | null
+  cover_type: string | null
+  premium_amount: number | null
+  renewal_date: string | null
+  expiry_date: string | null
+  customer_name: string | null
+  person_id: string
+  open_renewal_request_id?: string | null
+}): RenewalRow {
+  const premium = Number(r.premium_amount ?? 0)
+  const renewalDate = r.renewal_date ?? r.expiry_date ?? ''
+  return {
+    id: r.id,
+    client: r.customer_name ?? 'Customer',
+    policyNumber: r.policy_number ?? '—',
+    coverType: r.cover_type ?? 'Short-term',
+    expiringExcess: 0,
+    proposedExcess: 0,
+    expiringPremium: premium,
+    proposedPremium: premium,
+    status: 'no_change',
+    period: renewalDate ? `Renewal ${renewalDate}` : 'Upcoming',
+    renewalDate,
+    sumInsured: 0,
+    customerId: r.person_id,
+    policyId: r.policy_id ?? r.id,
+    openRenewalRequestId: r.open_renewal_request_id ?? null,
+    isDemo: false,
+  }
+}
+
 export default function RenewalsPage() {
+  const category = useDataCategory()
+  const renewalsQuery = useRenewalsList(120)
+  const confirmRenewal = usePolicyClaimsMutation(policyClaimsApi.confirmRenewal)
   const { view, setView, isFintastic } = useLayoutView('fintastic')
   const [params, setParams] = useSearchParams()
-  const [focusedId, setFocusedId] = useState(RENEWAL_DEMO[0].id)
+  const [focusedId, setFocusedId] = useState('')
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [showAllTerms, setShowAllTerms] = useState(false)
   const [actionMenu, setActionMenu] = useState<ContextMenuState>(null)
@@ -72,11 +117,69 @@ export default function RenewalsPage() {
   const [policyDrawerRow, setPolicyDrawerRow] = useState<RenewalRow | null>(null)
   const [focusHiddenBanner, setFocusHiddenBanner] = useState(false)
 
+  const filterReg = useMemo((): WorkspaceFilterRegistration => {
+    const statuses = (Object.keys(STATUS_LABEL) as RenewalStatus[]).map((s) => ({
+      id: `status:${s}`,
+      label: STATUS_LABEL[s],
+      active: filters.status === s,
+      onPunch: () => {
+        const next: WorkingQueueFilters = {
+          ...filters,
+          status: filters.status === s ? 'all' : s,
+        }
+        setFilters(next)
+        writeStoredFilters(next)
+      },
+    }))
+    const activeCount =
+      (filters.search.trim() ? 1 : 0) +
+      (filters.status !== 'all' ? 1 : 0) +
+      (filters.dateFrom || filters.dateTo ? 1 : 0)
+    return {
+      deskId: 'renewals',
+      title: 'Renewals filters',
+      subtitle: 'Working queue · punch a status chip',
+      activeCount,
+      clearAll: () => {
+        setFilters(EMPTY_QUEUE_FILTERS)
+        writeStoredFilters(EMPTY_QUEUE_FILTERS)
+      },
+      chips: statuses,
+    }
+  }, [filters])
+
+  useRegisterWorkspaceFilters(filterReg)
+
+  const selectionPub = useMemo(
+    () =>
+      checked.size > 0
+        ? {
+            type: 'renewals' as const,
+            ids: [...checked],
+            label: `${checked.size} selected renewal${checked.size === 1 ? '' : 's'}`,
+            workspacePath: '/broker/renewals',
+          }
+        : null,
+    [checked],
+  )
+  usePublishWorkspaceSelection(selectionPub)
+
+  const liveRows = useMemo(
+    () => (renewalsQuery.data ?? []).map(mapLiveRenewal),
+    [renewalsQuery.data],
+  )
+  const rows = useMemo(() => {
+    if (liveRows.length > 0) return liveRows
+    return category === 'sample' ? RENEWAL_DEMO : []
+  }, [category, liveRows])
+
   /** Deep-link: ?focus= keeps focus; restore filters from session unless URL clears them. */
   useEffect(() => {
     const focus = params.get('focus')
-    if (focus && RENEWAL_DEMO.some((r) => r.id === focus)) {
+    if (focus && rows.some((r) => r.id === focus)) {
       setFocusedId(focus)
+    } else if (!focusedId && rows[0]) {
+      setFocusedId(rows[0].id)
     }
 
     const q = params.get('q')
@@ -94,21 +197,21 @@ export default function RenewalsPage() {
       setFilters(next)
       writeStoredFilters(next)
     }
-  }, [params])
+  }, [focusedId, params, rows])
 
   useEffect(() => {
     writeStoredFilters(filters)
   }, [filters])
 
-  const filtered = useMemo(() => filterRenewalRows(RENEWAL_DEMO, filters), [filters])
+  const filtered = useMemo(() => filterRenewalRows(rows, filters), [filters, rows])
 
   useEffect(() => {
     const focus = params.get('focus') ?? focusedId
     const inFiltered = filtered.some((r) => r.id === focus)
-    setFocusHiddenBanner(Boolean(focus) && !inFiltered && filtered.length !== RENEWAL_DEMO.length)
-  }, [filtered, focusedId, params])
+    setFocusHiddenBanner(Boolean(focus) && !inFiltered && filtered.length !== rows.length)
+  }, [filtered, focusedId, params, rows.length])
 
-  const focused = RENEWAL_DEMO.find((r) => r.id === focusedId) ?? RENEWAL_DEMO[0]
+  const focused = rows.find((r) => r.id === focusedId) ?? rows[0] ?? RENEWAL_DEMO[0]
   const fields: TermField[] = renewalFieldsFromRow(focused)
 
   const setFocus = (id: string) => {
@@ -161,6 +264,55 @@ export default function RenewalsPage() {
     setDraftOpen(true)
   }
 
+  const runConfirmRenewal = async (row: RenewalRow) => {
+    if (row.isDemo || !row.policyId) {
+      notify('Demo renewals cannot be confirmed — wait for live policy rows.')
+      return
+    }
+    try {
+      const r = await confirmRenewal.mutateAsync({
+        request_id: row.openRenewalRequestId ?? null,
+        policy_id: row.policyId,
+        new_effective_at: row.renewalDate || null,
+        new_premium: row.proposedPremium,
+        confirmation_source: 'broker',
+        key: newKey(),
+      })
+      notify(r.summary || `Renewal confirmed · ${row.policyNumber}`)
+      void renewalsQuery.refetch()
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Renewal confirm failed')
+    }
+  }
+
+  const confirmSelected = async () => {
+    const live = rows.filter((r) => checked.has(r.id) && r.isDemo === false && r.policyId)
+    if (!live.length) {
+      notify('No live renewals selected — SAMPLE demo rows cannot be confirmed.')
+      return
+    }
+    let ok = 0
+    let fail = 0
+    for (const row of live) {
+      try {
+        await confirmRenewal.mutateAsync({
+          request_id: row.openRenewalRequestId ?? null,
+          policy_id: row.policyId!,
+          new_effective_at: row.renewalDate || null,
+          new_premium: row.proposedPremium,
+          confirmation_source: 'broker',
+          key: newKey(),
+        })
+        ok += 1
+      } catch {
+        fail += 1
+      }
+    }
+    setChecked(new Set())
+    void renewalsQuery.refetch()
+    notify(`Confirmed ${ok} renewal(s)${fail ? ` · ${fail} failed` : ''}`)
+  }
+
   const menuFor = (row: RenewalRow): ContextMenuItem[] => [
     {
       id: 'discuss',
@@ -169,16 +321,16 @@ export default function RenewalsPage() {
       onSelect: () => openDiscussDraft(row),
     },
     {
+      id: 'confirm',
+      label: row.isDemo ? 'Confirm renewal (live only)' : 'Confirm renewal',
+      icon: CheckCheck,
+      onSelect: () => void runConfirmRenewal(row),
+    },
+    {
       id: 'send',
       label: 'Send proposal',
       icon: Send,
       onSelect: () => notify(`Send renewal proposal · ${row.policyNumber} (demo)`),
-    },
-    {
-      id: 'mark',
-      label: 'Mark reviewed',
-      icon: CheckCheck,
-      onSelect: () => notify(`Marked reviewed · ${row.client} (demo)`),
     },
   ]
 
@@ -230,11 +382,14 @@ export default function RenewalsPage() {
             changeFrom={zar(focused.expiringExcess)}
             changeTo={zar(focused.proposedExcess)}
             fields={fields}
-            primaryActionLabel="Discuss renewal"
-            onPrimaryAction={() => openDiscussDraft(focused)}
+            primaryActionLabel={focused.isDemo === false ? 'Confirm renewal' : 'Discuss renewal'}
+            onPrimaryAction={() => {
+              if (focused.isDemo === false) void runConfirmRenewal(focused)
+              else openDiscussDraft(focused)
+            }}
             bulkCount={checked.size}
-            bulkActionLabel={checked.size > 1 ? `Review ${checked.size} selected renewals` : undefined}
-            onBulkAction={() => notify(`Review ${checked.size} selected renewals (demo · checked only)`)}
+            bulkActionLabel={checked.size > 1 ? `Confirm ${checked.size} selected renewals` : undefined}
+            onBulkAction={() => void confirmSelected()}
             showAllTerms={showAllTerms}
             onToggleAllTerms={() => setShowAllTerms((v) => !v)}
           />
@@ -254,9 +409,22 @@ export default function RenewalsPage() {
           <p className="text-xs text-navy-600">
             {focused.policyNumber} · Excess {zar(focused.expiringExcess)} → {zar(focused.proposedExcess)}
           </p>
-          <Button size="sm" variant="accent" className="mt-2" type="button" onClick={() => openDiscussDraft(focused)}>
-            <MessageSquare /> Discuss renewal
-          </Button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {focused.isDemo === false ? (
+              <Button
+                size="sm"
+                variant="accent"
+                type="button"
+                disabled={confirmRenewal.isPending}
+                onClick={() => void runConfirmRenewal(focused)}
+              >
+                <CheckCheck /> Confirm renewal
+              </Button>
+            ) : null}
+            <Button size="sm" variant="outline" type="button" onClick={() => openDiscussDraft(focused)}>
+              <MessageSquare /> Discuss
+            </Button>
+          </div>
         </div>
       )}
 
@@ -266,9 +434,23 @@ export default function RenewalsPage() {
         </p>
       )}
 
+      {renewalsQuery.isError && (
+        <p className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          Could not load renewals from the policy book. {category === 'sample' ? 'Showing SAMPLE demo rows.' : 'No demo fallback in Live.'}
+        </p>
+      )}
+      {liveRows.length > 0 && (
+        <p className="mb-3 text-xs text-navy-600">
+          Showing {liveRows.length} in-force policies with renewal/expiry dates (next 120 days).
+        </p>
+      )}
+      {liveRows.length === 0 && category === 'sample' && !renewalsQuery.isLoading && (
+        <p className="mb-3 text-xs text-amber-800">No live renewals yet — SAMPLE demo queue shown.</p>
+      )}
+
       <WorkingQueueGrid
-        rows={RENEWAL_DEMO}
-        focusedId={focused.id}
+        rows={rows}
+        focusedId={focused?.id ?? ''}
         onFocus={setFocus}
         checkedIds={checked}
         onToggleCheck={toggleCheck}
@@ -311,9 +493,10 @@ export default function RenewalsPage() {
             size="sm"
             variant="outline"
             className="border-white/20 bg-transparent text-white hover:bg-white/10"
-            onClick={() => notify(`Mark as reviewed · ${checked.size} selected (demo)`)}
+            disabled={confirmRenewal.isPending}
+            onClick={() => void confirmSelected()}
           >
-            Mark as reviewed
+            Confirm selected
           </Button>
         </div>
       )}

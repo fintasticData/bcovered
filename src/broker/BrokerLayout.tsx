@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronsLeft, ChevronsRight, ChevronDown, ChevronUp, CircleHelp, ExternalLink, FlaskConical, Layers, LifeBuoy, Menu, Newspaper, Search, ShieldAlert, Sparkles, X } from 'lucide-react'
+import { Bot, ChevronsLeft, ChevronsRight, ChevronDown, ChevronUp, CircleHelp, ExternalLink, Filter, FlaskConical, Layers, LifeBuoy, List, Menu, Newspaper, Search, ShieldAlert, Sparkles, X } from 'lucide-react'
 import { useApprovals, useMe } from '@/api/hooks'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
@@ -10,21 +10,12 @@ import { fetchOrganisationMedia } from '@/lib/supabase/organisations'
 import { isFeatureOn } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { LoadingState } from './PageHeader'
-import { MARKET_ACTIVE, MARKET_DOT, MARKET_LABEL, MORE_NAV, PRIMARY_NAV, TERM_LABEL, TERM_STYLE, itemMatches, type NavItem, type NavSection, type Term } from './navConfig'
+import { MARKET_ACTIVE, MARKET_DOT, MARKET_LABEL, MORE_NAV, PRIMARY_NAV, TERM_LABEL, TERM_STYLE, itemMatches, viewMatches, type NavItem, type NavSection, type Term } from './navConfig'
 import { WorkspaceContextPanel } from './WorkspaceContextPanel'
 import { FintasticDemoHost } from '@/fintastic-ux'
 import { BrokerSpecialAlertsBar } from '@/broker/alerts/BrokerSpecialAlertsBar'
 import { useBrokerClaimAlerts } from '@/copilot/policyClaimsApi'
-
-const COLLAPSED_KEY = 'bc.nav.collapsed'
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
+import { FiltersTab, ShellAvaPanel, useWorkspaceShell, type ShellTab } from './shell'
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   const { data: me } = useMe()
@@ -72,6 +63,12 @@ function useVisibleMoreSections(): NavSection[] {
   return MORE_NAV.filter((s) => allowed(s.roles) && (!s.feature || isFeatureOn(s.feature)))
     .map((s) => ({ ...s, items: s.items.filter((i) => allowed(i.roles) && (!i.feature || isFeatureOn(i.feature))) }))
     .filter((s) => s.items.length > 0)
+}
+
+function useVisiblePrimaryNav(): NavItem[] {
+  const { data: me } = useMe()
+  const allowed = (roles?: string[]) => !roles || Boolean(me?.role && roles.includes(me.role))
+  return PRIMARY_NAV.filter((i) => allowed(i.roles) && (!i.feature || isFeatureOn(i.feature)))
 }
 
 function NavItemLink({
@@ -128,8 +125,82 @@ function NavItemLink({
   )
 }
 
+function PrimaryNavItem({
+  item,
+  pathname,
+  search,
+  collapsed,
+  pending,
+  claimAlerts,
+}: {
+  item: NavItem
+  pathname: string
+  search: string
+  collapsed: boolean
+  pending: number
+  claimAlerts: number
+}) {
+  const active = itemMatches(item, pathname)
+  const [open, setOpen] = useState(active && Boolean(item.views?.length))
+  useEffect(() => {
+    if (active && item.views?.length) setOpen(true)
+  }, [active, item.views?.length])
+
+  if (!item.views?.length || collapsed) {
+    return (
+      <NavItemLink
+        item={item}
+        pathname={pathname}
+        collapsed={collapsed}
+        pending={pending}
+        claimAlerts={claimAlerts}
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-0.5">
+      <div className="flex items-center gap-0.5">
+        <div className="min-w-0 flex-1">
+          <NavItemLink item={item} pathname={pathname} collapsed={false} pending={pending} claimAlerts={claimAlerts} />
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`${open ? 'Collapse' : 'Expand'} ${item.label} views`}
+          onClick={() => setOpen((o) => !o)}
+          className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-navy-300 hover:bg-white/5 hover:text-white"
+        >
+          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+      {open && (
+        <div className="ml-3 space-y-0.5 border-l border-white/10 pl-2">
+          {item.views.map((view) => {
+            const viewActive = viewMatches(view, pathname, search)
+            return (
+              <Link
+                key={view.to}
+                to={view.to}
+                aria-current={viewActive ? 'page' : undefined}
+                className={cn(
+                  'block rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  viewActive ? 'bg-brand-500/25 text-brand-100' : 'text-navy-300 hover:bg-white/5 hover:text-white',
+                )}
+              >
+                {view.label}
+              </Link>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function NavLinks({ collapsed, pending, claimAlerts }: { collapsed: boolean; pending: number; claimAlerts: number }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const primaryNav = useVisiblePrimaryNav()
   const moreSections = useVisibleMoreSections()
   const moreActive = moreSections.some((s) => s.items.some((i) => itemMatches(i, pathname)))
   const [moreOpen, setMoreOpen] = useState(moreActive)
@@ -155,11 +226,12 @@ function NavLinks({ collapsed, pending, claimAlerts }: { collapsed: boolean; pen
   return (
     <nav className="scroll-area flex-1 px-2 py-3" aria-label="Broker sections">
       <div className="space-y-1">
-        {PRIMARY_NAV.map((item) => (
-          <NavItemLink
+        {primaryNav.map((item) => (
+          <PrimaryNavItem
             key={item.to}
             item={item}
             pathname={pathname}
+            search={search}
             collapsed={collapsed}
             pending={pending}
             claimAlerts={claimAlerts}
@@ -337,9 +409,79 @@ export default function BrokerLayout() {
   return <ActiveBrokerLayout />
 }
 
+const SHELL_TABS: Array<{ id: ShellTab; label: string; icon: typeof List }> = [
+  { id: 'menu', label: 'Menu', icon: List },
+  { id: 'filters', label: 'Filters', icon: Filter },
+  { id: 'ava', label: 'Ava', icon: Bot },
+]
+
+function ShellTabBar({
+  tab,
+  onTab,
+  filterCount,
+  collapsed,
+}: {
+  tab: ShellTab
+  onTab: (t: ShellTab) => void
+  filterCount: number
+  collapsed?: boolean
+}) {
+  if (collapsed) {
+    return (
+      <div className="flex flex-col items-center gap-1 px-1 py-2" role="tablist" aria-label="Left panel">
+        {SHELL_TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-label={label}
+            title={label}
+            onClick={() => onTab(id)}
+            className={cn(
+              'relative grid h-9 w-9 cursor-pointer place-items-center rounded-lg',
+              tab === id ? 'bg-white/15 text-white' : 'text-navy-300 hover:bg-white/5 hover:text-white',
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {id === 'filters' && filterCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-brand-400" aria-hidden />
+            )}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-3 flex gap-1 rounded-xl bg-white/5 p-1" role="tablist" aria-label="Left panel">
+      {SHELL_TABS.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          onClick={() => onTab(id)}
+          className={cn(
+            'relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition',
+            tab === id ? 'bg-white/15 text-white shadow-sm' : 'text-navy-300 hover:text-white',
+          )}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          {label}
+          {id === 'filters' && filterCount > 0 && (
+            <span className="rounded-full bg-brand-500 px-1.5 text-[10px] font-bold text-white">{filterCount}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function ActiveBrokerLayout() {
-  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const { tab, width, collapsed, filters, setTab, setCollapsed, setWidth } = useWorkspaceShell()
   const [drawer, setDrawer] = useState(false)
+  const [drawerTab, setDrawerTab] = useState<ShellTab>('menu')
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const { data: pending = [] } = useApprovals(['pending'])
@@ -350,15 +492,10 @@ function ActiveBrokerLayout() {
   const mode = CATEGORY_LABEL[category]
   const orgName = me?.organisation?.name ?? 'Brokerage'
   const business = pathname.startsWith('/broker/commercial') || (pathname === '/broker/workspace' && new URLSearchParams(search).get('lens') === 'commercial')
+  const filterCount = filters?.activeCount ?? 0
+  const dragRef = useRef<{ startX: number; startW: number } | null>(null)
 
   useEffect(() => setDrawer(false), [pathname])
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0')
-    } catch {
-      // storage unavailable (private mode); the choice lasts for this visit only
-    }
-  }, [collapsed])
   useEffect(() => {
     if (!drawer) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false)
@@ -366,48 +503,123 @@ function ActiveBrokerLayout() {
     return () => document.removeEventListener('keydown', onKey)
   }, [drawer])
 
+  const onResizeStart = useCallback(
+    (e: { preventDefault: () => void; clientX: number }) => {
+      e.preventDefault()
+      dragRef.current = { startX: e.clientX, startW: width }
+      const onMove = (ev: MouseEvent) => {
+        if (!dragRef.current) return
+        setWidth(dragRef.current.startW + (ev.clientX - dragRef.current.startX))
+      }
+      const onUp = () => {
+        dragRef.current = null
+        document.removeEventListener('mousemove', onMove)
+        document.removeEventListener('mouseup', onUp)
+      }
+      document.addEventListener('mousemove', onMove)
+      document.addEventListener('mouseup', onUp)
+    },
+    [width, setWidth],
+  )
+
+  const openDrawer = (t: ShellTab = 'menu') => {
+    setDrawerTab(t)
+    setDrawer(true)
+  }
+
+  const shellBody = (activeTab: ShellTab, rail: boolean, mountAva: boolean) => (
+    <>
+      {!rail && activeTab === 'menu' && (
+        <NavLinks collapsed={false} pending={pending.length} claimAlerts={claimAlertCount} />
+      )}
+      {!rail && activeTab === 'filters' && <FiltersTab />}
+      {/* Ava stays mounted across Menu/Filters so conversation survives; unmount only for mobile drawer swap */}
+      {mountAva ? <ShellAvaPanel hidden={rail || activeTab !== 'ava'} /> : null}
+      {rail && (
+        <div className="flex flex-1 flex-col items-center gap-2 px-1 pt-2">
+          <span className="sr-only">Collapsed rail — choose Menu, Filters or Ava above</span>
+        </div>
+      )}
+    </>
+  )
+
   return (
     <div className="flex h-dvh bg-mist text-navy-900">
       <aside
-        className={cn('hidden shrink-0 flex-col border-r border-navy-800/10 bg-navy-900 text-navy-100 transition-[width] lg:flex', collapsed ? 'w-16' : 'w-64')}
-        aria-label="Broker navigation"
+        className={cn(
+          'relative hidden shrink-0 flex-col border-r border-navy-800/10 bg-navy-900 text-navy-100 lg:flex',
+          collapsed ? 'w-16' : '',
+        )}
+        style={collapsed ? undefined : { width }}
+        aria-label="Broker left panel"
       >
         <div className={cn('flex h-14 items-center', collapsed ? 'justify-center px-2' : 'px-4')}>
           <Brand collapsed={collapsed} />
         </div>
-        <NavLinks collapsed={collapsed} pending={pending.length} claimAlerts={claimAlertCount} />
+        <ShellTabBar
+          tab={tab}
+          onTab={(t) => {
+            setTab(t)
+            if (collapsed) setCollapsed(false)
+          }}
+          filterCount={filterCount}
+          collapsed={collapsed}
+        />
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {shellBody(tab, collapsed, !(drawer && drawerTab === 'ava'))}
+        </div>
         <WorkspaceContextPanel collapsed={collapsed} />
         <div className="space-y-1 border-t border-white/10 px-2 py-3">
           <HelpMenu collapsed={collapsed} />
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className={cn('flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-navy-300 hover:bg-white/5 hover:text-white', collapsed && 'justify-center px-0')}
-            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-            title={collapsed ? 'Expand navigation' : undefined}
+            onClick={() => setCollapsed(!collapsed)}
+            className={cn(
+              'flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-navy-300 hover:bg-white/5 hover:text-white',
+              collapsed && 'justify-center px-0',
+            )}
+            aria-label={collapsed ? 'Expand left panel' : 'Collapse left panel'}
+            title={collapsed ? 'Expand left panel' : undefined}
           >
             {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
             {!collapsed && 'Collapse'}
           </button>
         </div>
+        {!collapsed && (
+          <button
+            type="button"
+            aria-label="Resize left panel"
+            title="Drag to resize"
+            onMouseDown={onResizeStart}
+            className="absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize border-0 bg-transparent hover:bg-brand-500/40"
+          />
+        )}
       </aside>
 
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Broker navigation">
-          <button type="button" className="absolute inset-0 cursor-pointer bg-navy-900/50" onClick={() => setDrawer(false)} aria-label="Close navigation" />
-          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col bg-navy-900 text-navy-100 shadow-2xl animate-rise">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Broker left panel">
+          <button type="button" className="absolute inset-0 cursor-pointer bg-navy-900/50" onClick={() => setDrawer(false)} aria-label="Close panel" />
+          <aside className="relative flex h-full w-[min(22rem,90vw)] max-w-[90vw] flex-col bg-navy-900 text-navy-100 shadow-2xl animate-rise">
             <div className="flex h-14 items-center justify-between gap-2 px-4">
               <Brand />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
                 className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-navy-200 hover:bg-white/10"
-                aria-label="Close navigation"
+                aria-label="Close panel"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <NavLinks collapsed={false} pending={pending.length} claimAlerts={claimAlertCount} />
+            <ShellTabBar tab={drawerTab} onTab={setDrawerTab} filterCount={filterCount} />
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {drawerTab === 'menu' && (
+                <NavLinks collapsed={false} pending={pending.length} claimAlerts={claimAlertCount} />
+              )}
+              {drawerTab === 'filters' && <FiltersTab />}
+              {drawerTab === 'ava' && <ShellAvaPanel />}
+              {drawerTab !== 'ava' && <span className="sr-only">Ava conversation resumes when you open the Ava tab</span>}
+            </div>
             <WorkspaceContextPanel collapsed={false} />
             <div className="space-y-1 border-t border-white/10 px-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <HelpMenu collapsed={false} />
@@ -421,13 +633,30 @@ function ActiveBrokerLayout() {
           <div className="flex min-w-0 items-center gap-2 lg:hidden">
             <button
               type="button"
-              onClick={() => setDrawer(true)}
+              onClick={() => openDrawer('menu')}
               className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
-              aria-label="Open navigation"
+              aria-label="Open menu"
               aria-expanded={drawer}
             >
               <Menu className="h-5 w-5" />
               {pending.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-amber-400 ring-2 ring-white" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={() => openDrawer('filters')}
+              className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
+              aria-label="Open filters"
+            >
+              <Filter className="h-5 w-5" />
+              {filterCount > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-brand-500 ring-2 ring-white" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={() => openDrawer('ava')}
+              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
+              aria-label="Open Ava"
+            >
+              <Bot className="h-5 w-5" />
             </button>
             <span className="truncate text-sm font-semibold text-navy-900">
               {mode} · {orgName}

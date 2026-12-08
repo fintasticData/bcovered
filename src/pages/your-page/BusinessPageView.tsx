@@ -54,6 +54,14 @@ import {
 import { DeskShell } from '@/pages/your-page/DeskShell'
 import { buildBusinessValuesSummary } from '@/pages/your-page/buildValuesPaymentsSummary'
 import { ValuesPaymentsPanel } from '@/pages/your-page/ValuesPaymentsPanel'
+import {
+  assetMatchesBoardSegment,
+  attachAssetInvoice,
+  getAssetInvoice,
+  type BusinessBoardSegment,
+} from '@/lib/businessAssetInvoiceStore'
+import { zar } from '@/lib/money'
+import { useAttachAssetInvoice } from '@/broker/workboard/workboardApi'
 
 type AssetListLayout = 'table' | 'cards' | 'map'
 
@@ -106,10 +114,40 @@ export function BusinessPageView({
   const [rowMenu, setRowMenu] = useState<ContextMenuState>(null)
   const [locationFilter, setLocationFilter] = useState<string>('')
   const [classFilter, setClassFilter] = useState<string>('')
+  const [boardSegment, setBoardSegment] = useState<BusinessBoardSegment>('all')
   const [cardQuery, setCardQuery] = useState('')
+  const [invoiceTick, setInvoiceTick] = useState(0)
+  const [coverRequestNote, setCoverRequestNote] = useState<string | null>(null)
+  const attachInvoiceMut = useAttachAssetInvoice()
   const listLayout = parseListLayout(params.get('layout'))
   const { view, setView, isFintastic } = useLayoutView('fintastic')
   const riskProfilePath = `${basePath}/risk-profile`
+
+  const persistInvoice = (asset: BusinessPageAsset) => {
+    const local = attachAssetInvoice({
+      assetId: asset.id,
+      profileId: dto?.profile_id ?? 'demo-profile',
+      label: `Invoice · ${asset.display_label}`,
+      amount: asset.declared_value ?? null,
+      note: 'Attached from Business board',
+    })
+    setInvoiceTick((t) => t + 1)
+    setCoverRequestNote(`Invoice attached for ${asset.display_label}. Broker can retrieve it on the cover request.`)
+    if (dto?.profile_id) {
+      void attachInvoiceMut
+        .mutateAsync({
+          asset_id: asset.id,
+          profile_id: dto.profile_id,
+          label: local.label,
+          amount: local.amount,
+          note: local.note ?? null,
+        })
+        .catch(() => {
+          /* local store remains */
+        })
+    }
+    return local
+  }
 
   const setDeskTab = (tab: BusinessDeskTab) => {
     setParams(
@@ -266,6 +304,7 @@ export function BusinessPageView({
     return base.filter((a) => {
       if (listLayout !== 'map' && locationFilter && a.location_id !== locationFilter) return false
       if (classFilter && a.asset_class !== classFilter) return false
+      if (!assetMatchesBoardSegment(a.asset_class, boardSegment)) return false
       if (
         q &&
         !`${a.display_label} ${a.asset_class} ${a.location_name ?? ''} ${a.description}`.toLowerCase().includes(q)
@@ -274,7 +313,7 @@ export function BusinessPageView({
       }
       return true
     })
-  }, [dto, locationFilter, classFilter, cardQuery, listLayout, mapPlaceId, mapAreaId])
+  }, [dto, locationFilter, classFilter, boardSegment, cardQuery, listLayout, mapPlaceId, mapAreaId, invoiceTick])
 
   const runPrimaryFor = (asset: BusinessPageAsset) => {
     const action = primaryActionFor(assetStatus(asset))
@@ -287,12 +326,15 @@ export function BusinessPageView({
   }
 
   const clearFilters = () => {
+    setBoardSegment('all')
     setLocationFilter('')
     setClassFilter('')
     setCardQuery('')
   }
 
-  const hasActiveFilters = Boolean(locationFilter || classFilter || (listLayout === 'cards' && cardQuery.trim()))
+  const hasActiveFilters = Boolean(
+    boardSegment !== 'all' || locationFilter || classFilter || ((listLayout === 'cards' || listLayout === 'map') && cardQuery.trim()),
+  )
 
   const menuFor = (asset: BusinessPageAsset): ContextMenuItem[] => {
     const status = assetStatus(asset)
@@ -554,6 +596,8 @@ export function BusinessPageView({
     const gaps = missingRequiredFields(asset)
     const status = assetStatus(asset)
     const action = primaryActionFor(status)
+    const invoice = getAssetInvoice(asset.id)
+    const canRequest = action.kind === 'request_cover' || status === 'awaiting_cover' || status === 'value_missing'
     return (
       <SelectedItemHubView
         title={asset.display_label}
@@ -561,13 +605,23 @@ export function BusinessPageView({
         statusTone={hubStatusTone(status)}
         imageUrl={asset.photo_url ?? undefined}
         imageAlt={asset.display_label}
-        primaryActionLabel={action.label}
+        primaryActionLabel={canRequest ? 'Request cover' : action.label}
         onPrimaryAction={
           readOnly || action.kind === 'none'
             ? undefined
             : () => {
-                if (action.kind === 'review_risk') {
+                if (action.kind === 'review_risk' || action.kind === 'confirm_values') {
                   navigate(riskProfilePath)
+                  return
+                }
+                if (canRequest) {
+                  const inv = getAssetInvoice(asset.id)
+                  setCoverRequestNote(
+                    inv
+                      ? `Cover requested for ${asset.display_label}. Invoice “${inv.label}” attached for your broker.`
+                      : `Cover requested for ${asset.display_label}. Attach an invoice so your broker can retrieve it.`,
+                  )
+                  onWorkingOn?.(asset.display_label)
                   return
                 }
                 setSelected(asset)
@@ -576,7 +630,21 @@ export function BusinessPageView({
               }
         }
         onClose={closeAsset}
-        spokes={hubSpokes(asset)}
+        spokes={[
+          ...hubSpokes(asset),
+          {
+            id: 'invoice',
+            title: 'Invoice',
+            body: (
+              <p className="font-medium">
+                {invoice
+                  ? `${invoice.label}${invoice.amount != null ? ` · ${zar(invoice.amount)}` : ''}`
+                  : 'No invoice attached'}
+              </p>
+            ),
+            onClick: readOnly ? undefined : () => persistInvoice(asset),
+          },
+        ].slice(0, 4)}
         headerActions={
           <Button
             size="sm"
@@ -592,24 +660,53 @@ export function BusinessPageView({
           </Button>
         }
         copilotMessage={
-          gaps.length
-            ? `A few details still help cover: ${gaps
-                .slice(0, 2)
-                .map((g) => g.label)
-                .join(', ')}.`
-            : status === 'awaiting_cover'
-              ? 'Values look ready — ask your broker to place cover.'
-              : undefined
+          coverRequestNote && selected?.id === asset.id
+            ? coverRequestNote
+            : invoice
+              ? `Invoice on file (${invoice.label}). Request cover to send it to your broker.`
+              : gaps.length
+                ? `A few details still help cover: ${gaps
+                    .slice(0, 2)
+                    .map((g) => g.label)
+                    .join(', ')}.`
+                : status === 'awaiting_cover'
+                  ? 'Values look ready — request cover or ask Russ.'
+                  : 'Attach an invoice, then request cover for this asset.'
         }
         copilotAction={
-          onAskRuss && !readOnly ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onAskRuss({ assetIds: [asset.id], label: asset.display_label })}
-            >
-              Ask Russ
-            </Button>
+          !readOnly ? (
+            <div className="flex flex-wrap gap-2">
+              {!invoice ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  onClick={() => persistInvoice(asset)}
+                >
+                  Attach invoice
+                </Button>
+              ) : null}
+              {onAskRuss ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  onClick={() => onAskRuss({ assetIds: [asset.id], label: asset.display_label })}
+                >
+                  Ask Russ
+                </Button>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+        invoicePreview={
+          invoice ? (
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold text-navy-900">{invoice.label}</p>
+              <p className="text-navy-600">Attached {new Date(invoice.attachedAt).toLocaleString()}</p>
+              {invoice.amount != null ? <p className="tabular-nums text-navy-800">{zar(invoice.amount)}</p> : null}
+              <p className="text-xs font-semibold text-emerald-800">Broker can retrieve this on the cover request.</p>
+            </div>
           ) : undefined
         }
       />
@@ -865,8 +962,35 @@ export function BusinessPageView({
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <h2 className="mr-auto text-sm font-semibold text-navy-900">Asset register</h2>
+            <h2 className="mr-auto text-sm font-semibold text-navy-900">Business assets</h2>
             <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex rounded-lg border border-navy-800/15 bg-white p-0.5"
+              role="group"
+              aria-label="Board segment"
+            >
+              {(
+                [
+                  ['all', 'All'],
+                  ['fleet', 'Fleet'],
+                  ['property', 'Property'],
+                  ['equipment', 'Equipment'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={cn(
+                    'cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold',
+                    boardSegment === id ? 'bg-navy-900 text-white' : 'text-navy-700 hover:bg-mist',
+                  )}
+                  aria-pressed={boardSegment === id}
+                  onClick={() => setBoardSegment(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <label className="sr-only" htmlFor="bp-location-filter">
               Location
             </label>

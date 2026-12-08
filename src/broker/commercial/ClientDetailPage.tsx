@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Check, FileStack, Loader2, Network, Pencil, Sparkles, X } from 'lucide-react'
 import type { BusinessDetail } from '@/api/client'
 import { useCommercialClient, useUpdateCommercialClient, useUpdateTask } from '@/api/hooks'
+import { newKey, policyClaimsApi, usePolicyClaimsMutation } from '@/copilot/policyClaimsApi'
 import { AdviceNotice, ProvenanceBadge } from '@/components/commercial/badges'
 import { BuildTwinButton } from '@/components/commercial/BuildTwinButton'
 import { ExposureCard } from '@/components/commercial/ExposureCard'
@@ -205,33 +206,90 @@ export default function ClientDetailPage() {
 }
 
 function AssetTable({ assets }: { assets: BusinessDetail['assets'] }) {
+  const promote = usePolicyClaimsMutation(policyClaimsApi.promoteCommercialAssetCover)
+  const [flash, setFlash] = useState<string | null>(null)
+  const [pasLinks, setPasLinks] = useState<Record<string, { policy_id: string; insured_item_id?: string | null }>>({})
   if (!assets.length) return <p className="mt-3 text-xs text-navy-500">No assets recorded at this location.</p>
+
+  const fileCover = async (a: BusinessDetail['assets'][number]) => {
+    const policyNumber = window.prompt(
+      'Policy number to file on Stack A (PAS)',
+      `COM-${a.description.slice(0, 12).replace(/\s+/g, '-').toUpperCase()}`,
+    )
+    if (!policyNumber?.trim()) return
+    const premiumRaw = window.prompt('Monthly premium (optional)', a.declared_value != null ? String(a.declared_value) : '')
+    try {
+      const r = await promote.mutateAsync({
+        asset_id: a.id,
+        policy_number: policyNumber.trim(),
+        confirmed_effective_at: new Date().toISOString(),
+        confirmation_source: 'broker',
+        premium_amount: premiumRaw ? Number(premiumRaw) : a.declared_value,
+        premium_frequency: 'monthly',
+        insurer_name: 'Commercial insurer',
+        key: newKey(),
+      })
+      if (r.policy_id) {
+        setPasLinks((prev) => ({
+          ...prev,
+          [a.id]: { policy_id: r.policy_id!, insured_item_id: r.insured_item_id ?? null },
+        }))
+      }
+      setFlash(r.summary)
+    } catch (e) {
+      setFlash(e instanceof Error ? e.message : 'Promote failed')
+    }
+  }
+
   return (
     <div className="scroll-x -mx-5 mt-3 px-5">
-    <table className="w-full min-w-[560px] text-sm">
+    {flash && <p className="mb-2 text-xs text-navy-700">{flash}</p>}
+    <table className="w-full min-w-[640px] text-sm">
       <thead className="text-left text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
         <tr>
           <th className="py-1.5">Asset</th>
           <th className="py-1.5">Class</th>
           <th className="py-1.5">Qty</th>
           <th className="py-1.5">Declared value</th>
-          <th className="py-1.5">Basis</th>
+          <th className="py-1.5">PAS cover</th>
           <th className="py-1.5">Source</th>
+          <th className="py-1.5" />
         </tr>
       </thead>
       <tbody className="divide-y divide-navy-800/5">
-        {assets.map((a) => (
+        {assets.map((a) => {
+          const policyId = a.policy_id ?? pasLinks[a.id]?.policy_id
+          const itemId = a.insured_item_id ?? pasLinks[a.id]?.insured_item_id
+          return (
           <tr key={a.id}>
             <td className="py-1.5 text-navy-900">{a.description}</td>
             <td className="py-1.5 text-navy-700">{humanise(a.asset_class)}</td>
             <td className="py-1.5 text-navy-700">{a.quantity}</td>
             <td className="py-1.5 text-navy-700">{a.declared_value !== null ? rand(a.declared_value) : '–'}</td>
-            <td className={a.value_basis === 'replacement' ? 'py-1.5 text-navy-700' : 'py-1.5 font-medium text-amber-700'}>{a.value_basis}</td>
+            <td className="py-1.5 text-xs text-navy-700">
+              {policyId ? (
+                <Link className="font-medium text-brand-700 underline" to={`/broker/policies/${policyId}`}>
+                  Linked policy
+                </Link>
+              ) : itemId ? (
+                'Item linked · awaiting file'
+              ) : (
+                'Not linked'
+              )}
+            </td>
             <td className="py-1.5">
               <ProvenanceBadge source={a.source} />
             </td>
+            <td className="py-1.5 text-right">
+              {!policyId ? (
+                <Button size="sm" variant="outline" type="button" disabled={promote.isPending} onClick={() => void fileCover(a)}>
+                  File cover
+                </Button>
+              ) : null}
+            </td>
           </tr>
-        ))}
+          )
+        })}
       </tbody>
     </table>
     </div>

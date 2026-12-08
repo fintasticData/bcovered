@@ -105,6 +105,8 @@ export interface CustomerPageDto {
     incident_at: string | null
     next_action: string | null
     customer_update: string | null
+    booking_confirmed_at?: string | null
+    booking_slot_label?: string | null
   }>
   released_quote_count: number
 }
@@ -129,8 +131,21 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, category: DataC
 }
 
 export const customerPageApi = {
-  get: (c: DataCategory, personId?: string | null) =>
-    rpc<CustomerPageDto>('customer_page_get', { p_person_id: personId ?? null }, c),
+  get: async (c: DataCategory, personId?: string | null) => {
+    const dto = await rpc<CustomerPageDto>('customer_page_get', { p_person_id: personId ?? null }, c)
+    try {
+      const enriched = await rpc<CustomerPageDto['claims']>('customer_page_claims_json', {
+        p_person_id: dto.person_id,
+        p_category: dto.data_category,
+      }, c)
+      if (Array.isArray(enriched) && enriched.length) {
+        return { ...dto, claims: enriched }
+      }
+    } catch {
+      /* keep base claims */
+    }
+    return dto
+  },
   requestItem: (
     c: DataCategory,
     a: {

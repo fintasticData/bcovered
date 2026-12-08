@@ -96,6 +96,12 @@ export interface RoutePort {
     notes?: string | null
     key: string
   }): Promise<{ id: string; reference: string }>
+  confirmCancellation?(a: {
+    request_id: string
+    effective_at: string
+    confirmation_source: string
+    key: string
+  }): Promise<{ summary: string; status?: string }>
   filePolicy?(a: {
     person_id: string
     policy_number: string
@@ -113,6 +119,7 @@ export interface RoutePort {
     item_label?: string | null
     item_type?: string | null
     excess?: number | null
+    item_id?: string | null
     key: string
   }): Promise<{ id: string; reference: string; policy_number?: string | null }>
   /** After filing: record sale from accepted offer, set lead Live, complete Confirm-cover tasks. */

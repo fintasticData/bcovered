@@ -2,11 +2,11 @@ import { ToolError } from '../lib/errors'
 import { insertDemoBusinesses } from '../demo/demoBusinesses'
 import type { ScopeType } from './lifeSchema'
 import { GLOBAL_TABLES, type Row, type TableName, type Tables } from './schema'
-import { seedTables, TENANT_ID } from './seed'
+import { SEED_IDS, seedTables, TENANT_ID } from './seed'
 
 /** Bumped when stored rows gain required fields, so an older browser copy is replaced by fresh seed data. */
-/** v11: commercial asset mobility + Thali cold room / manager phone map demo. */
-const STORAGE_KEY = 'insureflow_demo_v11'
+/** v12: Ava motor renewal cast — Priya Naidoo (customer) + Lerato Molefe (broker). */
+const STORAGE_KEY = 'insureflow_demo_v12'
 
 /** Evidence must never change once captured. */
 const APPEND_ONLY: TableName[] = ['audit_evidence']
@@ -72,6 +72,48 @@ function ensureDemoBusinessPortal() {
   insertDemoBusinesses(new Repo(TENANT_ID))
 }
 
+/**
+ * Ensures the Ava Polo renewal cast exists even when an older localStorage snapshot
+ * overwrote seed app_users (before the v12 key bump fully replaces the store).
+ * Distinct from Swift Freight’s portal contact also named “Lerato Molefe”.
+ */
+function ensureAvaRenewalCast() {
+  const repo = new Repo(TENANT_ID)
+  const C = SEED_IDS.customers
+  const U = SEED_IDS.users
+  if (!repo.get('customers', C.priyaNaidoo)) {
+    repo.insert('customers', {
+      id: C.priyaNaidoo,
+      customer_type: 'personal',
+      full_name: 'Priya Naidoo',
+      email: 'priya.naidoo@example.demo',
+      phone: '0825550192',
+      region: 'KwaZulu-Natal',
+      status: 'active',
+      is_synthetic: true,
+      created_by: null,
+    })
+  }
+  if (!repo.get('app_users', U.priyaNaidoo)) {
+    repo.insert('app_users', {
+      id: U.priyaNaidoo,
+      email: 'priya.naidoo@example.demo',
+      full_name: 'Priya Naidoo',
+      role: 'customer',
+      customer_id: C.priyaNaidoo,
+    })
+  }
+  if (!repo.get('app_users', U.leratoMolefe)) {
+    repo.insert('app_users', {
+      id: U.leratoMolefe,
+      email: 'lerato.molefe@bcovered.demo',
+      full_name: 'Lerato Molefe',
+      role: 'broker',
+      customer_id: null,
+    })
+  }
+}
+
 function recordChange(change: RowChange) {
   if (!rowListeners.size) return
   rowChanges.push({ ...change, row: structuredClone(change.row) })
@@ -107,6 +149,7 @@ if (typeof window !== 'undefined') {
     if (e.key !== STORAGE_KEY) return
     tables = load()
     ensureDemoBusinessPortal()
+    ensureAvaRenewalCast()
     listeners.forEach((l) => l(Object.keys(tables) as TableName[]))
   })
 }
@@ -180,6 +223,7 @@ export const db = {
   reset(): void {
     tables = seedTables()
     ensureDemoBusinessPortal()
+    ensureAvaRenewalCast()
     ;(Object.keys(tables) as TableName[]).forEach(markChanged)
   },
 
@@ -513,3 +557,4 @@ const hasUpdatedAt = (t: TableName) => UPDATED_AT_TABLES.includes(t)
 
 // After helpers exist — always-on Thali / Swift / Mokoena portal contacts for My Business Page.
 ensureDemoBusinessPortal()
+ensureAvaRenewalCast()

@@ -30,6 +30,15 @@ import {
   withBookedSlot,
 } from '@/fintastic-ux'
 import type { CustomerPagePanelMode } from '@/pages/your-page/CustomerPageQuotesPanel'
+import {
+  confirmClaimBooking,
+  formatBookingConfirmedAt,
+  getClaimBooking,
+} from '@/lib/claimBookingStore'
+import { confirmClaimBookingDemo } from '@/broker/workboard/workboardDemo'
+import { newKey, policyClaimsApi, usePolicyClaimsMutation } from '@/copilot/policyClaimsApi'
+import { useDataCategory } from '@/lib/supabase/category'
+import { useCustomerDocuments } from '@/lib/documents/api'
 
 type ClaimRow = CustomerPageDto['claims'][number]
 
@@ -53,25 +62,55 @@ export function CustomerPageClaimsPanel({
   compact?: boolean
 }) {
   const readOnly = mode === 'preview'
+  const category = useDataCategory()
+  const confirmBookingMut = usePolicyClaimsMutation(policyClaimsApi.confirmClaimBooking, category)
   const [, setParams] = useSearchParams()
   const [selected, setSelected] = useState<ClaimRow | null>(null)
   const [rowMenu, setRowMenu] = useState<ContextMenuState>(null)
   const [bookedSlot, setBookedSlot] = useState<string | null>(null)
+  const [, setBookingConfirmedAt] = useState<string | null>(null)
   const [statusNote, setStatusNote] = useState<string | null>(null)
   const { view, setView, isFintastic } = useLayoutView('fintastic')
+  const claimDocs = useCustomerDocuments({
+    personId: dto.person_id,
+    claimId: selected?.id ?? null,
+    customerVisibleOnly: mode !== 'broker',
+    enabled: Boolean(selected?.id && dto.person_id),
+  })
 
   const claims = dto.claims ?? []
 
   const openClaim = (row: ClaimRow) => {
     setSelected(row)
-    setBookedSlot(null)
-    setStatusNote(null)
+    const fromDto =
+      row.booking_slot_label || row.booking_confirmed_at
+        ? {
+            slotLabel: row.booking_slot_label ?? 'Confirmed slot',
+            confirmedAt: row.booking_confirmed_at ?? new Date().toISOString(),
+          }
+        : null
+    const existing = fromDto
+      ? { ...fromDto, claimId: row.id, confirmedByRole: 'customer' as const }
+      : getClaimBooking(row.id)
+    if (fromDto) {
+      confirmClaimBooking({
+        claimId: row.id,
+        slotLabel: fromDto.slotLabel,
+        confirmedByRole: mode === 'broker' ? 'broker' : 'customer',
+      })
+    }
+    setBookedSlot(existing?.slotLabel ?? null)
+    setBookingConfirmedAt(existing?.confirmedAt ?? null)
+    setStatusNote(
+      existing ? `Booking confirmed ${formatBookingConfirmedAt(existing.confirmedAt)}.` : null,
+    )
     onWorkingOn?.(row.reference)
   }
 
   const closeClaim = () => {
     setSelected(null)
     setBookedSlot(null)
+    setBookingConfirmedAt(null)
     setStatusNote(null)
     onWorkingOn?.(null)
   }
@@ -221,8 +260,25 @@ export function CustomerPageClaimsPanel({
       onConfirm={
         quotesUnlocked
           ? (slot) => {
-              setBookedSlot(slot)
-              setStatusNote(`Booking confirmed for ${slot} (demo).`)
+              const role = mode === 'broker' ? 'broker' : 'customer'
+              const saved = confirmClaimBooking({
+                claimId: selected.id,
+                slotLabel: slot,
+                confirmedByRole: role,
+              })
+              setBookedSlot(saved.slotLabel)
+              setBookingConfirmedAt(saved.confirmedAt)
+              setStatusNote(
+                `Booking confirmed for ${slot} at ${formatBookingConfirmedAt(saved.confirmedAt)}. Visible to your broker.`,
+              )
+              confirmClaimBookingDemo('w-claim-mthembu', saved.confirmedAt)
+              void confirmBookingMut.mutateAsync({
+                claim_id: selected.id,
+                slot_label: slot,
+                key: newKey(),
+              }).catch(() => {
+                /* local cache already updated */
+              })
             }
           : undefined
       }
@@ -246,10 +302,17 @@ export function CustomerPageClaimsPanel({
               lines: ['Service providers appear after insurer acceptance', selected.next_action || 'Awaiting decision'],
             }
       }
-      documents={[
-        { name: 'Claim form.pdf', meta: 'On file' },
-        { name: 'Incident photos', meta: selected.customer_update ? 'Uploaded' : 'Pending' },
-      ]}
+      documents={
+        (claimDocs.data?.rows ?? []).length
+          ? (claimDocs.data?.rows ?? []).slice(0, 6).map((d) => ({
+              name: d.title,
+              meta: `${d.category.replace(/_/g, ' ')} · ${d.status}`,
+            }))
+          : [
+              { name: 'Claim report', meta: 'Open My documents when released' },
+              { name: 'Incident photos', meta: selected.customer_update ? 'Uploaded' : 'Pending' },
+            ]
+      }
       roleActions={
         mode === 'broker' ? (
           <div className="flex flex-wrap gap-2">

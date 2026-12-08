@@ -1,0 +1,550 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Loader2, RotateCcw, Send, Sparkles, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import type { StepResult } from '@/copilot/api'
+import { falApi } from '@/lib/fal/api'
+import { Button } from '@/components/ui/button'
+import { useDataCategory } from '@/lib/supabase/category'
+import { useSupabaseAuth } from '@/lib/supabase/client'
+import { useMe } from '@/api/hooks'
+import { avaWorkspaceStore } from '../avaWorkspaceStore'
+import { migrationTurn } from '../services/migrationTurn'
+import { isQeIntent, qeViaAva } from '../services/qeViaAva'
+import { resolveCapabilities } from '../services/availability'
+import { seedStarters } from '../services/themeCatalogue'
+import { getPoloFixture } from '../services/renewalJourney'
+import { resolveDemoActorUserId, resolveDemoTenantId } from '../services/demoIds'
+import { chipToComposer, contextChips, type ChipAction } from '../services/contextActions'
+import { classifyViewIntent, VIEW_CATALOGUE } from '../services/leadsBook'
+import { viewChoiceFallback } from '../services/openView'
+import type { ViewDomain } from '../services/leadsBook'
+
+type ChatMsg =
+  | { id: string; role: 'user'; text: string }
+  | { id: string; role: 'ava'; text: string; pending?: boolean; steps?: StepResult[]; error?: string; kind?: 'chat' | 'work'; actions?: ChipAction[] }
+
+const CHAT_STARTERS = ['What can you do here?', 'Explain basic excess in plain language', 'How much more is that per year?']
+
+function applyTurnObjects(local: {
+  context: import('@/copilot/api').TurnContext
+  objects: import('../types').ObjectDescriptor[]
+  displayedOrder?: string[]
+  correlation_id: string
+  selected?: import('../types').ActiveRecordRef | null
+  draftThemes?: import('../services/themeCatalogue').ThemeItemInput[]
+  lastThemeListIds?: string[]
+  deskOps?: import('../types').DeskOp[]
+  clearPending?: boolean
+  setPending?: import('../types').PendingActivity | null
+}) {
+  avaWorkspaceStore.setContext(local.context)
+  avaWorkspaceStore.applyDeskOps(local.deskOps)
+  avaWorkspaceStore.upsertObjects(local.objects, local.displayedOrder, local.correlation_id)
+  if (local.selected) avaWorkspaceStore.setSelected(local.selected)
+  if ('draftThemes' in local) avaWorkspaceStore.setDraftThemes(local.draftThemes)
+  if ('lastThemeListIds' in local) avaWorkspaceStore.setLastThemeListIds(local.lastThemeListIds)
+  if (local.clearPending) avaWorkspaceStore.clearPendingActivity()
+  if (local.setPending) avaWorkspaceStore.setPendingActivity(local.setPending)
+}
+
+type SendOpts = {
+  source?: 'chip' | 'text' | 'flash' | 'fallback'
+  domain?: ViewDomain | 'build_view'
+  filter?: 'all' | 'due_today' | 'overdue'
+  groupByStage?: boolean
+  modelId?: string | null
+}
+
+export function AvaSideChat() {
+  const snap = useSyncExternalStore(avaWorkspaceStore.subscribe, avaWorkspaceStore.getSnapshot, avaWorkspaceStore.getSnapshot)
+  const category = useDataCategory()
+  const auth = useSupabaseAuth()
+  const { data: me } = useMe()
+  const [params, setParams] = useSearchParams()
+  const [messages, setMessages] = useState<ChatMsg[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [showMore, setShowMore] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    seedStarters()
+  }, [])
+
+  useEffect(() => {
+    const prefill = params.get('prefill')
+    if (prefill) {
+      setText(prefill)
+      const next = new URLSearchParams(params)
+      next.delete('prefill')
+      setParams(next, { replace: true })
+    }
+  }, [params, setParams])
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
+  }, [messages.length])
+
+  const role = me?.role ?? 'visitor'
+  const activeTab = snap.state.tabs.find((t) => t.id === snap.state.activeTabId) ?? null
+  const chips = useMemo(
+    () => contextChips({ role, pending: snap.pendingActivity, activeTab, selected: snap.state.selected }),
+    [role, snap.pendingActivity, activeTab, snap.state.selected],
+  )
+
+  const patchAva = (avaId: string, next: Partial<Extract<ChatMsg, { role: 'ava' }>>) =>
+    setMessages((m) => m.map((msg) => (msg.id === avaId && msg.role === 'ava' ? { ...msg, ...next } : msg)))
+
+  const runTurn = (trimmed: string, opts: SendOpts = {}) => {
+    const actorName = me?.full_name ?? 'Demo user'
+    const tenantScope = resolveDemoTenantId(me?.organisation?.id)
+    const actorUserId = resolveDemoActorUserId({
+      authUserId: auth.userId,
+      meId: me?.id,
+      email: me?.email,
+      fullName: me?.full_name,
+      role: me?.role,
+    })
+    return migrationTurn({
+      text: trimmed,
+      category,
+      context: snap.context,
+      threadId: snap.threadId,
+      role: me?.role ?? 'broker',
+      actorName,
+      actorUserId,
+      tenantScope,
+      selected: snap.state.selected,
+      displayedOrder: snap.state.displayedOrder,
+      draftThemes: snap.draftThemes,
+      lastThemeListIds: snap.lastThemeListIds,
+      activeTabId: snap.state.activeTabId,
+      environmentLabel: snap.state.environmentLabel,
+      pendingActivity: snap.pendingActivity,
+      viewSource: opts.source,
+      viewDomain: opts.domain,
+      viewFilter: opts.filter,
+      viewGroupByStage: opts.groupByStage,
+      modelId: opts.modelId,
+    })
+  }
+
+  const send = async (raw: string, opts: SendOpts = {}) => {
+    const trimmed = raw.trim()
+    if (!trimmed || busy) return
+    const userId = crypto.randomUUID()
+    const avaId = crypto.randomUUID()
+    setMessages((m) => [...m, { id: userId, role: 'user', text: trimmed }, { id: avaId, role: 'ava', text: '', pending: true }])
+    setText('')
+    setBusy(true)
+    const actorName = me?.full_name ?? 'Demo user'
+    const tenantScope = resolveDemoTenantId(me?.organisation?.id)
+    const actorUserId = resolveDemoActorUserId({
+      authUserId: auth.userId,
+      meId: me?.id,
+      email: me?.email,
+      fullName: me?.full_name,
+      role: me?.role,
+    })
+    avaWorkspaceStore.setPersistIdentity({ tenantId: tenantScope, userId: actorUserId, category })
+    try {
+      // Chip / explicit domain — no Flash round trip
+      if (opts.domain || opts.source === 'chip') {
+        const local = runTurn(trimmed, { ...opts, source: opts.source ?? 'chip' })
+        if (local) {
+          const isWork = local.objects.length > 0 || (local.deskOps?.length ?? 0) > 0 || Boolean(local.setPending)
+          applyTurnObjects(local)
+          patchAva(avaId, {
+            pending: false,
+            text: local.reply,
+            steps: isWork || local.actions.length ? local.steps : undefined,
+            kind: isWork || local.setPending ? 'work' : 'chat',
+            actions: local.actions as ChipAction[],
+          })
+          return
+        }
+      }
+
+      // Pending build_view or view-ish text → local classify first, else Flash interpret
+      const pending = snap.pendingActivity?.kind === 'build_view'
+      const localClassify = classifyViewIntent(trimmed, Boolean(pending))
+      if (localClassify) {
+        const local = runTurn(trimmed, { source: opts.source ?? 'text', domain: localClassify })
+        if (local) {
+          applyTurnObjects(local)
+          patchAva(avaId, {
+            pending: false,
+            text: local.reply,
+            steps: local.steps,
+            kind: 'work',
+            actions: local.actions as ChipAction[],
+          })
+          return
+        }
+      }
+
+      if (pending || /view|prospects|follow up|leads|renewals|claims|quotes|build/i.test(trimmed)) {
+        try {
+          const interpreted = await falApi.interpret({
+            utterance: trimmed,
+            catalogue: VIEW_CATALOGUE.map((v) => ({ id: v.id, label: v.label, taskKey: v.taskKey })),
+            context: {
+              role: me?.role ?? 'broker',
+              pending: pending ? 'build_view' : null,
+              activeTab: activeTab?.title ?? null,
+              hasSelection: Boolean(snap.state.selected),
+            },
+          })
+          const domain = interpreted.op === 'build_view' ? 'build_view' : (interpreted.args?.domain as ViewDomain | undefined)
+          if (interpreted.op === 'open_view' || interpreted.op === 'build_view') {
+            const local = runTurn(trimmed, {
+              source: 'flash',
+              domain: domain ?? (interpreted.op === 'build_view' ? 'build_view' : undefined),
+              filter: interpreted.args?.filter as 'all' | 'due_today' | 'overdue' | undefined,
+              groupByStage: Boolean(interpreted.args?.groupByStage),
+              modelId: interpreted.model,
+            })
+            if (local) {
+              applyTurnObjects(local)
+              patchAva(avaId, {
+                pending: false,
+                text: local.reply,
+                steps: local.steps,
+                kind: 'work',
+                actions: local.actions as ChipAction[],
+              })
+              return
+            }
+          }
+          const fallback = viewChoiceFallback({
+            text: trimmed,
+            category,
+            context: snap.context,
+            threadId: snap.threadId,
+            role: me?.role ?? 'broker',
+            actorName,
+            actorUserId,
+            tenantScope,
+            selected: snap.state.selected,
+            displayedOrder: snap.state.displayedOrder,
+            pendingActivity: snap.pendingActivity,
+            reason: 'I could not map that to a single view.',
+          })
+          applyTurnObjects(fallback)
+          patchAva(avaId, {
+            pending: false,
+            text: fallback.reply,
+            steps: fallback.steps,
+            kind: 'work',
+            actions: fallback.actions as ChipAction[],
+          })
+          return
+        } catch {
+          const fallback = viewChoiceFallback({
+            text: trimmed,
+            category,
+            context: snap.context,
+            threadId: snap.threadId,
+            role: me?.role ?? 'broker',
+            actorName,
+            actorUserId,
+            tenantScope,
+            selected: snap.state.selected,
+            displayedOrder: snap.state.displayedOrder,
+            pendingActivity: snap.pendingActivity ?? {
+              kind: 'build_view',
+              source: 'text',
+              startedAt: new Date().toISOString(),
+            },
+            reason: 'View interpretation is briefly unavailable.',
+          })
+          applyTurnObjects(fallback)
+          patchAva(avaId, {
+            pending: false,
+            text: fallback.reply,
+            steps: fallback.steps,
+            kind: 'work',
+            actions: fallback.actions as ChipAction[],
+          })
+          return
+        }
+      }
+
+      const local = runTurn(trimmed, { source: 'text' })
+      if (local) {
+        const isWork = local.objects.length > 0 || (local.deskOps?.length ?? 0) > 0 || Boolean(local.setPending)
+        applyTurnObjects(local)
+        patchAva(avaId, {
+          pending: false,
+          text: local.reply,
+          steps: isWork || local.actions.length ? local.steps : undefined,
+          kind: isWork || local.setPending ? 'work' : 'chat',
+          actions: local.actions as ChipAction[],
+        })
+        if (local.actions.some((a) => a.id === 'open-activity' || a.tool === 'mcp.activity')) {
+          avaWorkspaceStore.setActivityOpen(true)
+        }
+        return
+      }
+
+      if (isQeIntent(trimmed)) {
+        const qe = await qeViaAva({
+          text: trimmed,
+          category,
+          context: snap.context,
+          threadId: snap.threadId,
+          actorName,
+          tenantScope,
+          requestedExcess: getPoloFixture().requestedExcess ?? (snap.state.selected?.kind === 'renewal' ? 5000 : null),
+        })
+        if (qe) {
+          applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
+          patchAva(avaId, { pending: false, text: qe.reply, steps: qe.steps, kind: 'work' })
+          return
+        }
+      }
+
+      try {
+        const { answer, model } = await falApi.answer(trimmed)
+        patchAva(avaId, {
+          pending: false,
+          kind: 'chat',
+          text: answer,
+          steps: [
+            {
+              index: 0,
+              clause: trimmed,
+              intent: 'overview',
+              job: null,
+              handled_by: 'ava',
+              handed_off: false,
+              status: 'retrieved',
+              title: 'Chat answer',
+              summary: `via ${model}`,
+              category,
+              links: [],
+            },
+          ],
+        })
+        return
+      } catch {
+        const caps = resolveCapabilities({ role: me?.role ?? 'broker', category })
+        const workHints = caps
+          .filter((c) => c.entitled && c.enabled && c.family !== 'appearance')
+          .slice(0, 3)
+          .map((c) => c.example_utterance)
+          .filter(Boolean)
+        patchAva(avaId, {
+          pending: false,
+          kind: 'chat',
+          text: [
+            'Chat is briefly unavailable.',
+            workHints.length
+              ? `For structured work in this Ava area, try: “${workHints[0]}” — the result opens in the Work board beside chat.`
+              : 'Use a Work starter below to continue in this Ava area.',
+          ].join(' '),
+        })
+        return
+      }
+    } catch (e) {
+      patchAva(avaId, { pending: false, error: (e as Error).message, text: '', kind: 'chat' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onChip = (action: ChipAction) => {
+    if (action.requiresSelection && !snap.state.selected) {
+      const avaId = crypto.randomUUID()
+      setMessages((m) => [
+        ...m,
+        { id: crypto.randomUUID(), role: 'user', text: action.label },
+        {
+          id: avaId,
+          role: 'ava',
+          kind: 'work',
+          text: 'No client selected. Choose a row on the board first, then retry this action.',
+          actions: [
+            { id: 'view-renewals', label: 'Renewals', tool: 'ava.workspace.open_view', args: { domain: 'renewals' } },
+            { id: 'view-leads', label: 'Leads', tool: 'ava.workspace.open_view', args: { domain: 'leads' } },
+          ],
+        },
+      ])
+      return
+    }
+    const mapped = chipToComposer(action)
+    void send(mapped.text, {
+      source: 'chip',
+      domain: mapped.domain as ViewDomain | 'build_view' | undefined,
+      filter: mapped.filter as 'all' | 'due_today' | 'overdue' | undefined,
+      groupByStage: mapped.groupByStage,
+    })
+  }
+
+  useEffect(() => {
+    if (!snap.queuedComposer || busy) return
+    const q = avaWorkspaceStore.consumeQueuedComposer()
+    if (q) void send(q)
+  }, [snap.queuedComposer, busy])
+
+  const lastAva = [...messages].reverse().find((m) => m.role === 'ava' && m.actions?.length) as
+    | Extract<ChatMsg, { role: 'ava' }>
+    | undefined
+  const inlineActions = lastAva?.actions?.length ? lastAva.actions : null
+
+  return (
+    <section className="flex h-full min-h-0 flex-col border-l border-navy-100 bg-white" aria-label="Ava chat">
+      <header className="flex items-center gap-2 border-b border-navy-100 px-3 py-2.5">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold text-navy-900">Ava</h2>
+          <p className="truncate text-[11px] text-navy-500">Ask anything · Work results open beside this panel</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="New conversation"
+          onClick={() => {
+            avaWorkspaceStore.newThread()
+            setMessages([])
+          }}
+        >
+          <RotateCcw className="h-4 w-4" />
+        </Button>
+      </header>
+
+      {snap.state.selected && (
+        <div className="flex items-center gap-2 border-b border-navy-50 bg-[#f3e9d2]/80 px-3 py-1.5 text-xs text-navy-800">
+          <span className="font-semibold">Working on</span>
+          <span className="font-medium">{snap.state.selected.label}</span>
+          <button type="button" className="ml-auto rounded p-0.5 hover:bg-white" aria-label="Clear selection" onClick={() => avaWorkspaceStore.clearSelected()}>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="space-y-3 text-sm text-navy-700">
+            <p>
+              <strong className="font-semibold text-navy-900">Chat</strong> is for questions.
+              <strong className="ml-1 font-semibold text-navy-900">Work</strong> opens on the board.
+            </p>
+            <div>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-navy-500">Chat</p>
+              <div className="flex flex-col gap-1.5">
+                {CHAT_STARTERS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-left text-xs font-medium text-navy-800 hover:border-navy-400"
+                    onClick={() => void send(s)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        {messages.map((m) =>
+          m.role === 'user' ? (
+            <div key={m.id} className="ml-6 rounded-2xl rounded-tr-sm bg-navy-800 px-3 py-2 text-sm text-white">
+              {m.text}
+            </div>
+          ) : (
+            <div key={m.id} className="mr-4 space-y-1 rounded-2xl rounded-tl-sm border border-navy-100 bg-navy-50/50 px-3 py-2 text-sm text-navy-900">
+              {m.kind === 'work' && <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">Work · see board</p>}
+              {m.kind === 'chat' && !m.pending && <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-500">Chat</p>}
+              {m.pending && (
+                <p className="flex items-center gap-2 text-xs text-navy-600">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Working…
+                </p>
+              )}
+              {m.error && <p className="text-red-700">{m.error}</p>}
+              {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+            </div>
+          ),
+        )}
+      </div>
+
+      <div className="border-t border-navy-100 px-3 py-2">
+        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-navy-500">
+          {snap.pendingActivity?.kind === 'build_view' ? 'Build a view' : activeTab?.kind === 'my_day' ? 'My Day' : 'Choices'}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {(inlineActions ?? chips.primary).slice(0, 4).map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              disabled={busy}
+              className="rounded-lg border border-navy-200 bg-white px-2.5 py-1 text-xs font-medium text-navy-800 hover:border-brand-400 disabled:opacity-50"
+              onClick={() => onChip(a)}
+            >
+              {a.label}
+            </button>
+          ))}
+          {(inlineActions ? [] : chips.more).length > 0 && (
+            <button
+              type="button"
+              className="rounded-lg border border-dashed border-navy-300 px-2.5 py-1 text-xs font-semibold text-navy-600"
+              onClick={() => setShowMore((v) => !v)}
+            >
+              More
+            </button>
+          )}
+        </div>
+        {showMore && !inlineActions && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {chips.more.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                disabled={busy}
+                className="rounded-lg border border-navy-200 bg-navy-50 px-2.5 py-1 text-xs font-medium text-navy-800"
+                onClick={() => onChip(a)}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <form
+        className="border-t border-navy-100 p-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void send(text)
+        }}
+      >
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-navy-500">
+          <span className="rounded-full bg-navy-100 px-2 py-0.5 text-navy-800">{snap.state.environmentLabel}</span>
+          {snap.state.selected ? (
+            <span className="rounded-full bg-[#f3e9d2] px-2 py-0.5 text-navy-900">Client · {snap.state.selected.label}</span>
+          ) : (
+            <span className="rounded-full border border-navy-200 px-2 py-0.5">No client selected</span>
+          )}
+        </div>
+        <label className="sr-only" htmlFor="ava-composer">
+          Message Ava
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="ava-composer"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ask Ava…"
+            disabled={busy}
+            className="min-w-0 flex-1 rounded-xl border border-navy-200 px-3 py-2 text-sm outline-none focus:border-brand-400"
+          />
+          <Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label="Send">
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </form>
+    </section>
+  )
+}

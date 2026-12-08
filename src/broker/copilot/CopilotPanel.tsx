@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, RotateCcw, User } from 'lucide-react'
 import { copilotApi, useCopilotHealth, type CopilotId, type EntityRef, type PolicyRef, type StepResult, type TurnContext, type TurnResult } from '@/copilot/api'
+import { matchIntention } from '@/copilot/capabilities'
+import { runRegisteredIntention } from '@/copilot/intentions'
 import { leadGenerationTurn, leadGenIntentOf, type StepInput } from '../../../supabase/functions/copilot-agent/planner'
 import { Button } from '@/components/ui/button'
 import { useDataCategory } from '@/lib/supabase/category'
@@ -151,6 +153,51 @@ export function CopilotPanel({
   const run = async (agentId: string, request: AgentMessage['request']) => {
     patch(agentId, { pending: true, error: undefined, request })
     try {
+      // Fintastic intentions (demos 1–3): Ava handles registered business intentions before free-form planning.
+      if (copilot === 'ava' && matchIntention(request.text) && Object.keys(request.steps ?? {}).length === 0) {
+        const working =
+          request.context.person?.name ??
+          request.context.account?.name ??
+          'Nothing selected'
+        const handled = await runRegisteredIntention({
+          text: request.text,
+          category,
+          context: request.context,
+          workingLabel: working,
+        })
+        if (handled.handled) {
+          const result: TurnResult = {
+            copilot: 'ava',
+            category,
+            reply: handled.message ?? handled.intention?.title ?? 'Done.',
+            steps: [
+              {
+                index: 0,
+                clause: request.text,
+                intent: 'overview',
+                job: null,
+                handled_by: 'ava',
+                handed_off: false,
+                status: handled.message?.startsWith('Select') || handled.message?.includes('failed') ? 'failed' : 'retrieved',
+                title: handled.intention?.title ?? 'Intention',
+                summary: handled.message ?? 'See Findings / Approvals / Results in the Ava panel.',
+                category,
+                data: { intention_key: handled.intention?.intention_key },
+                links: [],
+              },
+            ],
+            context: request.context,
+          }
+          // Soften failed status when it is only a missing-context prompt.
+          if (handled.message?.includes('Select a customer')) {
+            result.steps[0].status = 'needs_input'
+            result.steps[0].input = { field: 'subject', label: 'Select a customer in the workspace' }
+          }
+          patch(agentId, { pending: false, result })
+          onSelect({ key: stepKey(agentId, result.steps[0]), step: result.steps[0] })
+          return
+        }
+      }
       const leadTurn =
         (copilot === 'russ' || copilot === 'ar' || copilot === 'ava') && leadGenIntentOf(request.text)
           ? leadGenerationTurn({ copilot, category, text: request.text, context: request.context, message_id: request.message_id })

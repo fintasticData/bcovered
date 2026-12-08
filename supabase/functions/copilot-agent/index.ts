@@ -2,6 +2,7 @@
 // resolve records, call jobs (tools/call) as the signed-in broker in the active category, log the outcome and return
 // per-step results. Typeahead search and the jobs menu use the same MCP server.
 import { Hono } from 'hono'
+import { authorizeCapabilityLocal } from './capabilityRegistry.ts'
 import { runTurn, type Category, type CopilotId, type JobName, type ToolOutcome, type ToolPort, type TurnInput } from './planner.ts'
 import { franchiseIntentOf, runFranchiseTurn } from './franchise.ts'
 
@@ -22,8 +23,14 @@ class McpClient implements ToolPort {
   private seq = 0
   private session: string | null = null
   tools: McpTool[] = []
+  /** Handlers the broker has approved for this turn (Level 4+ writes). */
+  approvedHandlers = new Set<string>()
 
-  constructor(private auth: string, private category: Category) {}
+  constructor(
+    private auth: string,
+    private category: Category,
+    private copilot: CopilotId = 'ava',
+  ) {}
 
   private async send(method: string, params: unknown, notification = false) {
     const id = notification ? undefined : ++this.seq
@@ -60,8 +67,15 @@ class McpClient implements ToolPort {
   }
 
   async call(name: JobName, args: Record<string, unknown>): Promise<ToolOutcome> {
+    const approvedFlag = args.__capability_approved === true || this.approvedHandlers.has(name)
+    const gate = authorizeCapabilityLocal(name, this.category, this.copilot, approvedFlag)
+    if (!gate.ok) {
+      return { ok: false, error: { code: gate.code ?? 'refused', message: gate.message ?? 'Capability refused.' } }
+    }
     if (!this.tools.some((t) => t.name === name)) return { ok: false, error: { code: 'not_found', message: `The MCP server does not offer ${name}.` } }
-    const clean = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null))
+    const clean = Object.fromEntries(
+      Object.entries(args).filter(([k, v]) => k !== '__capability_approved' && v !== undefined && v !== null),
+    )
     try {
       const result = await this.send('tools/call', { name, arguments: clean })
       const sc = result?.structuredContent as { ok?: boolean; data?: unknown; error?: { code: string; message: string } } | undefined
@@ -110,9 +124,17 @@ app.post('/turn', async (c) => {
   const message_id = typeof body.message_id === 'string' && body.message_id.length >= 6 ? body.message_id : crypto.randomUUID()
   let mcp: McpClient
   try {
-    mcp = await new McpClient(auth, category).connect()
+    mcp = await new McpClient(auth, category, copilot).connect()
   } catch (e) {
     return c.json({ error: `The MCP server is unavailable: ${e instanceof Error ? e.message : String(e)}` }, 502, CORS)
+  }
+  // Collect Level-4 approvals from step answers (approve / yes).
+  for (const step of Object.values(body.steps ?? {})) {
+    const v = step?.values?.approve?.trim().toLowerCase()
+    if (v === 'approve' || v === 'yes' || v === 'true' || v === 'confirm') {
+      mcp.approvedHandlers.add('task.create')
+      mcp.approvedHandlers.add('sales.followup.create')
+    }
   }
   const origin = typeof body.origin === 'string' && /^https?:\/\/[^\s/]+$/.test(body.origin) ? body.origin : c.req.header('Origin') ?? ''
   const turn = { copilot, category, text: body.text, entities: body.entities ?? [], context: body.context ?? {}, conversation_id, message_id, steps: body.steps ?? {}, origin }
@@ -143,7 +165,7 @@ app.get('/search', async (c) => {
   if (q.trim().length < 2) return c.json({ results: [] }, 200, CORS)
   const kinds = c.req.query('kinds')?.split(',').filter((k) => ['client', 'account', 'policy'].includes(k))
   try {
-    const mcp = await new McpClient(c.req.header('Authorization') ?? '', category).connect()
+    const mcp = await new McpClient(c.req.header('Authorization') ?? '', category, 'ava').connect()
     const r = await mcp.call('records.search', { query: q, kinds: kinds?.length ? kinds : undefined, limit: 10 })
     if (!r.ok) return c.json({ error: r.error }, r.error.code === 'forbidden' ? 403 : 400, CORS)
     return c.json({ results: r.data }, 200, CORS)
@@ -155,7 +177,7 @@ app.get('/search', async (c) => {
 app.get('/jobs', async (c) => {
   const category = categoryOf(c.req.query('category')) ?? 'sample'
   try {
-    const mcp = await new McpClient(c.req.header('Authorization') ?? '', category).connect()
+    const mcp = await new McpClient(c.req.header('Authorization') ?? '', category, 'ava').connect()
     return c.json({ tools: mcp.tools.map((t) => ({ name: t.name, title: t.title, description: t.description, copilot: t._meta?.copilot, write: t._meta?.write })) }, 200, CORS)
   } catch (e) {
     return c.json({ error: e instanceof Error ? e.message : String(e) }, 502, CORS)
@@ -167,7 +189,7 @@ app.get('/health', async (c) => {
   const [sample, live] = await Promise.all([rest(auth, 'sample', 'copilot_whoami', {}), rest(auth, 'live', 'copilot_whoami', {})])
   let mcp: { ok: boolean; tools: number; error?: string } = { ok: false, tools: 0 }
   try {
-    const client = await new McpClient(auth, 'sample').connect()
+    const client = await new McpClient(auth, 'sample', 'ava').connect()
     mcp = { ok: true, tools: client.tools.length }
   } catch (e) {
     mcp = { ok: false, tools: 0, error: e instanceof Error ? e.message : String(e) }

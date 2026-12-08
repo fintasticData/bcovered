@@ -1,0 +1,52 @@
+/** Local asset paths for the /migration public clone (sourced from www.bcovered.co.za). */
+
+export const migAssets = {
+  logoLight: '/migration/logo-light.png',
+  logoDark: '/migration/logo-dark.png',
+  /** A/B Covered brand art used on the live home hero (right side) */
+  heroBrand: '/migration/images/hero-brand.png',
+  heroBanner: '/migration/images/hero-banner.png',
+  aboutFeature: '/migration/images/about-page.jpg',
+  aboutSide: '/migration/images/about-side.png',
+  googleReviews: '/migration/images/google-reviews.png',
+  covers: {
+    'car-insurance': '/migration/images/cover-car.png',
+    'home-contents-insurance': '/migration/images/cover-home-contents.png',
+    'building-insurance': '/migration/images/cover-building.png',
+  },
+  productFeature: {
+    'car-insurance': '/migration/images/product-car.jpg',
+    'home-contents-insurance': '/migration/images/product-home-contents.jpg',
+    'building-insurance': '/migration/images/product-building.jpg',
+  },
+  productPanel: {
+    'car-insurance': '/migration/images/product-panel-car.jpg',
+    'home-contents-insurance': '/migration/images/product-panel-home.jpg',
+    'building-insurance': '/migration/images/product-panel-building.jpg',
+  },
+  partners: {
+    'Budget Insurance': '/migration/partners/budget.png',
+    '1st for Women': '/migration/partners/1st-for-women.png',
+    Dialdirect: '/migration/partners/dialdirect.png',
+    Virseker: '/migration/partners/virseker.png',
+    'Auto & General': '/migration/partners/auto-general.png',
+  },
+  benefitIcons: [
+    '/migration/icons/save-money.png',
+    '/migration/icons/multiple-insurers.png',
+    '/migration/icons/client-centric.png',
+    '/migration/icons/selected-insurers.png',
+    '/migration/icons/free-quotes.png',
+    '/migration/icons/save-time.png',
+    '/migration/icons/no-spam.png',
+    '/migration/icons/secure-forms.png',
+  ],
+  news: {
+    'el-nino': '/migration/news/el-nino.png',
+    'digital-ai': '/migration/news/digital-ai.png',
+    'claims-rejected': '/migration/news/claims-rejected.png',
+    'premiums-rising': '/migration/news/premiums-rising.png',
+    'biztrends-2025': '/migration/news/biztrends-2025.png',
+    'higher-premiums': '/migration/news/higher-premiums.png',
+  },
+} as const

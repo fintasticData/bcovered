@@ -48,8 +48,8 @@ export function useFocusedItem(): [string | null, (item: string | null) => void]
 
 export const focusRing = (active: boolean) => (active ? 'ring-2 ring-brand-500 ring-offset-2' : '')
 
-const COMPONENT_TONE = { live: 'success', simulated: 'accent', planned: 'neutral', not_configured: 'warning' } as const
-const COMPONENT_LABEL = { live: 'Live', simulated: 'Simulated', planned: 'Planned', not_configured: 'Not configured' } as const
+const COMPONENT_TONE = { live: 'success', simulated: 'accent', planned: 'neutral', not_configured: 'warning', partial: 'warning' } as const
+const COMPONENT_LABEL = { live: 'Live', simulated: 'Simulated', planned: 'Planned', not_configured: 'Not configured', partial: 'Partial' } as const
 
 export function ComponentStatus({ status }: { status: keyof typeof COMPONENT_TONE }) {
   return <Badge tone={COMPONENT_TONE[status]}>{COMPONENT_LABEL[status]}</Badge>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { PageHero } from './components/PageHero'
+import { migAssets } from './content/assets'
 import { about, MIGRATION_BASE } from './content/site'
 
 export default function MigrationAboutPage() {
@@ -9,7 +10,9 @@ export default function MigrationAboutPage() {
       <PageHero title="About Us" crumbs={[{ label: 'About Us' }]} />
       <section className="mig-section">
         <div className="mig-wrap mig-split">
-          <div className="mig-panel" aria-hidden />
+          <div className="mig-panel mig-panel-media">
+            <img src={migAssets.aboutFeature} alt="" />
+          </div>
           <div>
             <span className="mig-eyebrow">About Us</span>
             <h2 className="mig-title">{about.pageTitle}</h2>

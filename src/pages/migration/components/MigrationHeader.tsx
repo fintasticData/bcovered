@@ -4,7 +4,7 @@ import { ChevronDown, Mail, Menu, X } from 'lucide-react'
 import { brand, MIGRATION_BASE, nav } from '../content/site'
 
 type Props = {
-  /** Transparent navy-friendly header for homepage hero */
+  /** Reserved for homepage — live site keeps a navy bar; we still lift contrast over the hero. */
   overHero?: boolean
 }
 
@@ -37,14 +37,21 @@ export function MigrationHeader({ overHero = false }: Props) {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
 
-  const heroMode = overHero && !scrolled && !mobileOpen
-  const logoSrc = heroMode ? '/migration/logo-dark.png' : '/migration/logo-light.png'
+  // Live site: navy bar + light wordmark on every page (including over white content).
+  const classes = [
+    'mig-header',
+    'is-navy',
+    overHero && !scrolled && !mobileOpen ? 'is-hero' : '',
+    scrolled || mobileOpen ? 'is-scrolled' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
-    <header className={`mig-header${heroMode ? ' is-hero' : ''}${scrolled || mobileOpen ? ' is-scrolled' : ''}`}>
+    <header className={classes}>
       <div className="mig-wrap mig-header-inner">
         <Link to={MIGRATION_BASE} className="mig-logo" aria-label={`${brand.name} home`}>
-          <img src={logoSrc} alt={brand.name} />
+          <img src="/migration/logo-dark.png" alt={brand.name} />
         </Link>
 
         <nav className="mig-nav" aria-label="Primary">

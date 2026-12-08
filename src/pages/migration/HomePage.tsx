@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, Car, Check, Home, Shield } from 'lucide-react'
+import { ArrowRight, Check, Shield } from 'lucide-react'
+import { migAssets } from './content/assets'
 import {
   about,
   benefits,
@@ -12,19 +13,13 @@ import {
   reviews,
 } from './content/site'
 
-const coverIcons = {
-  'car-insurance': Car,
-  'home-contents-insurance': Home,
-  'building-insurance': Building2,
-} as const
-
 export default function MigrationHomePage() {
   return (
     <>
       <section className="mig-hero">
         <div className="mig-hero-bg" aria-hidden>
           <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-            <rect width="1440" height="900" fill="#1a2b56" />
+            <rect width="1440" height="900" fill="#243665" />
             <path
               fill="#8ed8c1"
               d="M980,0
@@ -59,36 +54,36 @@ export default function MigrationHomePage() {
         </div>
       </section>
 
-      <section className="mig-section mig-section-mist" id="cover">
+      <section className="mig-section" id="cover">
         <div className="mig-wrap mig-center">
           <span className="mig-eyebrow">Cover Options</span>
           <h2 className="mig-title">Choose Your Cover</h2>
           <p className="mig-lead">What type of insurance do you want to compare?</p>
           <div className="mig-cover-grid">
-            {products.map((p) => {
-              const Icon = coverIcons[p.slug]
-              return (
-                <Link key={p.slug} to={p.href} className="mig-cover-card">
-                  <div className="mig-cover-icon">
-                    <Icon size={42} strokeWidth={1.6} />
-                  </div>
-                  <h3>{p.shortLabel}</h3>
-                </Link>
-              )
-            })}
+            {products.map((p) => (
+              <Link key={p.slug} to={p.href} className="mig-cover-card">
+                <div className="mig-cover-art">
+                  <img src={migAssets.covers[p.slug]} alt="" />
+                </div>
+                <h3>{p.shortLabel}</h3>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="mig-section">
+      <section className="mig-section mig-section-tight">
         <div className="mig-wrap mig-center">
           <span className="mig-eyebrow">Our trusted partners</span>
           <div className="mig-partners">
-            {partners.map((p) => (
-              <div key={p.name} className="mig-partner-chip" style={{ color: p.color }}>
-                {p.name}
-              </div>
-            ))}
+            {partners.map((p) => {
+              const logo = migAssets.partners[p.name as keyof typeof migAssets.partners]
+              return (
+                <div key={p.name} className="mig-partner-logo">
+                  {logo ? <img src={logo} alt={p.name} /> : <span style={{ color: p.color }}>{p.name}</span>}
+                </div>
+              )
+            })}
           </div>
           <p className="mig-fine">
             Every insurance partner we work with holds a valid FSP license and undergoes a thorough internal vetting
@@ -97,15 +92,12 @@ export default function MigrationHomePage() {
         </div>
       </section>
 
-      <section className="mig-section mig-section-mist">
-        <div className="mig-wrap mig-split">
-          <div className="mig-panel" aria-hidden />
-          <div>
-            <span className="mig-eyebrow">{about.eyebrow}</span>
-            <h2 className="mig-title">{about.title}</h2>
-            <p className="mig-lead" style={{ margin: '0 0 1.25rem', textAlign: 'left', maxWidth: 'none' }}>
-              {about.body}
-            </p>
+      <section className="mig-section">
+        <div className="mig-wrap mig-center">
+          <span className="mig-eyebrow">{about.eyebrow}</span>
+          <h2 className="mig-title">{about.title}</h2>
+          <p className="mig-lead">{about.body}</p>
+          <div style={{ marginTop: '1.35rem' }}>
             <Link className="mig-btn mig-btn-navy" to={`${MIGRATION_BASE}/about-us`}>
               More <ArrowRight size={16} />
             </Link>
@@ -113,12 +105,15 @@ export default function MigrationHomePage() {
         </div>
       </section>
 
-      <section className="mig-section">
+      <section className="mig-section mig-section-mist">
         <div className="mig-wrap mig-center">
           <span className="mig-eyebrow">What We Do</span>
           <h2 className="mig-title">{about.trustTitle}</h2>
           <p className="mig-lead">{about.trustBody}</p>
-          <h3 style={{ marginTop: '2.5rem', color: 'var(--mig-navy)' }}>Read Our Latest Reviews</h3>
+          <div className="mig-reviews-head">
+            <img src={migAssets.googleReviews} alt="Google Reviews" className="mig-reviews-badge" />
+            <h3>Read Our Latest Reviews</h3>
+          </div>
           <div className="mig-reviews">
             {reviews.map((r) => (
               <blockquote key={r.name} className="mig-review">
@@ -128,11 +123,17 @@ export default function MigrationHomePage() {
             ))}
           </div>
           <div className="mig-benefit-grid">
-            {benefits.map((b) => (
+            {benefits.map((b, i) => (
               <div key={b} className="mig-benefit">
-                <span className="mig-check">
-                  <Check size={16} strokeWidth={3} />
-                </span>
+                {migAssets.benefitIcons[i] ? (
+                  <span className="mig-benefit-icon">
+                    <img src={migAssets.benefitIcons[i]} alt="" />
+                  </span>
+                ) : (
+                  <span className="mig-check">
+                    <Check size={16} strokeWidth={3} />
+                  </span>
+                )}
                 {b}
               </div>
             ))}
@@ -191,7 +192,12 @@ export default function MigrationHomePage() {
           <div className="mig-news-grid">
             {newsItems.slice(0, 6).map((n) => (
               <Link key={n.id} to={`${MIGRATION_BASE}/news#${n.id}`} className="mig-news-card">
-                <div className="mig-news-thumb" />
+                <div
+                  className="mig-news-thumb"
+                  style={{
+                    backgroundImage: `url(${migAssets.news[n.id as keyof typeof migAssets.news] ?? ''})`,
+                  }}
+                />
                 <div className="mig-news-body">
                   <time>{n.date}</time>
                   <h5>{n.title}</h5>

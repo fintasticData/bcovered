@@ -278,7 +278,18 @@ describe('copilot sales book rules', () => {
     expect(second.context.offer?.reference).toBe('OF-S1001')
 
     const sent = await runTurn(turn('I sent the offer on WhatsApp. Log it and remind me on Monday', { context: second.context }), tools)
-    expect(sent.steps.map((s) => s.job)).toEqual(['sales.offer.sent', 'sales.followup.create'])
+    expect(sent.steps.map((s) => s.job)).toEqual(['sales.offer.sent', 'task.create'])
+    expect(sent.steps[1].status).toBe('needs_input')
+    expect(sent.steps[1].input?.field).toBe('approve')
+    // Level-4: follow-up executes only after explicit approval.
+    const approved = await runTurn(
+      turn('I sent the offer on WhatsApp. Log it and remind me on Monday', {
+        context: second.context,
+        steps: { 1: { values: { approve: 'approve' } } },
+      }),
+      tools,
+    )
+    expect(approved.steps.map((s) => s.job)).toEqual(['sales.offer.sent', 'sales.followup.create'])
     expect(calls.find((c) => c.name === 'sales.followup.create')!.args).toMatchObject({ offer_id: id(960), person_id: id(950) })
   })
 

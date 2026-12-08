@@ -214,11 +214,33 @@ export interface Receipt {
   category: Category
 }
 
+/** Trusted inline object descriptors for the Migration Ava workspace (Phase C). */
+export interface ObjectDescriptorRef {
+  instanceId: string
+  component: string
+  dataRef: string
+  freshness?: 'snapshot' | 'live'
+  columns?: string[]
+  rowKey?: string
+  expandType?: string
+  commands?: string[]
+  payload?: unknown
+  accessOk?: boolean
+  unavailableReason?: string
+}
+
+export interface PermittedActionRef {
+  id: string
+  label: string
+  tool: string
+  args?: Record<string, unknown>
+}
+
 export interface StepResult {
   index: number
   clause: string
   intent: Intent
-  job: JobName | null
+  job: JobName | string | null
   handled_by: Handler | 'ar'
   handed_off: boolean
   status: StepStatus
@@ -235,6 +257,9 @@ export interface StepResult {
   error?: { code: string; message: string } | null
   /** `to` is an app path or an external URL; `copy` puts that text on the clipboard instead of navigating. */
   links: Array<{ label: string; to: string; copy?: string }>
+  /** Migration Ava typed envelope extras */
+  objects?: ObjectDescriptorRef[]
+  actions?: PermittedActionRef[]
 }
 
 export interface TurnResult {
@@ -243,6 +268,9 @@ export interface TurnResult {
   reply: string
   steps: StepResult[]
   context: TurnContext
+  objects?: ObjectDescriptorRef[]
+  actions?: PermittedActionRef[]
+  correlation_id?: string
 }
 
 // ------------------------------------------------------------------ Vocabulary
@@ -529,7 +557,15 @@ export function intentOf(clause: string): Intent {
   const t = stripChips(clause).toLowerCase()
   if (/\b(add|make|save|log|record|write|leave|put|capture)\b[^.]*\bnotes?\b|\bnote (that|:)|^note\b|\blog (a |the )?(call|meeting|email)\b/.test(t)) return 'note'
   if (/\b(report|open|create|start|lodge|file)\b[^.]*\b(claim|incident|accident)\b|\breport a claim\b|\bnew claim\b/.test(t)) return 'claim_report'
-  if (/\b(arrange|schedule|book|set up|create|add|make)\b[^.]*\b(callback|call back|call-back|follow[- ]?up|task|reminder)\b|\bremind me\b/.test(t)) return 'task'
+  if (
+    /\bprepare (me for |for )?(my |a |the )?meeting\b|\bmeeting brief\b|\bmeeting prep\b|\bmeeting pack\b|\bprepare me for my meeting\b/.test(
+      t,
+    )
+  ) {
+    return 'overview'
+  }
+  if (/\b(everything about|complete (customer )?profile|full profile)\b/.test(t)) return 'overview'
+  if (/\b(arrange|schedule|book|set up|create|add|make)\b[^.]*\b(callback|call back|call-back|follow[- ]?up|task|reminder)\b|\bremind me\b|\bcreate approved customer follow-up\b/.test(t)) return 'task'
   if (/\b(create|add|new|register|capture|onboard|set\s+up)\b[^.]*\b(business|commercial)\s+(client|customer|profile|account)\b/.test(t)) {
     return 'create_business_client'
   }
@@ -1079,12 +1115,45 @@ export async function runTurn(input: TurnInput, tools: ToolPort): Promise<TurnRe
       }
       case 'task': {
         if (!subject && !policy) { result = needSubject('the follow-up is for'); break }
+        const approved =
+          values.approve === 'approve' ||
+          values.approve === 'yes' ||
+          values.approve === 'true' ||
+          values.approve === 'confirm'
+        const taskTitle = subject ? `${step.params.title}: ${subject.name}` : String(step.params.title)
+        const taskDetail = step.params.detail ?? undefined
+        const taskDue = values.due_date ?? step.params.due_date ?? undefined
+        // Level-4 gate: propose first; execute only after explicit approval.
+        if (!approved) {
+          result = {
+            ...base,
+            ...stamp,
+            job: 'task.create',
+            status: 'needs_input',
+            title: 'Approve follow-up task',
+            subject,
+            summary: `Proposed follow-up “${taskTitle}” for ${subject ? label(subject) : policy ? policy.display_number : 'the record'}. Type Approve to create it, or Cancel to stop.`,
+            input: { field: 'approve', label: 'Type Approve to create this follow-up', placeholder: 'Approve' },
+            data: {
+              proposed: {
+                title: taskTitle,
+                detail: taskDetail ?? null,
+                due_date: taskDue ?? null,
+                person_id: person?.id ?? null,
+                customer_id: person ? null : account?.id ?? null,
+                capability_key: 'tasks.create',
+                approval_level: 4,
+              },
+            },
+          }
+          break
+        }
         // Straight after an offer step, the follow-up is dated, assigned to the broker and linked to that offer.
         const offer = context.offer && person && context.offer.person_id === person.id ? context.offer : null
         if (offer) {
           const r = await tools.call('sales.followup.create', {
-            person_id: person!.id, title: `Follow up on offer ${offer.reference}: ${person!.name}`, detail: step.params.detail ?? undefined,
-            due_date: values.due_date ?? step.params.due_date ?? undefined, offer_id: offer.id, idempotency_key: key, copilot: input.copilot,
+            person_id: person!.id, title: `Follow up on offer ${offer.reference}: ${person!.name}`, detail: taskDetail,
+            due_date: taskDue, offer_id: offer.id, idempotency_key: key, copilot: input.copilot, __capability_approved: true,
           })
           result = fromTool('sales.followup.create', r, (d) => ({ ...saved('sales.followup.create', d, 'Follow-up created'), handled_by: input.copilot, handed_off: false }))
           break
@@ -1093,9 +1162,9 @@ export async function runTurn(input: TurnInput, tools: ToolPort): Promise<TurnRe
         if (p) { result = p; break }
         const pp = policy as PolicyRef | null
         const r = await tools.call('task.create', {
-          title: subject ? `${step.params.title}: ${subject.name}` : String(step.params.title), detail: step.params.detail ?? undefined,
-          due_date: values.due_date ?? step.params.due_date ?? undefined, person_id: person?.id, customer_id: person ? undefined : account?.id,
-          policy_id: pp?.id, idempotency_key: key, copilot: handledBy,
+          title: taskTitle, detail: taskDetail,
+          due_date: taskDue, person_id: person?.id, customer_id: person ? undefined : account?.id,
+          policy_id: pp?.id, idempotency_key: key, copilot: handledBy, __capability_approved: true,
         })
         result = fromTool('task.create', r, (d) => saved('task.create', d, 'Follow-up created'))
         break

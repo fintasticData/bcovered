@@ -1,4 +1,4 @@
-import { Lock, Sparkles, ClipboardList, Database } from 'lucide-react'
+import { Lock, Sparkles, ClipboardList, Database, FlaskConical } from 'lucide-react'
 import {
   isQuoteSourceEnabled,
   QUOTE_SOURCE_HELP,
@@ -11,10 +11,11 @@ const ICONS: Record<QuoteSource, typeof Sparkles> = {
   sample_ai: Sparkles,
   sample_fixed: Database,
   manual: ClipboardList,
+  test: FlaskConical,
   live: Lock,
 }
 
-const ORDER: QuoteSource[] = ['sample_ai', 'sample_fixed', 'manual', 'live']
+const ORDER: QuoteSource[] = ['sample_ai', 'sample_fixed', 'manual', 'test', 'live']
 
 export function QuoteSourcePicker({
   value,
@@ -52,7 +53,7 @@ export function QuoteSourcePicker({
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-navy-900">
                   {QUOTE_SOURCE_LABEL[s]}
-                  {!enabled && <span className="ml-1 text-[10px] font-bold tracking-wide text-amber-800 uppercase">Coming soon</span>}
+                  {!enabled && <span className="ml-1 text-[10px] font-bold tracking-wide text-amber-800 uppercase">Locked</span>}
                 </span>
                 <span className="mt-0.5 block text-[11px] leading-snug text-navy-600">{QUOTE_SOURCE_HELP[s]}</span>
               </span>

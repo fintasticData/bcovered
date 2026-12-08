@@ -52,6 +52,10 @@ const ClaimsQueuePage = lazy(() => import('./broker/claims/ClaimsQueuePage'))
 const ClaimDetailPage = lazy(() => import('./broker/claims/ClaimDetailPage'))
 const ReportIncidentFormPage = lazy(() => import('./broker/claims/ReportIncidentFormPage'))
 const RenewalsPage = lazy(() => import('./fintastic-ux/RenewalsPage'))
+const WorkboardPage = lazy(() => import('./broker/workboard/WorkboardPage'))
+const AdminWorkboardPage = lazy(() => import('./broker/admin/AdminWorkboardPage'))
+const AdminRecordsPage = lazy(() => import('./broker/admin/AdminRecordsPage'))
+const AdminActivityPage = lazy(() => import('./broker/admin/AdminActivityPage'))
 const AccountPage = lazy(() => import('./broker/accounts/AccountPage'))
 const ClientDetailPage = lazy(() => import('./broker/commercial/ClientDetailPage'))
 const RiskTwinsPage = lazy(() => import('./broker/commercial/RiskTwinsPage'))
@@ -131,6 +135,10 @@ const MigrationContactPage = lazy(() => import('./pages/migration/ContactPage'))
 const MigrationPiPage = lazy(() => import('./pages/migration/PiPage'))
 const MigrationTermsPage = lazy(() => import('./pages/migration/TermsPage'))
 const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
+const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
+const MigrationAvaWorkspacePage = lazy(() => import('./pages/migration/ava/AvaWorkspacePage'))
+const MigrationMcpPage = lazy(() => import('./pages/migration/ava/McpPage'))
+const AvaDeskPage = lazy(() => import('./broker/AvaDeskPage'))
 const PlatformLayout = lazy(() => import('./platform/PlatformLayout'))
 const QueuePage = lazy(() => import('./platform/QueuePage'))
 const ReviewPage = lazy(() => import('./platform/ReviewPage'))
@@ -271,6 +279,14 @@ export default function App() {
           <Route path="home-contents-insurance" element={<MigrationProductPage />} />
           <Route path="building-insurance" element={<MigrationProductPage />} />
         </Route>
+        {/* Authenticated Ava working interface — sibling to public marketing tree */}
+        <Route path="/migration/ava" element={<MigrationAvaLayout />}>
+          <Route index element={<MigrationAvaWorkspacePage />} />
+          <Route path=":threadId" element={<MigrationAvaWorkspacePage />} />
+        </Route>
+        <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
+          <Route index element={<MigrationMcpPage />} />
+        </Route>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/insurance/:slug" element={<ProductPage />} />
@@ -404,6 +420,11 @@ export default function App() {
           <Route index element={<Navigate to="customers" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="workspace" element={<WorkspacePage />} />
+          <Route path="ava-desk" element={<AvaDeskPage />} />
+          <Route path="workboard" element={<WorkboardPage />} />
+          <Route path="admin" element={<AdminWorkboardPage />} />
+          <Route path="admin/records" element={<AdminRecordsPage />} />
+          <Route path="admin/activity" element={<AdminActivityPage />} />
           <Route path="customers" element={<CustomerAreaPage />} />
           <Route path="customers/people/:personId/your-page" element={<YourPagePreviewPage />} />
           <Route path="customers/people/:personId" element={<CustomerAreaPage />} />

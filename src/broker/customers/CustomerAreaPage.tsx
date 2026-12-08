@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Building2, FlaskConical, MessageSquare, Plus, Share2, Upload, UserPlus, Users } from 'lucide-react'
+import { Building2, FlaskConical, Plus, Share2, Upload, UserPlus, Users } from 'lucide-react'
+import {
+  useOpenShellTab,
+  usePublishWorkspaceSelection,
+  useRegisterWorkspaceFilters,
+  type WorkspaceFilterRegistration,
+} from '@/broker/shell'
+import { QUEUE_FILTERS } from '../book/queueTypes'
 import { useCommercialClient, useCommercialClients } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { StatusBadge, humanise } from '@/components/StatusBadge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { StepResult, TurnContext } from '@/copilot/api'
+import type { TurnContext } from '@/copilot/api'
 import { useFranchiseList } from '@/copilot/franchiseApi'
 import {
   useBookGrid,
@@ -33,7 +40,6 @@ import { SetupFranchiseDialog } from '../franchise/dialogs'
 import { DataGrid } from '../shared/DataGrid'
 import { RightSlideout } from '../shared/RightSlideout'
 import { AddBusinessDialog, type BusinessPrefill } from './AddBusinessDialog'
-import { AvaDeskPanel } from './AvaDeskPanel'
 import { BusinessRecordPanel } from './BusinessRecordPanel'
 import { SeedDemoCustomersButton } from './SeedDemoCustomersButton'
 
@@ -77,13 +83,12 @@ export default function CustomerAreaPage() {
   const filter = (params.get('qfilter') as QueueFilter | null) ?? 'all'
   const memberId = params.get('member')
 
-  const [avaCollapsed, setAvaCollapsed] = useState(true)
   const [pane, setPane] = useState<Pane>(() => (personId || profileId ? 'work' : 'queue'))
   const [dialog, setDialog] = useState<Dialog>(null)
   const [businessPrefill, setBusinessPrefill] = useState<BusinessPrefill | undefined>(undefined)
   const [context, setContext] = useState<TurnContext>({})
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const openShellTab = useOpenShellTab()
 
   const member = memberId
     ? (team.data?.find((m) => m.member_id === memberId) ??
@@ -192,49 +197,51 @@ export default function CustomerAreaPage() {
     setQuery({ rtab: null, offer: null }, '/broker/customers')
   }
 
-  const onSelect = (s: { key: string; step: StepResult } | null) => {
-    setSelectedKey(s?.key ?? null)
-    if (!s) return
-    const step = s.step
-    const target = step.links.find((l) => l.to.includes('/broker/'))?.to ?? step.receipt?.open_path ?? ''
-    const person = target.match(/\/(?:customers\/people|book\/clients)\/([0-9a-f-]{36})(?:\?[^#]*)?(?:&|\?)?offer=([0-9a-f-]{36})?/i)
-    if (person) {
-      return openPerson(person[1], person[2] ? { offer: person[2], rtab: 'quotes' } : {})
-    }
-    const personOnly = target.match(/\/(?:customers\/people|book\/clients)\/([0-9a-f-]{36})/i)
-    if (personOnly) return openPerson(personOnly[1])
-    const biz = target.match(/\/(?:customers\/businesses|commercial\/clients)\/([0-9a-f-]{36})/i)
-    if (biz) return openBusiness(biz[1])
-    if (step.subject?.record_type === 'client') return openPerson(step.subject.id)
-    if (step.subject?.record_type === 'account') {
-      const fromPath = step.subject.open_path?.match(/\/(?:customers\/businesses|commercial\/clients)\/([0-9a-f-]{36})/i)
-      if (fromPath) return openBusiness(fromPath[1])
-    }
-    const mem = target.match(/[?&]member=([0-9a-f-]{36})/i)
-    if (mem) {
-      setPane('queue')
-      return setQuery({ tab: 'customers', desk: 'queue', member: mem[1], scope: 'team' }, '/broker/customers')
-    }
-    if (/[?&]desk=team|tab=team/.test(target)) {
-      setPane('work')
-      return setQuery({ tab: 'customers', desk: 'team' }, '/broker/customers')
-    }
-    if (/[?&]desk=referrals|tab=referrals/.test(target)) {
-      setPane('work')
-      return setQuery({ tab: 'customers', desk: 'referrals' }, '/broker/customers')
-    }
-  }
-
   const me = p?.member ?? null
   const live = Boolean(p?.brokerage?.live_available)
   const detailOpen = Boolean(personId || profileId)
-  /** Ava stays hidden while a record slide-out is open; preference restores when it closes. */
-  const showAva = !avaCollapsed && !detailOpen
-  const workingLabel = context.person
-    ? `${context.person.name} · ${context.person.number}`
-    : context.account
-      ? `${context.account.name}${context.account.number ? ` · ${context.account.number}` : ''}`
-      : 'no record selected'
+
+  const customerFilterReg = useMemo((): WorkspaceFilterRegistration => {
+    const chips = QUEUE_FILTERS.filter((f) => f.id !== 'all').map((f) => ({
+      id: f.id,
+      label: f.label,
+      active: filter === f.id,
+      onPunch: () => setQuery({ qfilter: filter === f.id ? 'all' : f.id }),
+    }))
+    return {
+      deskId: 'customers',
+      title: 'Customer Area filters',
+      subtitle: 'Desk queue · punch a stage chip',
+      activeCount: filter !== 'all' ? 1 : 0,
+      clearAll: () => setQuery({ qfilter: 'all' }),
+      chips,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter])
+
+  useRegisterWorkspaceFilters(customerFilterReg)
+
+  const customerSelection = useMemo(() => {
+    if (context.person) {
+      return {
+        type: 'customers' as const,
+        ids: [context.person.id],
+        label: `${context.person.name} · ${context.person.number}`,
+        workspacePath: `/broker/customers/people/${context.person.id}`,
+      }
+    }
+    if (context.account && profileId) {
+      return {
+        type: 'customers' as const,
+        // Use account/customer id for Ava overview RPCs; keep business page path for workspace.
+        ids: [context.account.id],
+        label: `${context.account.name}${context.account.number ? ` · ${context.account.number}` : ''}`,
+        workspacePath: `/broker/customers/businesses/${profileId}`,
+      }
+    }
+    return null
+  }, [context.person, context.account, profileId])
+  usePublishWorkspaceSelection(customerSelection)
   const slideBizName =
     slideBusiness.data?.profile.trading_name ?? slideBusiness.data?.profile.registered_name ?? context.account?.name
   const slideTitle = personId
@@ -419,8 +426,7 @@ export default function CustomerAreaPage() {
 
   const onMobilePane = (next: Pane) => {
     if (next === 'chat') {
-      setAvaCollapsed(false)
-      setPane('chat')
+      openShellTab('ava')
       return
     }
     if (next === 'work') {
@@ -430,7 +436,7 @@ export default function CustomerAreaPage() {
     setPane('queue')
   }
 
-  const mobilePane: Pane = pane === 'chat' && showAva ? 'chat' : detailOpen && pane === 'work' ? 'work' : pane === 'work' ? 'work' : 'queue'
+  const mobilePane: Pane = detailOpen && pane === 'work' ? 'work' : pane === 'work' ? 'work' : 'queue'
   const peopleLayout = tab === 'customers'
 
   return (
@@ -449,7 +455,7 @@ export default function CustomerAreaPage() {
             <h1 className="truncate text-sm font-semibold text-navy-900">Customer Area</h1>
             <p className="text-xs text-navy-600">
               Find a person or business, see what happened last, and take the next action. {p?.brokerage?.name ?? 'Brokerage'} ·{' '}
-              {category === 'live' ? 'Production' : 'Demo'}
+              {category === 'live' ? 'Production' : 'Demo'}. Ask Ava from the left panel.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -464,22 +470,8 @@ export default function CustomerAreaPage() {
               </>
             )}
             <CategorySwitch onChange={back} />
-            <Button
-              size="sm"
-              variant={avaCollapsed || detailOpen ? 'ghost' : 'outline'}
-              className="hidden xl:inline-flex"
-              aria-label={showAva ? 'Hide Ava' : 'Show Ava'}
-              aria-pressed={showAva}
-              title={detailOpen ? 'Close the record to chat with Ava' : showAva ? 'Hide Ava' : 'Show Ava'}
-              disabled={detailOpen}
-              onClick={() => {
-                setAvaCollapsed((c) => !c)
-                setPane((prev) => (prev === 'chat' ? 'queue' : prev))
-              }}
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span className="sr-only">{showAva ? 'Hide Ava' : 'Show Ava'}</span>
-              <span className="hidden 2xl:inline">Ava</span>
+            <Button size="sm" variant="outline" className="hidden xl:inline-flex" onClick={() => openShellTab('ava')}>
+              Ask Ava
             </Button>
           </div>
         </div>
@@ -489,10 +481,7 @@ export default function CustomerAreaPage() {
         className={cn(
           'grid min-h-0 flex-1 gap-3 p-3 sm:p-4',
           'grid-cols-1',
-          peopleLayout && showAva && 'xl:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1.6fr)_minmax(16rem,0.95fr)]',
-          peopleLayout && !showAva && 'xl:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1fr)]',
-          !peopleLayout && showAva && 'xl:grid-cols-[minmax(0,1fr)_minmax(16rem,0.9fr)]',
-          !peopleLayout && !showAva && 'xl:grid-cols-1',
+          peopleLayout && 'xl:grid-cols-[minmax(16rem,0.9fr)_minmax(0,1fr)]',
         )}
       >
         {peopleLayout && (
@@ -518,7 +507,6 @@ export default function CustomerAreaPage() {
         <section
           className={cn(
             'panel flex min-h-0 flex-col overflow-hidden',
-            pane === 'chat' && showAva && 'max-xl:hidden xl:flex',
             peopleLayout && pane !== 'work' && 'max-xl:hidden xl:flex',
           )}
           aria-label="Customer Area"
@@ -734,24 +722,6 @@ export default function CustomerAreaPage() {
           </div>
         </section>
 
-        {showAva && (
-          <div className={cn('min-h-0', pane !== 'chat' && 'hidden xl:block')}>
-            <AvaDeskPanel
-              context={context}
-              onContextChange={setContext}
-              onSelect={onSelect}
-              selectedKey={selectedKey}
-              personId={personId}
-              profileId={profileId}
-              workingLabel={workingLabel}
-              onOpenTab={(t) => {
-                setQuery({ rtab: t })
-                setPane('work')
-              }}
-              onOpenPerson={(id) => openPerson(id)}
-            />
-          </div>
-        )}
       </div>
 
       <RightSlideout
@@ -888,8 +858,7 @@ export default function CustomerAreaPage() {
                 variant="accent"
                 onClick={() => {
                   setDialog(null)
-                  setAvaCollapsed(false)
-                  setPane('chat')
+                  openShellTab('ava')
                 }}
               >
                 Ask Ava

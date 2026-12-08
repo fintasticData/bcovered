@@ -55,6 +55,11 @@ export interface ClaimRow {
   created_at?: string | null
   intake_source?: 'customer' | 'broker' | string | null
   broker_acknowledged_at?: string | null
+  booking_confirmed_at?: string | null
+  booking_slot_label?: string | null
+  amount_claimed?: number | null
+  approved_settlement?: number | null
+  confirmed_payments?: number | null
 }
 
 export interface BrokerClaimAlertRow {
@@ -172,6 +177,7 @@ export interface ClaimDetail extends ClaimRow {
   decision: string | null
   decision_source: string | null
   settlement_amount: number | null
+  amount_claimed?: number | null
   approved_settlement?: number
   confirmed_payments?: number
   outstanding?: number
@@ -190,6 +196,8 @@ export interface ClaimDetail extends ClaimRow {
     attachments?: ClaimEvidenceAttachment[]
   }>
   events: Array<{ id: string; event_type: string; from_status: string | null; to_status: string | null; note: string | null; created_at: string; visibility: string }>
+  booking_confirmed_at?: string | null
+  booking_slot_label?: string | null
 }
 
 export interface ClaimEvidenceAttachment {
@@ -231,7 +239,43 @@ export const policyClaimsApi = {
     ),
   policyDetail: (c: DataCategory, policyId: string) => rpc<PolicyDetail>('pc_policy_detail', { p_policy_id: policyId }, c),
   requestDetail: (c: DataCategory, requestId: string) => rpc<ServiceRequestDetail>('pc_service_request_detail', { p_request_id: requestId }, c),
-  claimDetail: (c: DataCategory, claimId: string) => rpc<ClaimDetail>('pc_claim_detail', { p_claim_id: claimId }, c),
+  claimDetail: async (c: DataCategory, claimId: string) => {
+    const detail = await rpc<ClaimDetail>('pc_claim_detail', { p_claim_id: claimId }, c)
+    try {
+      const booking = await rpc<{
+        booking_confirmed_at?: string | null
+        booking_slot_label?: string | null
+      }>('pc_claim_booking_get', { p_claim_id: claimId }, c)
+      return {
+        ...detail,
+        booking_confirmed_at: booking.booking_confirmed_at ?? detail.booking_confirmed_at ?? null,
+        booking_slot_label: booking.booking_slot_label ?? detail.booking_slot_label ?? null,
+      }
+    } catch {
+      return detail
+    }
+  },
+  confirmClaimBooking: (
+    c: DataCategory,
+    a: { claim_id: string; slot_label: string; key: string },
+  ) =>
+    rpc<{
+      outcome: string
+      summary: string
+      claim_id?: string
+      booking_confirmed_at?: string
+      booking_slot_label?: string
+      replayed?: boolean
+    }>('pc_confirm_claim_booking', {
+      p_claim_id: a.claim_id,
+      p_slot_label: a.slot_label,
+      p_idempotency_key: a.key,
+    }, c),
+  assignClaimOwner: (c: DataCategory, a: { claim_id: string; owner_member_id: string }) =>
+    rpc<{ outcome: string; claim_id?: string; owner_member_id?: string }>('pc_assign_claim_owner', {
+      p_claim_id: a.claim_id,
+      p_owner_member_id: a.owner_member_id,
+    }, c),
   personItems: (c: DataCategory, personId: string) => rpc<{ rows: InsuredItemRow[] }>('pc_person_insured_items', { p_person_id: personId }, c),
   myItems: (c: DataCategory) =>
     rpc<{
@@ -285,6 +329,18 @@ export const policyClaimsApi = {
       p_person_id: a.person_id, p_policy_id: a.policy_id, p_requested_effective_at: a.requested_effective_at,
       p_reason: a.reason, p_source: a.source ?? 'client', p_notes: a.notes ?? null, p_idempotency_key: a.key,
     }, c),
+  confirmCancellation: (c: DataCategory, a: {
+    request_id: string; effective_at?: string | null; confirmation_source?: string; key: string
+  }) =>
+    rpc<{
+      outcome: string; policy_id?: string; request_id?: string; status?: string
+      summary: string; replayed?: boolean; effective_at?: string
+    }>('pc_confirm_cancellation', {
+      p_request_id: a.request_id,
+      p_effective_at: a.effective_at ?? null,
+      p_confirmation_source: a.confirmation_source ?? 'insurer',
+      p_idempotency_key: a.key,
+    }, c),
   confirmEndorsement: (c: DataCategory, a: {
     request_id: string; confirmed_effective_at: string; confirmation_source: string
     insurer_reference?: string | null; revised_terms?: Record<string, unknown> | null; key: string
@@ -298,7 +354,8 @@ export const policyClaimsApi = {
     provider_id?: string | null; insurer_name?: string | null; quote_id?: string | null; source_type?: string | null
     schedule_note?: string | null; insurer_reference?: string | null; cover_type?: string | null
     premium_amount?: number | null; premium_frequency?: string | null
-    item_label?: string | null; item_type?: string | null; excess?: number | null; key: string
+    item_label?: string | null; item_type?: string | null; excess?: number | null
+    item_id?: string | null; key: string
   }) =>
     rpc<{
       outcome: string; policy_id?: string; cover_id?: string; version_id?: string; item_id?: string
@@ -321,7 +378,52 @@ export const policyClaimsApi = {
       p_item_label: a.item_label ?? null,
       p_item_type: a.item_type ?? null,
       p_excess: a.excess ?? null,
+      p_item_id: a.item_id ?? null,
     }, c),
+  listRenewals: (c: DataCategory, withinDays = 90) =>
+    rpc<Array<{
+      id: string; policy_id: string; policy_number: string | null; reference: string | null
+      status: string; cover_type: string | null; premium_amount: number | null
+      expiry_date: string | null; renewal_date: string | null; person_id: string
+      customer_name: string | null; insurer_name: string | null
+      open_renewal_request_id?: string | null
+    }>>('pc_list_renewals', { p_within_days: withinDays }, c),
+  confirmRenewal: (c: DataCategory, a: {
+    request_id?: string | null; policy_id?: string | null; new_effective_at?: string | null
+    new_premium?: number | null; premium_frequency?: string | null; confirmation_source?: string; key: string
+  }) =>
+    rpc<{ outcome: string; policy_id?: string; version_id?: string; summary: string; replayed?: boolean }>(
+      'pc_confirm_renewal',
+      {
+        p_request_id: a.request_id ?? null,
+        p_policy_id: a.policy_id ?? null,
+        p_new_effective_at: a.new_effective_at ?? null,
+        p_new_premium: a.new_premium ?? null,
+        p_premium_frequency: a.premium_frequency ?? null,
+        p_confirmation_source: a.confirmation_source ?? 'broker',
+        p_idempotency_key: a.key,
+      },
+      c,
+    ),
+  claimQuoteRequest: (c: DataCategory, requestId: string) =>
+    rpc<{ outcome: string; request_id?: string; status?: string; summary: string }>(
+      'broker_claim_quote_request',
+      { p_request_id: requestId },
+      c,
+    ),
+  saveQuoteComparison: (
+    c: DataCategory,
+    a: { request_id: string; comparison: Record<string, unknown>; source?: string },
+  ) =>
+    rpc<{ outcome: string; request_id?: string; status?: string; summary: string }>(
+      'broker_save_quote_comparison',
+      {
+        p_request_id: a.request_id,
+        p_comparison: a.comparison,
+        p_source: a.source ?? 'sample_fixed',
+      },
+      c,
+    ),
   addPolicyItem: (c: DataCategory, a: {
     policy_id: string; item_label: string; item_type?: string | null; key: string
   }) =>
@@ -448,6 +550,35 @@ export const policyClaimsApi = {
       p_policy_id: a.policy_id, p_txn_type: a.txn_type, p_amount: a.amount, p_txn_date: a.txn_date,
       p_reference: a.reference ?? null, p_source: a.source ?? 'broker', p_idempotency_key: a.key, p_source_ref: a.key,
     }, c),
+  promoteCommercialAssetCover: (c: DataCategory, a: {
+    asset_id: string; policy_number: string; confirmed_effective_at: string
+    confirmation_source?: string; premium_amount?: number | null; premium_frequency?: string
+    insurer_name?: string | null; cover_type?: string; key: string
+  }) =>
+    rpc<{
+      outcome: string; asset_id?: string; insured_item_id?: string; policy_id?: string
+      policy_number?: string; summary: string; replayed?: boolean
+    }>('commercial_promote_asset_cover', {
+      p_asset_id: a.asset_id,
+      p_policy_number: a.policy_number,
+      p_confirmed_effective_at: a.confirmed_effective_at,
+      p_confirmation_source: a.confirmation_source ?? 'broker',
+      p_premium_amount: a.premium_amount ?? null,
+      p_premium_frequency: a.premium_frequency ?? 'monthly',
+      p_insurer_name: a.insurer_name ?? null,
+      p_cover_type: a.cover_type ?? 'commercial_package',
+      p_idempotency_key: a.key,
+    }, c),
+  linkCommercialAsset: (c: DataCategory, a: {
+    asset_id: string; insured_item_id?: string | null; policy_id?: string | null
+  }) =>
+    rpc<{
+      outcome: string; asset_id?: string; insured_item_id?: string | null; policy_id?: string | null; summary: string
+    }>('commercial_link_asset', {
+      p_asset_id: a.asset_id,
+      p_insured_item_id: a.insured_item_id ?? null,
+      p_policy_id: a.policy_id ?? null,
+    }, c),
   recordClaimTransaction: (c: DataCategory, a: {
     claim_id: string; txn_type: string; amount: number; txn_date: string
     payee?: string | null; reference?: string | null; key: string
@@ -530,6 +661,16 @@ export function usePersonInsuredItems(personId: string | null | undefined) {
 export function useMyCover(categoryOverride?: DataCategory | null) {
   const { key, category, ready } = usePcKey(categoryOverride ?? null, 'my-cover')
   return useQuery({ queryKey: key, queryFn: () => policyClaimsApi.myItems(category), enabled: ready, retry: false })
+}
+
+export function useRenewalsList(withinDays = 120) {
+  const { key, category, ready } = usePcKey(null, 'renewals', withinDays)
+  return useQuery({
+    queryKey: key,
+    queryFn: () => policyClaimsApi.listRenewals(category, withinDays),
+    enabled: ready,
+    retry: false,
+  })
 }
 
 export function usePolicyClaimsMutation<A, R>(

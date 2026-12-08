@@ -88,6 +88,23 @@ export const supabaseRoutePort: RoutePort = {
       insurer_reference: a.insurer_reference ?? null,
       key: a.key,
     })
+    // Best-effort: archive issued schedules for prior + new versions into document History
+    try {
+      const req = await policyClaimsApi.requestDetail(dataCategory.get(), a.request_id)
+      const profile = await salesApi.profile()
+      const tenantId = profile.brokerage?.id
+      if (tenantId && req.policy_id) {
+        const { archiveSchedulesAfterEndorsement } = await import('@/broker/documents/archiveSchedule')
+        await archiveSchedulesAfterEndorsement({
+          category: dataCategory.get(),
+          tenantId,
+          policyId: req.policy_id,
+          newVersionId: r.version_id,
+        })
+      }
+    } catch {
+      // schedule archive must not block endorsement confirm
+    }
     return { summary: r.summary, version_id: r.version_id }
   },
 
@@ -150,6 +167,17 @@ export const supabaseRoutePort: RoutePort = {
     return { id: r.request_id, reference: r.reference }
   },
 
+  async confirmCancellation(a) {
+    const r = await policyClaimsApi.confirmCancellation(dataCategory.get(), {
+      request_id: a.request_id,
+      effective_at: a.effective_at,
+      confirmation_source: a.confirmation_source,
+      key: a.key,
+    })
+    if (r.outcome !== 'saved') throw new Error(r.summary || 'Cancellation was not confirmed.')
+    return { summary: r.summary, status: r.status }
+  },
+
   async filePolicy(a) {
     const r = await policyClaimsApi.filePolicy(dataCategory.get(), {
       person_id: a.person_id,
@@ -168,6 +196,7 @@ export const supabaseRoutePort: RoutePort = {
       item_label: a.item_label ?? null,
       item_type: a.item_type ?? null,
       excess: a.excess ?? null,
+      item_id: a.item_id ?? null,
       key: a.key,
     })
     if (r.outcome !== 'saved' || !r.policy_id || !r.reference) throw new Error(r.summary || 'Policy was not filed.')

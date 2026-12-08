@@ -4,14 +4,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   CircleDashed,
-  ClipboardList,
-  FileText,
   MessageSquare,
 } from 'lucide-react'
 import type { BusinessPageAsset, BusinessPageDto } from '@/api/businessPage'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { moneyOrNotSupplied } from '@/pages/my/portalFormat'
+import { CustomerDocumentsPanel } from '@/broker/documents/CustomerDocumentsPanel'
 import {
   ASSET_STATUS_CLASS,
   ASSET_STATUS_LABEL,
@@ -206,10 +205,23 @@ export function BusinessAssetInspect({
               ))}
             </ul>
           </div>
-          <p className="text-navy-700">
-            Commercial assets are not yet linked to live policy sections on this page. Primary cover actions stay in the
-            expanded row — this panel is for facts and gaps only.
-          </p>
+          {asset.policy_id ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-3 text-navy-800">
+              <p className="text-sm font-semibold text-emerald-950">Linked to live PAS cover</p>
+              <p className="mt-1 text-xs">
+                {asset.policy_number ? `Policy ${asset.policy_number}` : 'Policy on file'}
+                {asset.insured_item_id ? ' · insured item linked' : ''}
+              </p>
+              <Button size="sm" variant="outline" className="mt-2" asChild>
+                <Link to={`/broker/policies/${asset.policy_id}`}>Open policy</Link>
+              </Button>
+            </div>
+          ) : (
+            <p className="text-navy-700">
+              This asset is not linked to a live Stack A policy yet. Ask your broker to file cover from the commercial
+              client record — Twin policy sections remain evidence only.
+            </p>
+          )}
           {dto.review_status && (
             <p className="rounded-lg bg-mist px-3 py-2 text-xs text-navy-700">
               Business review: <span className="font-semibold text-navy-900">{dto.review_status}</span>
@@ -218,28 +230,28 @@ export function BusinessAssetInspect({
         </TabsContent>
 
         <TabsContent value="documents" className="mt-4 space-y-3 text-sm">
-          <div className="rounded-xl border border-dashed border-navy-800/20 bg-white px-4 py-6 text-center">
-            <FileText className="mx-auto h-8 w-8 text-navy-300" />
-            <p className="mt-2 font-semibold text-navy-900">No documents on this asset yet</p>
-            <p className="mt-1 text-xs text-navy-600">
-              Typical attachments: valuation certificate, purchase invoice, photos of the asset or premises.
+          <div>
+            <h3 className="text-sm font-semibold text-navy-900">Business documents</h3>
+            <p className="text-xs text-navy-600">
+              Released schedules, wording and reports for {dto.trading_name}. Asset valuation certificates can be requested from your broker.
             </p>
           </div>
-          <ul className="space-y-2 text-xs text-navy-700">
-            <li className="flex gap-2 rounded-lg border border-navy-800/10 px-3 py-2">
-              <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-              Ask your broker for a valuation if declared value is missing or marked unknown.
-            </li>
-            <li className="flex gap-2 rounded-lg border border-navy-800/10 px-3 py-2">
-              <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-              Keep supplier invoices for equipment and fit-out so sums insured can be confirmed.
-            </li>
-          </ul>
-          {!readOnly && onAskRuss && (
-            <Button size="sm" variant="outline" type="button" onClick={onAskRuss}>
-              <MessageSquare /> Ask Russ about documents
+          <CustomerDocumentsPanel
+            customerName={dto.trading_name}
+            customerVisibleOnly
+            allowUpload={false}
+            compact
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/my?tab=documents">Open My documents</Link>
             </Button>
-          )}
+            {!readOnly && onAskRuss && (
+              <Button size="sm" variant="outline" type="button" onClick={onAskRuss}>
+                <MessageSquare /> Ask Russ about documents
+              </Button>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="activity" className="mt-4 space-y-3 text-sm">

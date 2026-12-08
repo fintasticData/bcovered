@@ -203,12 +203,33 @@ export const about = {
     "Whether you're looking to protect your car, home contents, or building, our platform helps you compare all your insurance needs in one seamless experience. We’re here to simplify the complex, speak clearly, and put people first. Get covered today.",
 }
 
+/** Educational copy for the car-insurance Tracking Device area — not advice or insurer-specific terms. */
+export const carTrackingDevice = {
+  eyebrow: 'Tracking Device',
+  title: 'Tracking devices and your car cover',
+  lead:
+    'Many South African motor insurers make theft and hijack cover conditional on a working tracking device with vehicle recovery. Exact rules depend on the insurer, your vehicle and risk profile — your selected insurer confirms the final terms.',
+  points: [
+    'A recovery-linked tracker is often required — location-only GPS apps may not meet policy conditions.',
+    'Devices are usually professionally installed, kept in working order and linked to an active subscription.',
+    'You may need to install and activate within a short period after cover starts; ask your insurer about any grace period.',
+    'Requirements can differ by vehicle type, value and area. Always check what your quote schedule asks for.',
+  ],
+  askAbout: [
+    'Whether a tracker is required for theft and hijack cover on your vehicle',
+    'How many devices (if any) and whether recovery monitoring is mandatory',
+    'Install timelines and what happens if the device is inactive at the time of loss',
+  ],
+  cta: 'Ask about tracking in your quote',
+}
+
 export type NavLinkItem = { label: string; to: string; children?: undefined }
 export type NavGroupItem = { label: string; children: { label: string; to: string }[]; to?: undefined }
 export type NavItem = NavLinkItem | NavGroupItem
 
 export const nav: NavItem[] = [
   { label: 'Home', to: MIGRATION_BASE },
+  { label: 'Ava', to: `${MIGRATION_BASE}/ava` },
   { label: 'About Us', to: `${MIGRATION_BASE}/about-us` },
   {
     label: 'Our Solutions',

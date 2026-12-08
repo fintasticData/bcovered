@@ -22,6 +22,10 @@ export type RenewalRow = {
   /** Matches demo Ubuntu Foods business profile / customer when bridging drawers. */
   businessProfileId?: string
   customerId?: string
+  /** Live book only — policy id for confirmRenewal. */
+  policyId?: string
+  openRenewalRequestId?: string | null
+  isDemo?: boolean
 }
 
 export const UBUNTU_FOODS_RENEWAL_ID = 'r1'

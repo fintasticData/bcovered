@@ -1,13 +1,23 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
 import { generateAiSampleQuote, generateFixedSampleQuote } from '@/lib/quotes/generateSampleQuote'
-import { quoteSourceBadge, type QuoteSource } from '@/lib/quotes/sources'
+import { isQeNetworkSource, quoteSourceBadge, type QuoteSource } from '@/lib/quotes/sources'
+import {
+  pollQeResult,
+  qeApi,
+  QeApiError,
+  recordQeExternalRequest,
+  updateQeExternalRequest,
+} from '@/lib/qe/api'
 import { basicExcess, buildMotorRequest, coverLabel, formFromRequest, isQuoted, validateMotorForm, vehicleItem } from '@/lib/qe/sampleQuotes'
 import type { MotorFormErrors, MotorQuoteForm, QeMotorRequest, QeResult } from '@/lib/qe/types'
 import { cn } from '@/lib/utils'
+import { useDataCategory } from '@/lib/supabase/category'
+import { supabase } from '@/lib/supabase/client'
+import { policyClaimsApi } from '@/copilot/policyClaimsApi'
 import { ReferenceComparisonView, useLayoutView, ViewModeToggle, type ComparisonOffer } from '@/fintastic-ux'
 import { MotorRequestForm } from './MotorRequestForm'
 import { QeOfferDialog } from './QeOfferDialog'
@@ -30,13 +40,16 @@ interface Submission {
 /** Structured quote path: SAMPLE (fixed or fal AI), Manual capture, Live shown disabled. */
 export function QuoteFlowPanel({
   personId,
+  quoteRequestId,
   onBack,
   compact = false,
 }: {
   personId?: string | null
+  quoteRequestId?: string | null
   onBack?: () => void
   compact?: boolean
 }) {
+  const category = useDataCategory()
   const [source, setSource] = useState<QuoteSource>('sample_ai')
   const [step, setStep] = useState<Step>('source')
   const [draft, setDraft] = useState<MotorQuoteForm>(() => formFromRequest(SAMPLE_MOTOR_REQUEST))
@@ -45,7 +58,16 @@ export function QuoteFlowPanel({
   const [busy, setBusy] = useState(false)
   const [openQuoteID, setOpenQuoteID] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [savedNote, setSavedNote] = useState<string | null>(null)
+  const [pollNote, setPollNote] = useState<string | null>(null)
   const { view, setView, isFintastic } = useLayoutView()
+
+  useEffect(() => {
+    if (!quoteRequestId) return
+    void policyClaimsApi.claimQuoteRequest(category, quoteRequestId).catch(() => {
+      /* claim is best-effort when opening from workboard */
+    })
+  }, [category, quoteRequestId])
 
   const comparisonOffers: ComparisonOffer[] = useMemo(() => {
     if (!submission) return []
@@ -85,8 +107,24 @@ export function QuoteFlowPanel({
   const continueFromSource = () => {
     setError(null)
     if (source === 'manual') setStep('manual')
-    else if (source === 'live') setError('Live insurer quotes are not enabled in this build. Use Sample or Manual.')
+    else if (source === 'live') setError('Live QE is locked until QE_LIVE_ENABLED is set on Edge secrets and Live category is active. Use Demo or QE · Test.')
     else setStep('request')
+  }
+
+  const persistComparison = async (next: Submission) => {
+    if (!quoteRequestId) return
+    const saved = await policyClaimsApi.saveQuoteComparison(category, {
+      request_id: quoteRequestId,
+      source: next.source,
+      comparison: {
+        request: next.request,
+        result: next.result,
+        source: next.source,
+        model: next.model ?? null,
+        cost_usd: next.cost_usd ?? null,
+      },
+    })
+    setSavedNote(saved.summary ?? 'Comparison saved to quote request')
   }
 
   const runSample = useCallback(async () => {
@@ -99,25 +137,104 @@ export function QuoteFlowPanel({
     const request = structuredClone(buildMotorRequest(draft))
     setBusy(true)
     setError(null)
+    setSavedNote(null)
+    setPollNote(null)
     try {
+      if (isQeNetworkSource(source)) {
+        if (source === 'live' && category === 'sample') {
+          throw new QeApiError(403, 'Live QE cannot run against the Demo book. Switch to Production category or use QE · Test.')
+        }
+        if (!request.hasITCConsent) {
+          throw new QeApiError(400, 'ITC consent is required before submitting to QE.')
+        }
+        const health = await qeApi.health()
+        if (!health.configured) {
+          throw new QeApiError(503, 'QE secrets are not configured (QE_API_URL / QE_API_KEY).')
+        }
+        const validation = await qeApi.validate(request)
+        if (!validation.valid) {
+          throw new QeApiError(400, validation.errors.join(' '))
+        }
+        const idempotencyKey = `qe:${source}:${category}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}:${request.vehicles[0]?.year}`
+        // Do not re-call generate for the same key — avoids duplicate partner requestIDs.
+        let requestID: number | null = null
+        let recordId: string | null = null
+        if (supabase) {
+          const { data: existing } = await supabase
+            .from('qe_external_requests')
+            .select('id, external_request_id, poll_status')
+            .eq('idempotency_key', idempotencyKey)
+            .maybeSingle()
+          if (existing?.external_request_id && !['failed', 'timeout'].includes(String(existing.poll_status))) {
+            requestID = Number(existing.external_request_id)
+            recordId = existing.id as string
+            setPollNote(`Reusing QE request #${requestID} (idempotent) — polling…`)
+          }
+        }
+        if (requestID == null) {
+          const generated = await qeApi.generate({
+            environment: source,
+            data_category: category,
+            request,
+            idempotency_key: idempotencyKey,
+            customer_quote_request_id: quoteRequestId ?? undefined,
+          })
+          requestID = generated.requestID
+          const recorded = await recordQeExternalRequest(category, {
+            environment: source,
+            external_request_id: generated.requestID,
+            customer_quote_request_id: quoteRequestId,
+            idempotency_key: idempotencyKey,
+            risk_class: 'private_motor',
+            request_payload: generated.sanitised_request,
+            result_payload: generated.result,
+            poll_status: 'polling',
+          })
+          recordId = recorded.id
+          setPollNote(`QE request #${requestID} submitted — polling insurers…`)
+        }
+        const result = await pollQeResult(requestID, {
+          onTick: (r) => {
+            setPollNote(`QE #${requestID}: ${r.completedInsurers}/${r.expectedInsurers} insurers · ${r.status}`)
+          },
+        })
+        if (recordId) {
+          await updateQeExternalRequest(category, {
+            id: recordId,
+            poll_status: result.isComplete ? 'completed' : 'partial',
+            result_payload: result,
+            completed: true,
+          })
+        }
+        const next: Submission = { request, result, source }
+        setSubmission(next)
+        setOpenQuoteID(null)
+        setStep('results')
+        setPollNote(`QE #${requestID} · ${result.completedInsurers}/${result.expectedInsurers} insurers responded`)
+        await persistComparison(next)
+        return
+      }
+
       const generated =
         source === 'sample_ai' ? await generateAiSampleQuote(request) : generateFixedSampleQuote(request)
-      setSubmission({
+      const next: Submission = {
         request,
         result: generated.result,
         source: generated.source,
         model: generated.model,
         cost_usd: generated.cost_usd,
         fallback_reason: generated.fallback_reason,
-      })
+      }
+      setSubmission(next)
       setOpenQuoteID(null)
       setStep('results')
+      await persistComparison(next)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not generate SAMPLE quotes')
+      setError(e instanceof Error ? e.message : 'Could not generate quotes')
     } finally {
       setBusy(false)
     }
-  }, [draft, source])
+  }, [category, draft, quoteRequestId, source])
 
   const badge = quoteSourceBadge(submission?.source ?? source)
   const openQuote = submission?.result.quotes?.find((q) => q.quoteID === openQuoteID)
@@ -139,12 +256,16 @@ export function QuoteFlowPanel({
                 'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase',
                 badge.tone === 'sample' && 'bg-amber-50 text-amber-900 ring-1 ring-amber-200',
                 badge.tone === 'manual' && 'bg-navy-50 text-navy-800 ring-1 ring-navy-200',
+                badge.tone === 'test' && 'bg-sky-50 text-sky-900 ring-1 ring-sky-200',
                 badge.tone === 'live' && 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200',
               )}
             >
               {badge.label}
             </span>
             {personId && <span className="font-mono text-navy-500">client {personId.slice(0, 8)}…</span>}
+            {quoteRequestId && (
+              <span className="font-mono text-navy-500">request {quoteRequestId.slice(0, 8)}…</span>
+            )}
           </p>
         </div>
         {step !== 'source' && (
@@ -155,6 +276,8 @@ export function QuoteFlowPanel({
       </div>
 
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+      {pollNote && <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">{pollNote}</p>}
+      {savedNote && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{savedNote}</p>}
 
       {step === 'source' && (
         <div className="panel space-y-4 p-4">
@@ -172,19 +295,31 @@ export function QuoteFlowPanel({
 
       {step === 'request' && (
         <div className="space-y-3">
-          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className={`rounded-xl border px-3 py-2 text-xs ${isQeNetworkSource(source) ? 'border-sky-200 bg-sky-50 text-sky-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
             {source === 'sample_ai' ? (
               <>
-                <Sparkles className="mr-1 inline h-3.5 w-3.5" /> Russ will ask fal for a full SAMPLE comparison. Figures are fictional and labelled SAMPLE.
+                <Sparkles className="mr-1 inline h-3.5 w-3.5" /> Russ will ask fal for a full SAMPLE comparison. Figures are fictional and labelled SAMPLE. Never calls QE.
               </>
+            ) : source === 'test' ? (
+              <>QE Test mode submits to the External Quote API via the server proxy. Use QE-approved test customer and M&amp;M codes. Demo book is allowed for Test only.</>
+            ) : source === 'live' ? (
+              <>Live QE sends authorised insurer requests. Requires Live category and QE_LIVE_ENABLED.</>
             ) : (
-              <>Fixed SAMPLE premiums do not change when you edit the request — they demonstrate the comparison layout only.</>
+              <>Fixed SAMPLE premiums do not change when you edit the request — they demonstrate the comparison layout only. Never calls QE.</>
             )}
           </p>
-          <MotorRequestForm form={draft} errors={errors} starter={SAMPLE_MOTOR_REQUEST} onChange={change} onSubmit={() => void runSample()} />
+          <MotorRequestForm
+            form={draft}
+            errors={errors}
+            starter={SAMPLE_MOTOR_REQUEST}
+            onChange={change}
+            onSubmit={() => void runSample()}
+            submitLabel={isQeNetworkSource(source) ? 'Submit to QE' : 'Get quotes'}
+          />
           {busy && (
             <p className="flex items-center gap-2 text-sm text-navy-600">
-              <Loader2 className="h-4 w-4 animate-spin" /> Generating SAMPLE quotes…
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {isQeNetworkSource(source) ? 'Submitting / polling QE…' : 'Generating SAMPLE quotes…'}
             </p>
           )}
         </div>

@@ -113,7 +113,20 @@ Database, frontend, backend and APIs, integrations, agents and copilots, workflo
 | `/broker/systems/database?view=live_tables` | Every live table: columns, types, keys, row-level security policy count, rows, referenced by, Edge Functions that reach it |
 | `/broker/systems/database?view=functions` | Edge Functions: flow diagram, routes, access, secrets (names only), database functions, tables, callers |
 | `/broker/systems/database?view=erd` | Normalised target schema: ERD per area, tables, screens → tables, plan and instance steps |
-| `/broker/systems/agents` | Agents, copilots, tools and usage in this browser |
+| `/broker/systems/agents` | Agents, copilots, tools, and **Fintastic Connections** capability registry |
+| `/broker/workboard` | Brokerage Workboard (Trix) |
+| `/broker/admin` | Administration Trix · Records · Activity |
+
+### Fintastic Connections (Ava + Russ)
+
+Reusable business capabilities sit between portals/copilots and Supabase RPCs. Docs:
+
+- [`docs/fintastic/ARCHITECTURE_ASSESSMENT.md`](docs/fintastic/ARCHITECTURE_ASSESSMENT.md)
+- [`docs/fintastic/CAPABILITY_INVENTORY.md`](docs/fintastic/CAPABILITY_INVENTORY.md)
+- [`docs/fintastic/CONNECTIONS_LAYER.md`](docs/fintastic/CONNECTIONS_LAYER.md)
+- [`docs/fintastic/IMPLEMENTATION_PLAN.md`](docs/fintastic/IMPLEMENTATION_PLAN.md)
+
+Try demos 1–3 from the broker shell **Ava** tab after selecting a customer in Customer Area: complete profile, meeting brief, approved follow-up task.
 
 **Live database and Edge Functions.** The live views read a snapshot of the `bcovered` project in
 `src/server/systems/liveSchema.generated.ts` (121 tables, 337 foreign keys, 520 row-level security policies, 21 recorded

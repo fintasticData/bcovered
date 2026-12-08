@@ -77,6 +77,7 @@ const details: RouteAction = {
       excess: input.excess ?? null,
       item_label: input.item_label,
       item_type: input.item_type ?? null,
+      item_id: typeof input.item_id === 'string' && input.item_id.trim() ? input.item_id.trim() : null,
     },
     summary: `${input.insurer_name} · ${input.cover_type} · ${input.item_label}`,
   }),
@@ -151,6 +152,7 @@ const save: RouteAction = {
       excess: Number.isFinite(excess as number) ? (excess as number) : null,
       item_label: state.item_label ? String(state.item_label) : null,
       item_type: state.item_type ? String(state.item_type) : null,
+      item_id: state.item_id ? String(state.item_id) : null,
       key,
     })
     let syncSummary: string | null = null

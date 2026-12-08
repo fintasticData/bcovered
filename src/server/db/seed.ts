@@ -22,6 +22,10 @@ export const SEED_IDS = {
     proteaDesk: 'a0000000-0000-4000-8000-000000000212',
     karooDesk: 'a0000000-0000-4000-8000-000000000213',
     thandiWalkthrough: 'a0000000-0000-4000-8000-000000000214',
+    /** Ava motor renewal demo broker (Priya Polo journey). */
+    leratoMolefe: 'a0000000-0000-4000-8000-000000000215',
+    /** Ava motor renewal demo customer (personal motor). */
+    priyaNaidoo: 'a0000000-0000-4000-8000-000000000216',
   },
   customers: {
     johan: 'a0000000-0000-4000-8000-000000000301',
@@ -32,6 +36,8 @@ export const SEED_IDS = {
     nalediVip: 'a0000000-0000-4000-8000-000000000310',
     /** Live walkthrough client clinton filed (motor r3) — Concierge-enrolled. */
     thandiWalkthrough: '24ce5f5a-e923-4412-977e-b23ed42d12d6',
+    /** Personal motor customer for Migration Ava Polo renewal. */
+    priyaNaidoo: 'a0000000-0000-4000-8000-000000000311',
   },
   business: {
     ubuntu: 'a0000000-0000-4000-8000-000000000601',
@@ -261,6 +267,26 @@ export function seedTables(now = Date.now()): Tables {
         created_at: ts,
         updated_at: ts,
       },
+      {
+        id: SEED_IDS.users.leratoMolefe,
+        tenant_id: t,
+        email: 'lerato.molefe@bcovered.demo',
+        full_name: 'Lerato Molefe',
+        role: 'broker',
+        customer_id: null,
+        created_at: ts,
+        updated_at: ts,
+      },
+      {
+        id: SEED_IDS.users.priyaNaidoo,
+        tenant_id: t,
+        email: 'priya.naidoo@example.demo',
+        full_name: 'Priya Naidoo',
+        role: 'customer',
+        customer_id: C.priyaNaidoo,
+        created_at: ts,
+        updated_at: ts,
+      },
       ...benefits.app_users,
       ...onboarding.app_users,
     ],
@@ -272,10 +298,11 @@ export function seedTables(now = Date.now()): Tables {
       customer(C.ubuntu, 'Ubuntu Foods (Pty) Ltd', 'sipho.ndlovu@ubuntufoods.example.demo', '0115550160', 'Gauteng', 'active', 'commercial', 40),
       customer(C.nalediVip, 'Naledi', 'naledi.vip@example.demo', '0825550190', 'Gauteng', 'active', 'personal', 5),
       customer(C.thandiWalkthrough, 'Thandi Walkthrough', 'thandi.walkthrough@example.demo', '0825550191', 'Gauteng', 'active', 'personal', 2),
+      customer(C.priyaNaidoo, 'Priya Naidoo', 'priya.naidoo@example.demo', '0825550192', 'KwaZulu-Natal', 'active', 'personal', 12),
       ...benefits.customers,
       ...onboarding.customers,
     ],
-    customer_consents: [consent(C.johan, 28), consent(C.ayanda, 6), consent(C.priya, 3), consent(C.lindiwe, 1), consent(C.ubuntu, 40), consent(C.nalediVip, 5), consent(C.thandiWalkthrough, 2), ...benefits.customer_consents],
+    customer_consents: [consent(C.johan, 28), consent(C.ayanda, 6), consent(C.priya, 3), consent(C.lindiwe, 1), consent(C.ubuntu, 40), consent(C.nalediVip, 5), consent(C.thandiWalkthrough, 2), consent(C.priyaNaidoo, 12), ...benefits.customer_consents],
     conversations: [],
     conversation_messages: [],
     leads: [

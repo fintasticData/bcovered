@@ -67,7 +67,7 @@ export default function BrokerageProfilePage() {
     <Page>
       <PageHeader
         title="Brokerage profile"
-        description="Logo and brand image shown in your workspace and on customer-facing referral pages."
+        description="Logo and brand image shown in your workspace, on customer-facing referral pages, and on generated policy schedules and claim reports."
       />
       {!canManage && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -79,7 +79,7 @@ export default function BrokerageProfilePage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <MediaField
             label="Logo"
-            hint="Square image works best. Used in the broker nav and customer referral pages."
+            hint="Square image works best. Used in the broker nav, customer referral pages, and document PDFs."
             tenantId={orgId}
             purpose="logo"
             kind="image"

@@ -40,6 +40,15 @@ export const LIFE_POLICIES_HUB: Hub = {
   ],
 }
 
+export const ADMIN_HUB: Hub = {
+  label: 'Administration',
+  tabs: [
+    { to: '/broker/admin', label: 'Workboard' },
+    { to: '/broker/admin/records', label: 'Records' },
+    { to: '/broker/admin/activity', label: 'Activity' },
+  ],
+}
+
 const HubContext = createContext<Hub | null>(null)
 
 export const useHub = () => useContext(HubContext)

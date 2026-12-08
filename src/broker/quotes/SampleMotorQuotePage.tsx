@@ -7,6 +7,7 @@ import { QuoteFlowPanel } from './QuoteFlowPanel'
 export default function SampleMotorQuotePage() {
   const [params] = useSearchParams()
   const personId = params.get('person')
+  const quoteRequestId = params.get('quoteRequestId')
 
   return (
     <div className="mx-auto max-w-7xl scroll-mt-4 p-4 sm:p-6">
@@ -17,7 +18,7 @@ export default function SampleMotorQuotePage() {
         title="Private motor quotes"
         description="Choose Sample (fixed or Russ / fal AI), Manual capture, or Live (disabled). SAMPLE figures are never binding cover."
       />
-      <QuoteFlowPanel personId={personId} />
+      <QuoteFlowPanel personId={personId} quoteRequestId={quoteRequestId} />
     </div>
   )
 }

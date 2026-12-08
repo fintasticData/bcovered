@@ -1,28 +1,50 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, ShieldAlert } from 'lucide-react'
+import { Download, Plus, Search, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader, LoadingState, ErrorState } from '../PageHeader'
 import { Page } from '../shared/ui'
 import { useClaimsQueue } from '@/copilot/policyClaimsApi'
+import { useSalesProfile } from '@/copilot/salesApi'
 import { StatusBadge } from '@/components/StatusBadge'
 import { RouteStartButtons } from '../routes/RouteActionsMenu'
 import { ReportClaimSlideout } from '@/pages/my/ReportClaimSlideout'
 import { ClaimsRussSlideout } from './ClaimsRussSlideout'
+import { exportClaimsRegister } from '../documents/claimsExport'
+import {
+  usePublishWorkspaceSelection,
+  useRegisterWorkspaceFilters,
+  type WorkspaceFilterRegistration,
+} from '@/broker/shell'
 
 const BATCH_CAP = 12
+const PAGE_SIZE = 25
+
+const CLAIM_FILTERS: Array<{ id: string; label: string }> = [
+  { id: '', label: 'All claims' },
+  { id: 'new', label: 'New incidents' },
+  { id: 'missing_evidence', label: 'Awaiting evidence' },
+  { id: 'awaiting_insurer', label: 'Awaiting insurer' },
+  { id: 'overdue', label: 'Overdue follow-ups' },
+  { id: 'version_review', label: 'Schedule review' },
+  { id: 'handler', label: 'By next action' },
+]
 
 export default function ClaimsQueuePage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const filter = params.get('filter') ?? ''
+  const page = Math.max(1, Number(params.get('page') || '1') || 1)
+  const profile = useSalesProfile()
+  const organisationId = profile.data?.brokerage?.id ?? null
   const { data, isLoading, error, refetch } = useClaimsQueue({ query: q || null, filter: filter || null })
   const [selected, setSelected] = useState<string[]>([])
   const [slideoutOpen, setSlideoutOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportMsg, setExportMsg] = useState<string | null>(null)
   const reportPersonId = params.get('personId')
   const reportPolicyId = params.get('policyId')
-
   useEffect(() => {
     const flag = params.get('reportClaim')
     if (flag !== '1' && flag !== 'true') return
@@ -34,7 +56,71 @@ export default function ClaimsQueuePage() {
   }, [params.get('reportClaim')])
 
   const rows = data?.rows ?? []
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, pageCount)
+  const pageRows = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE
+    return rows.slice(start, start + PAGE_SIZE)
+  }, [rows, safePage])
   const selectedRows = useMemo(() => rows.filter((r) => selected.includes(r.id)), [rows, selected])
+
+  const setFilter = (nextFilter: string) => {
+    const next = new URLSearchParams(params)
+    if (nextFilter) next.set('filter', nextFilter)
+    else next.delete('filter')
+    next.delete('page')
+    setParams(next)
+  }
+
+  const filterReg = useMemo((): WorkspaceFilterRegistration => {
+    const chips = CLAIM_FILTERS.filter((f) => f.id !== '').map((f) => ({
+      id: f.id,
+      label: f.label,
+      active: filter === f.id,
+      onPunch: () => setFilter(filter === f.id ? '' : f.id),
+    }))
+    return {
+      deskId: 'claims',
+      title: 'Claims filters',
+      subtitle: 'Punch a view — the claims grid on the right updates',
+      activeCount: (filter ? 1 : 0) + (q.trim() ? 1 : 0),
+      clearAll: () => {
+        const next = new URLSearchParams(params)
+        next.delete('filter')
+        next.delete('q')
+        next.delete('page')
+        setParams(next)
+      },
+      chips,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFilter/params via closures
+  }, [filter, q, params])
+
+  useRegisterWorkspaceFilters(filterReg)
+
+  const selectionPub = useMemo(
+    () =>
+      selected.length > 0
+        ? {
+            type: 'claims' as const,
+            ids: selected,
+            label: `${selected.length} selected claim${selected.length === 1 ? '' : 's'}`,
+            workspacePath:
+              filter === 'missing_evidence'
+                ? `/broker/claims?filter=missing_evidence`
+                : `/broker/claims${filter ? `?filter=${filter}` : ''}`,
+          }
+        : null,
+    [selected, filter],
+  )
+  usePublishWorkspaceSelection(selectionPub)
+
+  const setPage = (nextPage: number) => {
+    const next = new URLSearchParams(params)
+    if (nextPage <= 1) next.delete('page')
+    else next.set('page', String(nextPage))
+    setParams(next)
+  }
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -45,16 +131,22 @@ export default function ClaimsQueuePage() {
   }
 
   const toggleAllVisible = () => {
-    const ids = rows.slice(0, BATCH_CAP).map((r) => r.id)
+    const ids = pageRows.slice(0, BATCH_CAP).map((r) => r.id)
     const allOn = ids.every((id) => selected.includes(id))
-    setSelected(allOn ? [] : ids)
+    setSelected(allOn ? prev => prev.filter((id) => !ids.includes(id)) : [...new Set([...selected, ...ids])].slice(0, BATCH_CAP))
   }
 
   return (
     <Page>
       <PageHeader
-        title="Claims"
-        description="Brokerage-wide claims across clients you can access. Select up to 12 cases for Russ follow-ups, or open a claim to work it."
+        title={
+          filter === 'missing_evidence'
+            ? 'Claims / Awaiting evidence'
+            : filter
+              ? `Claims / ${CLAIM_FILTERS.find((f) => f.id === filter)?.label ?? filter}`
+              : 'Claims'
+        }
+        description="Brokerage-wide claims across clients you can access. Select cases, then open Ava in the left panel to ask what is missing — or use Russ for batch follow-ups."
         actions={
           <Button size="sm" variant="accent" type="button" onClick={() => setReportOpen(true)}>
             <Plus /> Report an incident
@@ -90,6 +182,7 @@ export default function ClaimsQueuePage() {
               const next = new URLSearchParams(params)
               if (e.target.value) next.set('q', e.target.value)
               else next.delete('q')
+              next.delete('page')
               setParams(next)
             }}
           />
@@ -101,6 +194,7 @@ export default function ClaimsQueuePage() {
             const next = new URLSearchParams(params)
             if (e.target.value) next.set('filter', e.target.value)
             else next.delete('filter')
+            next.delete('page')
             setParams(next)
           }}
         >
@@ -114,9 +208,61 @@ export default function ClaimsQueuePage() {
         </select>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-navy-800/10 bg-white px-3 py-2">
+        <p className="text-xs text-navy-700">
+          Export · Selected claims ({selected.length}) · All filtered claims ({rows.length}
+          {pageCount > 1 ? ` across ${pageCount} pages` : ''})
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          type="button"
+          disabled={!selected.length || exportBusy}
+          onClick={() => {
+            setExportBusy(true)
+            setExportMsg(null)
+            void exportClaimsRegister({
+              rows: selectedRows,
+              filtersLabel: `${filter || 'all'}${q ? ` · search “${q}”` : ''}`,
+              format: 'both',
+              filenameBase: `claims-selected-${selected.length}`,
+              organisationId,
+            })
+              .then(() => setExportMsg(`Exported ${selected.length} selected claims (PDF + CSV)`))
+              .catch((e) => setExportMsg(e instanceof Error ? e.message : 'Export failed'))
+              .finally(() => setExportBusy(false))
+          }}
+        >
+          <Download /> Selected claims ({selected.length})
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          type="button"
+          disabled={!rows.length || exportBusy}
+          onClick={() => {
+            setExportBusy(true)
+            setExportMsg(null)
+            void exportClaimsRegister({
+              rows,
+              filtersLabel: `${filter || 'all'}${q ? ` · search “${q}”` : ''}`,
+              format: 'both',
+              filenameBase: `claims-filtered-${rows.length}`,
+              organisationId,
+            })
+              .then(() => setExportMsg(`Exported ${rows.length} filtered claims (PDF + CSV)`))
+              .catch((e) => setExportMsg(e instanceof Error ? e.message : 'Export failed'))
+              .finally(() => setExportBusy(false))
+          }}
+        >
+          <Download /> All filtered claims ({rows.length})
+        </Button>
+        {exportMsg && <span className="text-xs text-navy-600">{exportMsg}</span>}
+      </div>
+
       {selected.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2">
-          <p className="text-xs font-semibold text-navy-800">{selected.length} selected (max {BATCH_CAP})</p>
+          <p className="text-xs font-semibold text-navy-800">{selected.length} selected (max {BATCH_CAP} for Russ)</p>
           <Button size="sm" variant="accent" onClick={() => setSlideoutOpen(true)}>
             Open Russ actions
           </Button>
@@ -157,7 +303,7 @@ export default function ClaimsQueuePage() {
                   <input
                     type="checkbox"
                     aria-label="Select visible claims"
-                    checked={rows.slice(0, BATCH_CAP).length > 0 && rows.slice(0, BATCH_CAP).every((r) => selected.includes(r.id))}
+                    checked={pageRows.length > 0 && pageRows.slice(0, BATCH_CAP).every((r) => selected.includes(r.id))}
                     onChange={toggleAllVisible}
                   />
                 </th>
@@ -174,7 +320,7 @@ export default function ClaimsQueuePage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {pageRows.map((r) => {
                 const customerNew =
                   r.intake_source === 'customer' && !r.broker_acknowledged_at
                 return (
@@ -239,6 +385,21 @@ export default function ClaimsQueuePage() {
               )})}
             </tbody>
           </table>
+          {pageCount > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-navy-800/10 bg-white px-3 py-2 text-sm">
+              <p className="text-xs text-navy-600">
+                Page {safePage} of {pageCount} · showing {pageRows.length} of {rows.length} filtered
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+                  Previous
+                </Button>
+                <Button size="sm" variant="outline" type="button" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </Page>

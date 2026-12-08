@@ -54,6 +54,7 @@ export default function BrokerFinancialsPage() {
   const payout = useBfMutation(brokerFinancialsApi.recordPayout)
   const [flash, setFlash] = useState<string | null>(null)
   const [russNote, setRussNote] = useState<string | null>(null)
+  const heldOnly = params.get('held') === '1'
 
   const setTab = (t: Tab) => {
     const next = new URLSearchParams(params)
@@ -61,7 +62,18 @@ export default function BrokerFinancialsPage() {
     setParams(next)
   }
 
-  const selected = useMemo(() => (txns.data ?? []).find((r) => r.id === earningId) ?? null, [txns.data, earningId])
+  const earningRows = useMemo(() => {
+    const rows = txns.data ?? []
+    if (!heldOnly) return rows
+    return rows.filter((r) => r.status === 'held' || Boolean(r.hold_reason))
+  }, [heldOnly, txns.data])
+
+  const heldCount = useMemo(
+    () => (txns.data ?? []).filter((r) => r.status === 'held' || Boolean(r.hold_reason)).length,
+    [txns.data],
+  )
+
+  const selected = useMemo(() => earningRows.find((r) => r.id === earningId) ?? null, [earningId, earningRows])
 
   const explain = () => {
     if (!detail.data) return
@@ -88,6 +100,18 @@ export default function BrokerFinancialsPage() {
   const showUnpaid = () => {
     const rows = (txns.data ?? []).filter((t) => Number(t.adviser_payable) > 0)
     setRussNote(rows.length ? `${rows.length} earning(s) with unpaid allocations (payable > 0).` : 'No unpaid allocations.')
+  }
+
+  const showHeld = () => {
+    const next = new URLSearchParams(params)
+    if (heldOnly) next.delete('held')
+    else next.set('held', '1')
+    setParams(next)
+    setRussNote(
+      heldCount
+        ? `${heldCount} earning(s) held (often missing commission scale). Review scale setup under Settings → Commission scales.`
+        : 'No held earnings — scales resolved for posted file/renew events.',
+    )
   }
 
   if (txns.isLoading && tab === 'transactions') return <div className="p-6"><LoadingState /></div>
@@ -152,7 +176,15 @@ export default function BrokerFinancialsPage() {
               <Button size="sm" variant="outline" onClick={explain} disabled={!earningId}>Explain calculation</Button>
               <Button size="sm" variant="outline" onClick={findMatches}>Find statement matches</Button>
               <Button size="sm" variant="outline" onClick={showUnpaid}>Show unpaid allocations</Button>
+              <Button size="sm" variant={heldOnly ? 'accent' : 'outline'} onClick={showHeld}>
+                Held{heldCount ? ` (${heldCount})` : ''}
+              </Button>
             </div>
+            {heldOnly && (
+              <p className="mb-2 text-xs text-amber-900">
+                Showing held earnings only (missing scale or review hold). File/renew still succeed; commission waits for scale setup.
+              </p>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
                 <thead className="bg-navy-50 text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
@@ -167,7 +199,7 @@ export default function BrokerFinancialsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(txns.data ?? []).map((r) => (
+                  {earningRows.map((r) => (
                     <tr
                       key={r.id}
                       className={`cursor-pointer border-t border-navy-800/10 ${earningId === r.id ? 'bg-sky-50' : 'hover:bg-navy-50/60'}`}
@@ -185,11 +217,18 @@ export default function BrokerFinancialsPage() {
                         {r.payer_name ?? 'Insurer'} → {r.payee_names ?? '—'}
                       </td>
                       <td className="px-3 py-2">{zar(Number(r.amount), true)}</td>
-                      <td className="px-3 py-2 capitalize">{r.status.replace(/_/g, ' ')}</td>
+                      <td className="px-3 py-2">
+                        <span className="capitalize">{r.status.replace(/_/g, ' ')}</span>
+                        {(r.status === 'held' || r.hold_reason) && (
+                          <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-950">
+                            Held{r.hold_reason ? ` · ${r.hold_reason}` : ''}
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   ))}
-                  {(txns.data ?? []).length === 0 && (
-                    <tr><td colSpan={7} className="px-3 py-6 text-sm text-navy-600">No commission earnings yet. Run the Highveld Demo Studio scenario or post from a confirmed replacement.</td></tr>
+                  {earningRows.length === 0 && (
+                    <tr><td colSpan={7} className="px-3 py-6 text-sm text-navy-600">{heldOnly ? 'No held earnings in this filter.' : 'No commission earnings yet. Run the Highveld Demo Studio scenario or post from a confirmed replacement.'}</td></tr>
                   )}
                 </tbody>
               </table>

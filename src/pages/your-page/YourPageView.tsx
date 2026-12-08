@@ -4,7 +4,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import {
   ChevronDown,
   ChevronRight,
-  FileText,
   LayoutGrid,
   List,
   Map as MapIcon,
@@ -43,6 +42,7 @@ import { buildPortalItemMenu, itemStatus } from '@/pages/my/portalItemMenu'
 import { freq, insurerPolicyLabel, money, moneyOrNotSupplied } from '@/pages/my/portalFormat'
 import type { DataCategory } from '@/lib/supabase/category'
 import { CustomerPageClaimsPanel } from '@/pages/your-page/CustomerPageClaimsPanel'
+import { MyRequestsStrip } from '@/pages/your-page/MyRequestsStrip'
 import { CustomerPageCommsPanel } from '@/pages/your-page/CustomerPageCommsPanel'
 import { CustomerPageQuotesPanel } from '@/pages/your-page/CustomerPageQuotesPanel'
 import { DeskShell } from '@/pages/your-page/DeskShell'
@@ -50,11 +50,12 @@ import { buildPersonalValuesSummary } from '@/pages/your-page/buildValuesPayment
 import { ValuesPaymentsPanel } from '@/pages/your-page/ValuesPaymentsPanel'
 import { useBfTransactions } from '@/copilot/brokerFinancialsApi'
 import { usePolicyPaymentRows } from '@/pages/your-page/usePolicyPaymentRows'
+import { CustomerDocumentsPanel } from '@/broker/documents/CustomerDocumentsPanel'
 
-export type CustomerDeskTab = 'items' | 'values' | 'quotes' | 'claims' | 'comms'
+export type CustomerDeskTab = 'items' | 'values' | 'quotes' | 'claims' | 'comms' | 'documents'
 
 function parseDeskTab(raw: string | null): CustomerDeskTab {
-  if (raw === 'values' || raw === 'quotes' || raw === 'claims' || raw === 'comms') return raw
+  if (raw === 'values' || raw === 'quotes' || raw === 'claims' || raw === 'comms' || raw === 'documents') return raw
   return 'items'
 }
 
@@ -903,6 +904,7 @@ export function YourPageView({
               { id: 'values', label: 'Values & payments' },
               { id: 'quotes', label: 'Quotes' },
               { id: 'claims', label: 'Claims' },
+              { id: 'documents', label: 'My documents' },
               { id: 'comms', label: 'Comms' },
             ]
       }
@@ -978,6 +980,21 @@ export function YourPageView({
               : () => openReportClaim()
           }
         />
+      )}
+
+      {deskTab === 'documents' && dto.person_id && (
+        <section className="space-y-3" aria-label="My documents">
+          <div>
+            <h2 className="text-sm font-semibold text-navy-900">My documents</h2>
+            <p className="text-xs text-navy-600">Released schedules, wording and claim reports for your cover.</p>
+          </div>
+          <CustomerDocumentsPanel
+            personId={dto.person_id}
+            customerName={dto.full_name ?? dto.greeting_name}
+            customerVisibleOnly
+            allowUpload={false}
+          />
+        </section>
       )}
 
       {deskTab === 'comms' && (
@@ -1349,6 +1366,12 @@ export function YourPageView({
         )}
       </section>
 
+      <MyRequestsStrip
+        dto={dto}
+        onOpenClaim={() => setDeskTab('claims')}
+        className="mt-3"
+      />
+
       {!deskLocked && !compactCover && (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard
@@ -1582,21 +1605,14 @@ export function YourPageView({
               )}
             </TabsContent>
             <TabsContent value="documents" className="mt-4 space-y-3 text-sm">
-              {(selectedPolicy?.documents?.length ?? 0) > 0 ? (
-                <ul className="space-y-2">
-                  {selectedPolicy!.documents.map((d) => (
-                    <li key={d.id} className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-brand-700" />
-                      {d.url ? (
-                        <a href={d.url} className="font-semibold text-brand-700 underline" target="_blank" rel="noreferrer">
-                          {d.label}
-                        </a>
-                      ) : (
-                        <span>{d.label}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+              {dto?.person_id ? (
+                <CustomerDocumentsPanel
+                  personId={dto.person_id}
+                  policyId={selected.policy_id ?? selectedPolicy?.id ?? null}
+                  customerVisibleOnly
+                  allowUpload={false}
+                  compact
+                />
               ) : (
                 <p className="text-navy-700">No policy documents available yet.</p>
               )}

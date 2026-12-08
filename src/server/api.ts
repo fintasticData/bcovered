@@ -227,6 +227,8 @@ function bcoveredIdentities(): DemoIdentity[] {
       const longTerm = repo.list('adviser_authorisations', (a) => a.user_id === u.id && a.status === 'active' && a.product_category.startsWith('lt_')).length > 0
       const isVip = u.email === 'naledi.vip@example.demo'
       const isThandi = u.email === 'thandi.walkthrough@example.demo'
+      const isPriyaMotor = u.email === 'priya.naidoo@example.demo'
+      const isLeratoMolefe = u.email === 'lerato.molefe@bcovered.demo'
       const sampleBook = isVip || isThandi
       const description =
         u.role === 'insurer_partner'
@@ -242,39 +244,47 @@ function bcoveredIdentities(): DemoIdentity[] {
                     ? 'VIP Concierge customer'
                     : isThandi
                       ? 'Concierge · filed motor policy (clinton walkthrough)'
-                      : 'Customer portal'
+                      : isPriyaMotor
+                        ? 'Ava · customer · VW Polo motor renewal'
+                        : 'Customer portal'
             : u.role === 'manager'
               ? 'Brokerage manager and key individual'
               : u.email === 'lerato.mokoena@bcovered.demo'
                 ? 'VIP Concierge · named contact'
-                : longTerm
-                  ? 'Licensed adviser · life, group risk and retirement'
-                  : 'Licensed broker · short-term'
+                : isLeratoMolefe
+                  ? 'Ava · motor renewal broker (Priya Polo journey)'
+                  : longTerm
+                    ? 'Licensed adviser · life, group risk and retirement'
+                    : 'Licensed broker · short-term'
       const home =
         u.role === 'insurer_partner'
           ? '/partner/concierge'
-          : u.role !== 'customer'
-            ? u.email === 'lerato.mokoena@bcovered.demo'
-              ? '/broker/concierge'
-              : '/broker/customers'
-            : grants.has('employer')
-              ? '/portal/employer'
-              : grants.has('cell')
-                ? '/portal/cell'
-                : business
-                  ? '/my/business'
-                  : sampleBook
-                    ? samplePortalHome()
-                    : '/my'
+          : isLeratoMolefe || isPriyaMotor
+            ? '/migration/ava'
+            : u.role !== 'customer'
+              ? u.email === 'lerato.mokoena@bcovered.demo'
+                ? '/broker/concierge'
+                : '/broker/customers'
+              : grants.has('employer')
+                ? '/portal/employer'
+                : grants.has('cell')
+                  ? '/portal/cell'
+                  : business
+                    ? '/my/business'
+                    : sampleBook
+                      ? samplePortalHome()
+                      : '/my'
       const group = business
         ? 'My Business Page'
         : isVip || isThandi
           ? 'VIP Concierge'
-          : u.role === 'customer'
-            ? 'Customer portal'
-            : u.role === 'insurer_partner'
-              ? 'Broker Concierge desks'
-              : 'BCovered (first brokerage)'
+          : isPriyaMotor || isLeratoMolefe
+            ? 'Ava motor renewal'
+            : u.role === 'customer'
+              ? 'Customer portal'
+              : u.role === 'insurer_partner'
+                ? 'Broker Concierge desks'
+                : 'BCovered (first brokerage)'
       return { user_id: u.id, customer_id: u.customer_id, full_name: u.full_name, role: u.role, description, group, home }
     })
 }

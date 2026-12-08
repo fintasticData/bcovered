@@ -1,6 +1,11 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  usePublishWorkspaceSelection,
+  useRegisterWorkspaceFilters,
+  type WorkspaceFilterRegistration,
+} from '@/broker/shell'
+import {
   ChevronDown,
   ChevronUp,
   FileStack,
@@ -105,6 +110,70 @@ export default function PoliciesQueuePage() {
     setParams(next)
   }
 
+  const policyFilterReg = useMemo((): WorkspaceFilterRegistration => {
+    const statusChips = [
+      { id: 'in_force', label: 'In force' },
+      { id: 'pending', label: 'Pending' },
+      { id: 'cancelled', label: 'Cancelled' },
+      { id: 'lapsed', label: 'Lapsed' },
+    ].map((s) => ({
+      id: `status:${s.id}`,
+      label: s.label,
+      active: status === s.id,
+      onPunch: () => {
+        const next = new URLSearchParams(params)
+        if (status === s.id) next.delete('status')
+        else next.set('status', s.id)
+        setParams(next)
+      },
+    }))
+    const queueChips = [
+      {
+        id: 'queue:policies',
+        label: 'Policies',
+        active: queue === 'policies',
+        onPunch: () => setQueue('policies'),
+      },
+      {
+        id: 'queue:requests',
+        label: 'Requests',
+        active: queue === 'requests',
+        onPunch: () => setQueue('requests'),
+      },
+    ]
+    return {
+      deskId: 'policies',
+      title: 'Policies filters',
+      subtitle: 'Punch queue or status',
+      activeCount: (status ? 1 : 0) + (q.trim() ? 1 : 0) + (queue === 'requests' ? 1 : 0),
+      clearAll: () => {
+        const next = new URLSearchParams(params)
+        next.delete('status')
+        next.delete('q')
+        next.delete('queue')
+        setParams(next)
+      },
+      chips: [...queueChips, ...statusChips],
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setQueue closes over layoutView/params
+  }, [status, q, queue, params, layoutView])
+
+  useRegisterWorkspaceFilters(policyFilterReg)
+
+  const policySelection = useMemo(
+    () =>
+      checked.size > 0
+        ? {
+            type: 'policies' as const,
+            ids: [...checked],
+            label: `${checked.size} selected polic${checked.size === 1 ? 'y' : 'ies'}`,
+            workspacePath: '/broker/policies',
+          }
+        : null,
+    [checked],
+  )
+  usePublishWorkspaceSelection(policySelection)
+
   const setFocus = (policyId: string) => {
     setFocusedId(policyId)
   }
@@ -145,6 +214,12 @@ export default function PoliciesQueuePage() {
         setFocus(row.policy_id)
         setUploadDrawerOpen(true)
       },
+    },
+    {
+      id: 'policy-docs',
+      label: 'Policy documents',
+      icon: FileStack,
+      onSelect: () => navigate(`/broker/policies/${row.policy_id}?view=fintastic&docs=1`),
     },
     {
       id: 'change',

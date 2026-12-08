@@ -148,6 +148,9 @@ export interface CommercialAsset {
   mobility_type?: AssetMobilityType
   /** Usual base place (often same as location_id for fixed assets). */
   usual_base_place_id?: UUID | null
+  /** Stack A PAS links (nullable until promote/link). */
+  insured_item_id?: UUID | null
+  policy_id?: UUID | null
   source: FieldSource
   created_at: ISODate
   updated_at: ISODate

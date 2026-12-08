@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  UserCog,
   UserRound,
   Users,
   Wrench,
@@ -37,6 +38,12 @@ export type Term = 'short' | 'long'
 /** Market: personal and individual lines, or business and group lines. */
 export type Market = 'personal' | 'business'
 
+/** Nested destination under a primary nav item (applies a board filter / view). */
+export interface NavView {
+  to: string
+  label: string
+}
+
 export interface NavItem {
   to: string
   label: string
@@ -45,6 +52,8 @@ export interface NavItem {
   badge?: boolean
   /** Other path prefixes that belong to this item, for the active state and the line chip. */
   match?: string[]
+  /** Expandable views for the left Menu (e.g. Claims → Awaiting evidence). */
+  views?: NavView[]
   feature?: FeatureKey
   roles?: string[]
 }
@@ -75,6 +84,14 @@ export const NAV: NavSection[] = [
   {
     id: 'main',
     items: [
+      { to: '/broker/workboard', label: 'Workboard', icon: Layers, match: ['/broker/workboard'] },
+      {
+        to: '/broker/admin',
+        label: 'Administration',
+        icon: UserCog,
+        match: ['/broker/admin'],
+        roles: MANAGERS,
+      },
       { to: '/broker/customers', label: 'Customer Area', icon: UserRound, match: ['/broker/customers', '/broker/book'] },
       { to: '/broker/policies', label: 'Policies', icon: ScrollText, match: ['/broker/policies'] },
       { to: '/broker/renewals', label: 'Renewals', icon: ArrowLeftRight, match: ['/broker/renewals'] },
@@ -160,14 +177,34 @@ export const NAV: NavSection[] = [
   },
 ]
 
-/** Slim daily shell: Customer Area → policies/claims/renewals → Concierge → Ava. Product lines live under More. */
+/** Slim daily shell: Workboard → Customer Area → policies/claims/renewals → Concierge. Ava lives in the shell Ava tab. */
 export const PRIMARY_NAV: NavItem[] = [
+  { to: '/broker/workboard', label: 'Workboard', icon: Layers, match: ['/broker/workboard'] },
+  {
+    to: '/broker/admin',
+    label: 'Administration',
+    icon: UserCog,
+    match: ['/broker/admin'],
+    roles: MANAGERS,
+  },
   { to: '/broker/customers', label: 'Customer Area', icon: UserRound, match: ['/broker/customers', '/broker/book'] },
   { to: '/broker/policies', label: 'Policies', icon: ScrollText, match: ['/broker/policies'] },
-  { to: '/broker/claims', label: 'Claims', icon: ClipboardCheck, match: ['/broker/claims'], badge: true },
+  {
+    to: '/broker/claims',
+    label: 'Claims',
+    icon: ClipboardCheck,
+    match: ['/broker/claims'],
+    badge: true,
+    views: [
+      { to: '/broker/claims', label: 'All claims' },
+      { to: '/broker/claims?filter=missing_evidence', label: 'Awaiting evidence' },
+      { to: '/broker/claims?filter=new', label: 'New incidents' },
+      { to: '/broker/claims?filter=awaiting_insurer', label: 'Awaiting insurer' },
+      { to: '/broker/claims?filter=overdue', label: 'Overdue follow-ups' },
+    ],
+  },
   { to: '/broker/renewals', label: 'Renewals', icon: ArrowLeftRight, match: ['/broker/renewals'] },
   { to: '/broker/concierge', label: 'Concierge', icon: Sparkles, match: ['/broker/concierge'] },
-  { to: '/broker/workspace', label: 'Ava · records', icon: Bot },
 ]
 
 /** Full product nav under More (Routes, Franchise, lines, Team/Settings, systems, etc.). */
@@ -186,6 +223,23 @@ const startsWith = (pathname: string, prefix: string) => pathname === prefix || 
 export function itemMatches(item: NavItem, pathname: string): boolean {
   if (item.end) return pathname === item.to
   return [item.to, ...(item.match ?? [])].some((p) => startsWith(pathname, p))
+}
+
+/** Whether a nested Menu view matches the current location (path + search). */
+export function viewMatches(view: NavView, pathname: string, search: string): boolean {
+  const url = new URL(view.to, 'http://local')
+  if (!startsWith(pathname, url.pathname) && pathname !== url.pathname) return false
+  const want = url.searchParams
+  if ([...want.keys()].length === 0) {
+    // "All …" view: active when no filter/query chips are set for that board
+    const cur = new URLSearchParams(search)
+    return !cur.get('filter') && !cur.get('qfilter') && !cur.get('kpi')
+  }
+  const cur = new URLSearchParams(search)
+  for (const [k, v] of want.entries()) {
+    if (cur.get(k) !== v) return false
+  }
+  return true
 }
 
 /** The insurance line a broker screen belongs to, or null for cross-line screens such as Overview or Controls. */

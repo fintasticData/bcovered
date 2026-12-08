@@ -313,7 +313,7 @@ export function LeadRunCard({ step, category, onRunStarted, onShow }: { step: St
           </Button>
           {onShow && (
             <button type="button" onClick={onShow} className="cursor-pointer text-xs font-semibold text-brand-700 hover:underline">
-              Show in editor
+              Show in workspace
             </button>
           )}
         </div>

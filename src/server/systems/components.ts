@@ -3,8 +3,8 @@
 
 export type ComponentKind = 'frontend' | 'backend' | 'database' | 'jobs' | 'storage' | 'realtime' | 'external_api'
 
-/** live: running now · simulated: running with synthetic output · planned: not built yet · not_configured: built, missing setup. */
-export type ComponentStatus = 'live' | 'simulated' | 'planned' | 'not_configured'
+/** live: running now · simulated: running with synthetic output · planned: not built yet · not_configured: built, missing setup · partial: wired but gated (e.g. test only). */
+export type ComponentStatus = 'live' | 'simulated' | 'planned' | 'not_configured' | 'partial'
 
 export interface SystemComponent {
   key: string
@@ -117,6 +117,19 @@ export const COMPONENTS: SystemComponent[] = [
     location: 'supabase/functions/fal-ai, src/lib/fal/api.ts',
     dependsOn: ['supabase_functions'],
     secretRef: 'BCOVERED_FAL_API_KEY',
+  },
+  {
+    key: 'qe_api',
+    name: 'QE External Quote API',
+    kind: 'external_api',
+    status: 'partial',
+    environment: 'dev',
+    summary:
+      'qe-proxy Edge Function: validate, generate and retrieve insurer quotes. Secrets QE_API_URL and QE_API_KEY. Demo sources never call QE; Test mode is available; Live stays locked until QE_LIVE_ENABLED=true.',
+    location: 'supabase/functions/qe-proxy, src/lib/qe/api.ts, /broker/systems/integrations',
+    dependsOn: ['supabase_functions'],
+    secretRef: 'QE_API_URL, QE_API_KEY',
+    nextStep: 'Confirm test vs production credentials with QE; run one private-motor Appendix A.1 test case; then unlock Live.',
   },
   {
     key: 'demo_insurer_adapter',

@@ -9,7 +9,9 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const KEY_NAMES = ['BCOVERED_FAL_API_KEY', 'FAL_KEY'] as const
 const KEY_NAME = KEY_NAMES.find((n) => Deno.env.get(n)) ?? null
 const FAL_KEY = KEY_NAME ? Deno.env.get(KEY_NAME)! : null
-const LLM_MODEL = Deno.env.get('BCOVERED_FAL_LLM_MODEL') ?? 'google/gemini-2.5-flash'
+const LLM_MODEL = Deno.env.get('BCOVERED_FAL_LLM_MODEL') ?? 'google/gemini-3.8-flash'
+/** Used when the primary model id is retired on OpenRouter. */
+const LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_LLM_FALLBACK') ?? 'google/gemini-3.5-flash'
 const CHAT_URL = 'https://fal.run/openrouter/router/openai/v1/chat/completions'
 
 /** Image models callers may queue. Token-metered ones are priced per output token, so resolution drives cost. */
@@ -64,27 +66,45 @@ async function fal(url: string, init?: RequestInit) {
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     const detail = body?.error?.message ?? body?.detail ?? body?.error ?? `fal request failed (${res.status})`
-    const upstream = res.status >= 500 || res.status === 401 || res.status === 403
-    throw new FalError(upstream ? 502 : res.status, `fal: ${typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 300)}`)
+    // Never leak upstream 404s as "route missing" — clients treat that as a bad Edge path.
+    const gateway = res.status >= 500 || res.status === 401 || res.status === 403 || res.status === 404
+    throw new FalError(gateway ? 502 : res.status, `fal: ${typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 300)}`)
   }
   return body
 }
 
-async function chat(messages: ChatMessage[], opts: { maxTokens: number; temperature: number; json: boolean }) {
-  const body = await fal(CHAT_URL, {
+function modelUnavailable(err: unknown) {
+  const msg = err instanceof Error ? err.message : String(err)
+  return /no longer available|no provider serves this model|model .* not found/i.test(msg)
+}
+
+async function chatCompletions(model: string, messages: ChatMessage[], opts: { maxTokens: number; temperature: number; json: boolean }) {
+  return fal(CHAT_URL, {
     method: 'POST',
     body: JSON.stringify({
-      model: LLM_MODEL,
+      model,
       messages,
       max_tokens: opts.maxTokens,
       temperature: opts.temperature,
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     }),
   })
+}
+
+async function chat(messages: ChatMessage[], opts: { maxTokens: number; temperature: number; json: boolean }) {
+  let body: Awaited<ReturnType<typeof fal>>
+  let usedModel = LLM_MODEL
+  try {
+    body = await chatCompletions(LLM_MODEL, messages, opts)
+  } catch (err) {
+    if (!modelUnavailable(err) || LLM_FALLBACK === LLM_MODEL) throw err
+    usedModel = LLM_FALLBACK
+    body = await chatCompletions(LLM_FALLBACK, messages, opts)
+  }
   const content = body?.choices?.[0]?.message?.content
   if (typeof content !== 'string') throw new FalError(502, 'The language model returned no text.')
   const usage: Usage = body?.usage ?? {}
-  return { content, model: body?.model ?? LLM_MODEL, usage: { prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, cost_usd: usage.cost } }
+  return { content, model: body?.model ?? usedModel, usage: { prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, cost_usd: usage.cost } }
 }
 
 /** fal queue status and result URLs use the owner/app part of the endpoint ID only. */
@@ -104,13 +124,26 @@ const INTAKE_SYSTEM = [
 ].join(' ')
 
 const ANSWER_SYSTEM = [
-  "You are Ava, the AI assistant on BCovered, a South African insurance brokerage platform. Answer general insurance questions from South African individuals and businesses in plain language.",
-  'When asked what to insure, list the covers typically relevant to that situation and say in a few words why each matters.',
-  'When asked about cost, give only broad indicative ranges in Rand (per month or per year), state the assumptions you used and the main factors that move the price, and say clearly that it is a rough indication, not a quote.',
-  'Never recommend a specific insurer or product, never say someone is or will be covered, and never give financial advice. Say that a licensed BCovered broker confirms cover and price.',
+  "You are Ava, the AI assistant on BCovered, a South African insurance brokerage platform.",
+  'Answer questions that help people understand cover, vehicles, risks and next steps with a broker.',
+  'You may answer factual vehicle questions (make, model lines, typical trim/body styles) when they support quoting or cover discussions; keep it brief and note that rating uses the specific year, M&M code and use.',
+  'When asked what to insure, list typically relevant covers and why each matters in a few words.',
+  'When asked about cost, give only broad indicative Rand ranges, state assumptions, and say it is not a quote.',
+  'Never recommend a specific insurer or product, never say someone is covered, and never give financial advice. A licensed BCovered broker confirms cover and price.',
   'Write plain text only, no Markdown: short lines, bullets start with "• ", about 220 words at most, South African English.',
-  'If the question is not about insurance, say briefly that you can only help with insurance questions.',
+  'If the question is unrelated to insurance, vehicles or household/business risk, say briefly that you focus on those topics.',
   'Respond with JSON only: {"answer": string}.',
+].join(' ')
+
+const INTERPRET_SYSTEM = [
+  'You are Ava view protocol for B-Covered. Decide the user intent for desk work.',
+  'Return JSON only: {"op":"open_view"|"build_view"|"explain"|"layout_change"|"business_action"|"none","args":{}}.',
+  'For open_view, args.domain must be one of the catalogue ids (leads, renewals, claims, quotes).',
+  'Optional args: filter ("all"|"due_today"|"overdue"), groupByStage (boolean).',
+  'lead oriented, my prospects, who should I follow up with → open_view leads.',
+  'build my own view / compose a draft without a domain → build_view.',
+  'A customer saying I want a quote is not open_view leads — use business_action or none.',
+  'Do not invent domains outside the catalogue.',
 ].join(' ')
 
 /** Per-instance sliding window. Edge instances are short-lived, so this limits bursts rather than daily spend. */
@@ -124,19 +157,35 @@ function allowAnswer(ip: string) {
   return true
 }
 
-const PUBLIC_PATHS = ['/fal-ai/health', '/fal-ai/answer']
+const isPublicPath = (path: string) => {
+  const p = path.replace(/\/+$/, '') || '/'
+  return p === '/health' || p === '/answer'
+}
 
-const app = new Hono().basePath('/fal-ai')
+/** Strip function-name / gateway prefixes so routes are always `/health`, `/answer`, … */
+function normalizeFalPath(pathname: string): string {
+  let p = pathname
+  if (p.startsWith('/functions/v1/fal-ai')) p = p.slice('/functions/v1/fal-ai'.length)
+  else if (p.startsWith('/fal-ai')) p = p.slice('/fal-ai'.length)
+  if (!p.startsWith('/')) p = `/${p}`
+  return p === '/' ? '/' : p.replace(/\/+$/, '') || '/'
+}
+
+const app = new Hono()
 app.options('*', () => new Response(null, { headers: CORS }))
 
 app.get('/health', (c) =>
-  c.json({ configured: Boolean(FAL_KEY), key: KEY_NAME, key_names: KEY_NAMES, llm_model: LLM_MODEL, image_endpoints: IMAGE_ENDPOINTS }, 200, CORS),
+  c.json(
+    { configured: Boolean(FAL_KEY), key: KEY_NAME, key_names: KEY_NAMES, llm_model: LLM_MODEL, llm_fallback: LLM_FALLBACK, image_endpoints: IMAGE_ENDPOINTS },
+    200,
+    CORS,
+  ),
 )
 
 app.use('*', async (c: Context, next: Next) => {
   if (c.req.method === 'OPTIONS') return next()
   if (!FAL_KEY) return c.json({ error: `fal is not configured: set ${KEY_NAMES[0]} as an Edge Function secret.` }, 503, CORS)
-  if (PUBLIC_PATHS.includes(c.req.path)) return next()
+  if (isPublicPath(normalizeFalPath(c.req.path))) return next()
   const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: c.req.header('Authorization') ?? '', apikey: ANON_KEY } })
   const user = res.ok ? await res.json().catch(() => null) : null
   if (typeof user?.id !== 'string') return c.json({ error: 'Sign in to use fal.' }, 401, CORS)
@@ -162,6 +211,43 @@ app.post('/chat', async (c) => {
     json: body?.json === true,
   })
   return c.json(result, 200, CORS)
+})
+
+app.post('/interpret', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as {
+    utterance?: unknown
+    catalogue?: unknown
+    context?: unknown
+  } | null
+  const utterance = typeof body?.utterance === 'string' ? body.utterance.trim() : ''
+  if (!utterance || utterance.length > 2000) {
+    return c.json({ error: 'Send utterance (2,000 characters at most).' }, 400, CORS)
+  }
+  const catalogue = Array.isArray(body?.catalogue) ? body!.catalogue : []
+  const result = await chat(
+    [
+      { role: 'system', content: INTERPRET_SYSTEM },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          utterance,
+          catalogue,
+          context: body?.context && typeof body.context === 'object' ? body.context : {},
+        }),
+      },
+    ],
+    { maxTokens: 400, temperature: 0.1, json: true },
+  )
+  let parsed: { op?: unknown; args?: unknown } = {}
+  try {
+    parsed = JSON.parse(result.content) as { op?: unknown; args?: unknown }
+  } catch {
+    throw new FalError(502, 'The language model did not return usable interpret JSON.')
+  }
+  const allowed = new Set(['open_view', 'build_view', 'explain', 'layout_change', 'business_action', 'none'])
+  const op = typeof parsed.op === 'string' && allowed.has(parsed.op) ? parsed.op : 'none'
+  const args = parsed.args && typeof parsed.args === 'object' && !Array.isArray(parsed.args) ? (parsed.args as Record<string, unknown>) : {}
+  return c.json({ op, args, model: result.model, usage: result.usage }, 200, CORS)
 })
 
 app.post('/answer', async (c) => {
@@ -244,4 +330,10 @@ app.get('/pricing', async (c) => {
   return c.json({ prices: body.prices ?? [] }, 200, CORS)
 })
 
-Deno.serve(app.fetch)
+Deno.serve((req) => {
+  const url = new URL(req.url)
+  const normalized = normalizeFalPath(url.pathname)
+  if (normalized === url.pathname) return app.fetch(req)
+  const rewritten = new Request(new URL(normalized + url.search, url.origin), req)
+  return app.fetch(rewritten)
+})

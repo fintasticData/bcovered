@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ListTodo } from 'lucide-react'
+import { ArrowLeft, FileText, ListTodo } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader, LoadingState, ErrorState } from '../PageHeader'
 import { Page, zar } from '../shared/ui'
@@ -27,6 +27,14 @@ import {
   ViewModeToggle,
   withBookedSlot,
 } from '@/fintastic-ux'
+import {
+  confirmClaimBooking,
+  formatBookingConfirmedAt,
+  getClaimBooking,
+} from '@/lib/claimBookingStore'
+import { confirmClaimBookingDemo } from '@/broker/workboard/workboardDemo'
+import { ClaimReportWorkbench } from '../documents/ClaimReportWorkbench'
+import { CustomerDocumentsPanel } from '../documents/CustomerDocumentsPanel'
 
 export default function ClaimDetailPage() {
   const { claimId } = useParams<{ claimId: string }>()
@@ -37,14 +45,17 @@ export default function ClaimDetailPage() {
   const submitInsurer = usePolicyClaimsMutation(policyClaimsApi.recordClaimSubmission)
   const decision = usePolicyClaimsMutation(policyClaimsApi.recordClaimDecision)
   const recordTxn = usePolicyClaimsMutation(policyClaimsApi.recordClaimTransaction)
+  const confirmBookingMut = usePolicyClaimsMutation(policyClaimsApi.confirmClaimBooking)
   const [note, setNote] = useState('')
   const [tasksOpen, setTasksOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const [submission, setSubmission] = useState({ channel: 'email', insurer_reference: '', submitted_at: '' })
   const [decForm, setDecForm] = useState({ decision: 'approved', source: 'insurer_email', settlement_amount: '', closure_reason: '' })
   const [payForm, setPayForm] = useState({ txn_type: 'payment', amount: '', payee: '', reference: '', txn_date: new Date().toISOString().slice(0, 10) })
   const { view, setView, isFintastic } = useLayoutView('fintastic')
   const [bookingNote, setBookingNote] = useState<string | null>(null)
   const [bookedSlot, setBookedSlot] = useState<string | null>(null)
+  const [, setBookingConfirmedAt] = useState<string | null>(null)
 
   const quotesUnlocked = claimQuotesUnlocked({
     status: data?.status,
@@ -80,6 +91,37 @@ export default function ClaimDetailPage() {
     acknowledge.mutate(claimId)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- acknowledge once when claim detail loads
   }, [claimId, data?.id])
+
+  useEffect(() => {
+    if (!claimId) return
+    const fromDto =
+      data?.booking_slot_label || data?.booking_confirmed_at
+        ? {
+            slotLabel: data.booking_slot_label ?? 'Confirmed slot',
+            confirmedAt: data.booking_confirmed_at ?? new Date().toISOString(),
+            confirmedByRole: 'broker' as const,
+          }
+        : null
+    const existing = fromDto ?? getClaimBooking(claimId)
+    if (!existing) {
+      setBookedSlot(null)
+      setBookingConfirmedAt(null)
+      setBookingNote(null)
+      return
+    }
+    if (fromDto) {
+      confirmClaimBooking({
+        claimId,
+        slotLabel: fromDto.slotLabel,
+        confirmedByRole: 'broker',
+      })
+    }
+    setBookedSlot(existing.slotLabel)
+    setBookingConfirmedAt(existing.confirmedAt)
+    setBookingNote(
+      `Booking confirmed for ${existing.slotLabel} at ${formatBookingConfirmedAt(existing.confirmedAt)}.`,
+    )
+  }, [claimId, data?.booking_confirmed_at, data?.booking_slot_label])
 
   if (isLoading) return <div className="p-6"><LoadingState /></div>
   if (error || !data) return <div className="p-6"><ErrorState message={error?.message ?? 'Claim not found'} /></div>
@@ -139,6 +181,9 @@ export default function ClaimDetailPage() {
             <Button size="sm" variant="outline" type="button" onClick={() => setTasksOpen(true)}>
               <ListTodo /> Tasks
             </Button>
+            <Button size="sm" variant="outline" type="button" onClick={() => setReportOpen(true)}>
+              <FileText /> Claim report
+            </Button>
             {quotesUnlocked ? (
               <Button size="sm" variant="accent" asChild>
                 <Link to={quotesHref}>Get repair quotes</Link>
@@ -159,6 +204,7 @@ export default function ClaimDetailPage() {
         policyId={data.policy_id}
         claimId={data.id}
       />
+      <ClaimReportWorkbench open={reportOpen} onClose={() => setReportOpen(false)} claim={data} audience="broker" />
 
       {bookingNote && (
         <p className="mb-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900" role="status">
@@ -188,8 +234,23 @@ export default function ClaimDetailPage() {
             onConfirm={
               quotesUnlocked
                 ? (slot) => {
-                    setBookedSlot(slot)
-                    setBookingNote(`Booking confirmed for ${slot} (demo — Concierge allocate still available).`)
+                    const saved = confirmClaimBooking({
+                      claimId: data.id,
+                      slotLabel: slot,
+                      confirmedByRole: 'broker',
+                    })
+                    setBookedSlot(saved.slotLabel)
+                    setBookingConfirmedAt(saved.confirmedAt)
+                    setBookingNote(
+                      `Booking confirmed for ${slot} at ${formatBookingConfirmedAt(saved.confirmedAt)}.`,
+                    )
+                    confirmClaimBookingDemo('w-claim-mthembu', saved.confirmedAt)
+                    void confirmBookingMut
+                      .mutateAsync({ claim_id: data.id, slot_label: slot, key: newKey() })
+                      .then(() => void refetch())
+                      .catch(() => {
+                        /* local cache already updated */
+                      })
                   }
                 : undefined
             }
@@ -321,7 +382,11 @@ export default function ClaimDetailPage() {
           </ul>
 
           <h3 className="text-xs font-semibold tracking-wide text-navy-500 uppercase">Settlement</h3>
-          <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+            <div>
+              <dt className="text-[10px] font-semibold text-navy-500 uppercase">Claimed</dt>
+              <dd>{data.amount_claimed != null ? zar(Number(data.amount_claimed), true) : '—'}</dd>
+            </div>
             <div>
               <dt className="text-[10px] font-semibold text-navy-500 uppercase">Approved</dt>
               <dd>{zar(Number(data.approved_settlement ?? data.settlement_amount ?? 0), true)}</dd>
@@ -464,6 +529,16 @@ export default function ClaimDetailPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="panel mt-4 space-y-3 p-4">
+        <h2 className="text-sm font-semibold">Documents</h2>
+        <CustomerDocumentsPanel
+          personId={data.person_id}
+          claimId={data.id}
+          customerName={data.customer_name}
+          allowUpload
+        />
       </section>
     </Page>
   )

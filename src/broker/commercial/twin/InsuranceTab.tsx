@@ -15,8 +15,30 @@ const STATUSES: CoverageStatus[] = ['awaiting_broker_review', 'potentially_cover
 
 export function InsuranceTab({ w }: { w: TwinWorkspace }) {
   const pending = w.proposals.filter((p) => p.status === 'pending')
+  const pasLinked = w.business.assets.filter((a) => a.policy_id)
   return (
     <div className="space-y-4">
+      <Card
+        title="PAS cover (book of business)"
+        description="Issued cover lives on Stack A policies — Twin policy rows below are document evidence only."
+      >
+        {pasLinked.length ? (
+          <ul className="space-y-2 text-sm">
+            {pasLinked.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-navy-800/10 px-3 py-2">
+                <span className="text-navy-900">{a.description}</span>
+                <a className="text-xs font-semibold text-brand-700 underline" href={`/broker/policies/${a.policy_id}`}>
+                  Open PAS policy
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-navy-600">
+            No commercial assets linked to PAS yet. File cover from the commercial client Locations and assets tab.
+          </p>
+        )}
+      </Card>
       <Documents w={w} />
       {pending.length > 0 && (
         <Card title={`Proposed updates from documents (${pending.length})`} description="Nothing changes until you apply it. Values you have confirmed are never overwritten silently.">

@@ -20,6 +20,7 @@ import { EnquiryAttribution, FranchiseReferrer } from '../franchise/EnquiryAttri
 import { StatusBadge } from '@/components/StatusBadge'
 import { QuoteFlowPanel } from '../quotes/QuoteFlowPanel'
 import { ClientClaimsTab, ClientPoliciesTab } from '../policies/ClientPoliciesClaimsTabs'
+import { CustomerDocumentsPanel } from '../documents/CustomerDocumentsPanel'
 import { CustomerFinancialsPanel } from '../financials/CustomerFinancialsPanel'
 import { CustomerPageMirror } from '@/pages/your-page/CustomerPageMirror'
 import { useClaimsQueue } from '@/copilot/policyClaimsApi'
@@ -597,12 +598,15 @@ function ItemsCoverTab({ r, onAddCovers }: { r: ClientRecord; onAddCovers: () =>
 }
 
 function ActivityDocumentsSection({ r }: { r: ClientRecord }) {
-  const profile = useSalesProfile()
-  const tenantId = profile.data?.brokerage?.id ?? null
   return (
     <section>
       <h3 className="mb-2 text-xs font-semibold tracking-wide text-navy-500 uppercase">Documents</h3>
-      <ClientDocuments r={r} tenantId={tenantId} />
+      <CustomerDocumentsPanel
+        personId={r.id}
+        customerName={[r.first_names, r.surname].filter(Boolean).join(' ') || r.client_number}
+        allowUpload
+        compact
+      />
     </section>
   )
 }
@@ -879,6 +883,7 @@ export function ClientRecordPanel({
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="items">Items & cover</TabsTrigger>
           <TabsTrigger value="policies">Policies</TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="financials">Financials</TabsTrigger>
           <TabsTrigger value="claims">
             Claims
@@ -964,6 +969,13 @@ export function ClientRecordPanel({
         </TabsContent>
         <TabsContent value="policies" className="pt-4">
           <ClientPoliciesTab personId={r.id} />
+        </TabsContent>
+        <TabsContent value="documents" className="pt-4">
+          <CustomerDocumentsPanel
+            personId={r.id}
+            customerName={[r.first_names, r.surname].filter(Boolean).join(' ') || r.client_number}
+            allowUpload
+          />
         </TabsContent>
         <TabsContent value="financials" className="space-y-5 pt-4">
           <CustomerFinancialsPanel

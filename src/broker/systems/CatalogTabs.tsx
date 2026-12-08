@@ -4,10 +4,13 @@ import { ArrowRight, KeyRound } from 'lucide-react'
 import type { SystemsCatalogue } from '@/api/client'
 import { StatusBadge, humanise } from '@/components/StatusBadge'
 import { Badge } from '@/components/ui/badge'
+import { usePerspective } from '@/lib/perspective'
+import { useRegisteredCapabilities, useSetCapabilityEnabled } from '@/copilot/capabilities'
 import { KIND_LABEL, TARGET_LABEL, type ComponentKind, type EndpointTarget, type SystemComponent } from '@/server/systems/components'
 import { AREA_LABEL, type ScreenArea } from '@/server/systems/screens'
 import { cn, formatDateTime } from '@/lib/utils'
 import { Chip, ComponentStatus, Kpi, SectionTitle, focusHref, focusRing, hasParams, useFocusedItem } from './shared'
+import { QeIntegrationPanel } from './QeIntegrationPanel'
 
 // ---------------------------------------------------------------- overview
 
@@ -224,6 +227,7 @@ export function IntegrationsTab({ cat }: { cat: SystemsCatalogue }) {
   const items = cat.components.filter((c) => c.kind === 'external_api' || c.kind === 'storage' || c.kind === 'database')
   return (
     <div className="space-y-5">
+      <QeIntegrationPanel />
       <section>
         <SectionTitle>Services and connections</SectionTitle>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -255,12 +259,78 @@ export function IntegrationsTab({ cat }: { cat: SystemsCatalogue }) {
 
 const KIND_TONE = { assistant: 'info', copilot: 'accent', agent: 'neutral', engine: 'warning' } as const
 
+function ConnectionsCapabilitiesPanel() {
+  const { data: capabilities = [], isLoading, error } = useRegisteredCapabilities()
+  const toggle = useSetCapabilityEnabled()
+  const perspective = usePerspective()
+  const canToggle = perspective === 'manager' || perspective === 'admin'
+  return (
+    <section>
+      <SectionTitle>Fintastic Connections · capabilities ({capabilities.length})</SectionTitle>
+      <p className="mb-2 text-xs text-navy-600">
+        Ava and Russ may only invoke registered, enabled capabilities. Managers can enable or disable entries.
+      </p>
+      {isLoading && <p className="text-xs text-navy-500">Loading registry…</p>}
+      {error && <p className="text-xs text-amber-800">Showing bundled seed if the live registry is unavailable.</p>}
+      <div className="scroll-x rounded-xl border border-navy-800/10 bg-white">
+        <table className="w-full min-w-[42rem] text-left text-xs">
+          <thead className="bg-mist text-[11px] text-navy-500">
+            <tr>
+              <th className="px-3 py-2 font-medium">Capability</th>
+              <th className="px-3 py-2 font-medium">Family</th>
+              <th className="px-3 py-2 font-medium">Handler</th>
+              <th className="px-3 py-2 font-medium">Owner</th>
+              <th className="px-3 py-2 font-medium">Level</th>
+              <th className="px-3 py-2 font-medium">Status</th>
+              <th className="px-3 py-2 font-medium">Enabled</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-navy-800/5">
+            {capabilities.map((c) => (
+              <tr key={`${c.capability_key}-${c.version ?? '1'}`}>
+                <td className="px-3 py-2">
+                  <span className="font-semibold text-navy-900">{c.business_name}</span>
+                  <span className="block font-mono text-[10px] text-navy-500">{c.capability_key}</span>
+                </td>
+                <td className="px-3 py-2 text-navy-700">{c.family}</td>
+                <td className="px-3 py-2 font-mono text-navy-700">{c.handler_name}</td>
+                <td className="px-3 py-2 text-navy-700">{c.owned_by_copilot}</td>
+                <td className="px-3 py-2 tabular-nums text-navy-700">{c.approval_level}</td>
+                <td className="px-3 py-2 text-navy-700">{c.implementation_status}</td>
+                <td className="px-3 py-2">
+                  {canToggle ? (
+                    <button
+                      type="button"
+                      disabled={toggle.isPending}
+                      onClick={() => toggle.mutate({ key: c.capability_key, enabled: !c.enabled })}
+                      className={cn(
+                        'cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold',
+                        c.enabled ? 'bg-emerald-100 text-emerald-900' : 'bg-navy-100 text-navy-700',
+                      )}
+                    >
+                      {c.enabled ? 'On' : 'Off'}
+                    </button>
+                  ) : (
+                    <span className={c.enabled ? 'font-semibold text-emerald-800' : 'text-navy-500'}>{c.enabled ? 'On' : 'Off'}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 export function AgentsTab({ cat }: { cat: SystemsCatalogue }) {
   const [item, setItem] = useFocusedItem()
   const [toolQuery, setToolQuery] = useState('')
   const tools = cat.tools.filter((t) => !toolQuery || t.name.includes(toolQuery.toLowerCase()) || t.description.toLowerCase().includes(toolQuery.toLowerCase()))
   return (
     <div className="space-y-5">
+      <ConnectionsCapabilitiesPanel />
+
       <section>
         <SectionTitle>Where you talk to them</SectionTitle>
         <ul className="grid gap-2 sm:grid-cols-2">

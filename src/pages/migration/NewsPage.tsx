@@ -1,4 +1,5 @@
 import { PageHero } from './components/PageHero'
+import { migAssets } from './content/assets'
 import { newsItems } from './content/site'
 
 export default function MigrationNewsPage() {
@@ -14,7 +15,12 @@ export default function MigrationNewsPage() {
           <div className="mig-news-grid">
             {newsItems.map((n) => (
               <article key={n.id} id={n.id} className="mig-news-card">
-                <div className="mig-news-thumb" />
+                <div
+                  className="mig-news-thumb"
+                  style={{
+                    backgroundImage: `url(${migAssets.news[n.id as keyof typeof migAssets.news] ?? ''})`,
+                  }}
+                />
                 <div className="mig-news-body">
                   <time dateTime={n.date}>{n.date}</time>
                   <h3>{n.title}</h3>

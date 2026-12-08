@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ListTodo, Plus, MessageSquare } from 'lucide-react'
+import { Download, FileText, ListTodo, Plus, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingState, ErrorState } from '../PageHeader'
 import { useClaimsQueue, usePolicyCovers, usePolicyServiceRequests } from '@/copilot/policyClaimsApi'
 import { StatusBadge } from '@/components/StatusBadge'
 import { RouteStartButtons } from '../routes/RouteActionsMenu'
 import { ReportClaimSlideout } from '@/pages/my/ReportClaimSlideout'
+import { exportClaimsRegister } from '../documents/claimsExport'
 import { PolicyTasksSlideout } from './PolicyTasksSlideout'
 import { RightSlideout } from '../shared/RightSlideout'
 import {
@@ -170,6 +171,11 @@ export function ClientPoliciesTab({ personId }: { personId: string }) {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={p.status} />
+                <Button size="sm" variant="outline" asChild>
+                  <Link to={`/broker/policies/${p.policy_id}?docs=1&view=fintastic`}>
+                    <FileText /> Policy documents
+                  </Link>
+                </Button>
                 <RouteStartButtons
                   personId={personId}
                   policyId={p.policy_id}
@@ -238,6 +244,22 @@ export function ClientClaimsTab({ personId }: { personId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold tracking-wide text-navy-500 uppercase">Claims</h3>
         <div className="flex flex-wrap gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            disabled={!rows.length}
+            onClick={() =>
+              void exportClaimsRegister({
+                rows,
+                filtersLabel: `customer ${personId}`,
+                format: 'both',
+                filenameBase: `claims-customer-${personId.slice(0, 8)}`,
+              })
+            }
+          >
+            <Download /> Export register ({rows.length})
+          </Button>
           <RouteStartButtons personId={personId} actions={[{ definition_id: 'claim_register', label: 'Register a claim' }]} />
           <Button size="sm" variant="accent" type="button" onClick={() => setReportOpen(true)}>
             <Plus /> Incident form

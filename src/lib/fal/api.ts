@@ -51,12 +51,28 @@ async function call<T>(path: string, init?: RequestInit, opts: { public?: boolea
   return body as T
 }
 
+export type FalInterpretResult = {
+  op: 'open_view' | 'build_view' | 'explain' | 'layout_change' | 'business_action' | 'none'
+  args: Record<string, unknown>
+  model: string
+  usage: FalUsage
+}
+
 export const falApi = {
   health: () => call<FalHealth>('/health', undefined, { public: true }),
   answer: (question: string) =>
     call<{ answer: string; model: string; usage: FalUsage }>('/answer', { method: 'POST', body: JSON.stringify({ question }) }, { public: true }),
   chat: (input: { messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>; json?: boolean; max_tokens?: number; temperature?: number }) =>
     call<{ content: string; model: string; usage: FalUsage }>('/chat', { method: 'POST', body: JSON.stringify(input) }),
+  interpret: (input: {
+    utterance: string
+    catalogue: Array<{ id: string; label: string; taskKey: string }>
+    context?: Record<string, unknown>
+  }) =>
+    call<FalInterpretResult>('/interpret', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   intake: (input: { text: string; draft: { reply: string } }) =>
     call<{ reply: string; model: string; usage: FalUsage }>('/intake', { method: 'POST', body: JSON.stringify(input) }),
   submitImage: (endpoint_id: string, input: Record<string, unknown>) =>

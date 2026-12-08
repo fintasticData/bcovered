@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Building2, Car, FileWarning, Home, ListTodo, Plus } from 'lucide-react'
+import { ArrowLeft, Building2, Car, FileText, FileWarning, Home, ListTodo, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader, LoadingState, ErrorState } from '../PageHeader'
 import { Page, zar } from '../shared/ui'
@@ -15,8 +15,10 @@ import { ReportClaimSlideout } from '@/pages/my/ReportClaimSlideout'
 import { SelectedItemHubView, ViewModeToggle, useLayoutView } from '@/fintastic-ux'
 import { useSalesProfile } from '@/copilot/salesApi'
 import { MediaAttachPanel } from '@/components/MediaAttachPanel'
+import { CustomerDocumentsPanel } from '../documents/CustomerDocumentsPanel'
+import { PolicyDocumentsWorkbench } from '../documents/PolicyDocumentsWorkbench'
 
-type Tab = 'overview' | 'schedule' | 'rates' | 'transactions' | 'claims'
+type Tab = 'overview' | 'schedule' | 'rates' | 'transactions' | 'claims' | 'documents'
 
 function formatCoverDate(iso: string | null | undefined) {
   if (!iso) return '—'
@@ -71,14 +73,21 @@ export default function PolicyDetailPage() {
   const { view: layoutView, setView: setLayoutView, isFintastic } = useLayoutView('fintastic')
   const { data, isLoading, error, refetch } = usePolicyDetail(policyId)
   const addItem = usePolicyClaimsMutation(policyClaimsApi.addPolicyItem)
+  const recordTxn = usePolicyClaimsMutation(policyClaimsApi.recordPolicyTransaction)
   const [itemLabel, setItemLabel] = useState('')
   const [itemType, setItemType] = useState('vehicle')
   const [showAdd, setShowAdd] = useState(params.get('task') === 'add_item')
   const [tasksOpen, setTasksOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [docsOpen, setDocsOpen] = useState(params.get('docs') === '1')
+  const [txnType, setTxnType] = useState<'collection' | 'reversal'>('collection')
+  const [txnAmount, setTxnAmount] = useState('')
+  const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [txnRef, setTxnRef] = useState('')
+  const [txnFlash, setTxnFlash] = useState<string | null>(null)
   const initialTab = (params.get('tab') as Tab | null)
   const [tab, setTab] = useState<Tab>(
-    initialTab && ['overview', 'schedule', 'rates', 'transactions', 'claims'].includes(initialTab) ? initialTab : 'overview',
+    initialTab && ['overview', 'schedule', 'rates', 'transactions', 'claims', 'documents'].includes(initialTab) ? initialTab : 'overview',
   )
 
   const tabs = useMemo(
@@ -89,6 +98,7 @@ export default function PolicyDetailPage() {
         ['rates', 'Rates'],
         ['transactions', 'Transactions'],
         ['claims', 'Claims'],
+        ['documents', 'Documents'],
       ] as const,
     [],
   )
@@ -151,6 +161,9 @@ export default function PolicyDetailPage() {
                 { definition_id: 'claim_register', label: 'Claim' },
               ]}
             />
+            <Button size="sm" variant="outline" type="button" onClick={() => setDocsOpen(true)}>
+              <FileText /> Policy documents
+            </Button>
             <Button size="sm" variant="outline" type="button" onClick={() => setReportOpen(true)}>
               <FileWarning /> Report an incident
             </Button>
@@ -163,6 +176,7 @@ export default function PolicyDetailPage() {
         }
       />
 
+      <PolicyDocumentsWorkbench open={docsOpen} onClose={() => setDocsOpen(false)} policy={data} />
       <PolicyTasksSlideout
         open={tasksOpen}
         onClose={() => setTasksOpen(false)}
@@ -451,8 +465,85 @@ export default function PolicyDetailPage() {
       {tab === 'transactions' && (
         <section className="panel space-y-3 p-4">
           <h2 className="text-sm font-semibold text-navy-900">Policy transactions</h2>
+          <form
+            className="flex flex-wrap items-end gap-2 rounded-lg border border-navy-800/10 bg-mist/40 p-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const amount = Number(txnAmount)
+              if (!policyId || !Number.isFinite(amount) || amount <= 0) {
+                setTxnFlash('Enter a positive amount.')
+                return
+              }
+              void recordTxn
+                .mutateAsync({
+                  policy_id: policyId,
+                  txn_type: txnType,
+                  amount,
+                  txn_date: txnDate,
+                  reference: txnRef || null,
+                  source: 'broker',
+                  key: newKey(),
+                })
+                .then((r) => {
+                  setTxnFlash(r.summary || 'Transaction recorded')
+                  setTxnAmount('')
+                  setTxnRef('')
+                  void refetch()
+                })
+                .catch((err: unknown) => {
+                  setTxnFlash(err instanceof Error ? err.message : 'Could not record transaction')
+                })
+            }}
+          >
+            <label className="text-xs text-navy-600">
+              Type
+              <select
+                className="field mt-1 block"
+                value={txnType}
+                onChange={(e) => setTxnType(e.target.value as 'collection' | 'reversal')}
+              >
+                <option value="collection">Collection / payment</option>
+                <option value="reversal">Reversal</option>
+              </select>
+            </label>
+            <label className="text-xs text-navy-600">
+              Amount
+              <input
+                className="field mt-1 block w-28"
+                type="number"
+                min="0"
+                step="0.01"
+                value={txnAmount}
+                onChange={(e) => setTxnAmount(e.target.value)}
+                required
+              />
+            </label>
+            <label className="text-xs text-navy-600">
+              Date
+              <input
+                className="field mt-1 block"
+                type="date"
+                value={txnDate}
+                onChange={(e) => setTxnDate(e.target.value)}
+                required
+              />
+            </label>
+            <label className="text-xs text-navy-600">
+              Reference
+              <input
+                className="field mt-1 block w-40"
+                value={txnRef}
+                onChange={(e) => setTxnRef(e.target.value)}
+                placeholder="Optional"
+              />
+            </label>
+            <Button size="sm" variant="accent" type="submit" disabled={recordTxn.isPending}>
+              Record
+            </Button>
+          </form>
+          {txnFlash && <p className="text-xs text-navy-700">{txnFlash}</p>}
           {txns.length === 0 ? (
-            <p className="text-sm text-navy-600">No collection entries yet — amount due shows only after a due entry exists.</p>
+            <p className="text-sm text-navy-600">No entries yet — dues appear after file/renew; record collections here.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
@@ -501,6 +592,23 @@ export default function PolicyDetailPage() {
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {tab === 'documents' && (
+        <section className="panel space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-navy-900">Policy documents</h2>
+            <Button size="sm" variant="accent" type="button" onClick={() => setDocsOpen(true)}>
+              <FileText /> Preview / print / issue
+            </Button>
+          </div>
+          <CustomerDocumentsPanel
+            personId={data.person_id}
+            policyId={data.policy_id}
+            customerName={data.customer_name}
+            allowUpload
+          />
         </section>
       )}
     </Page>

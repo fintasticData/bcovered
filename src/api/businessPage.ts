@@ -47,6 +47,8 @@ export interface BusinessPageAsset {
   premium_amount?: number | null
   premium_frequency?: string | null
   policy_id?: string | null
+  policy_number?: string | null
+  insured_item_id?: string | null
   mobility_type?: BusinessAssetMobility
   usual_base_place_id?: string | null
   usual_base_place_name?: string | null
@@ -147,8 +149,20 @@ function coverForAsset(asset: {
   declared_value: number | null
   value_basis: string
   source?: string
+  policy_id?: string | null
+  insured_item_id?: string | null
+  cover_status?: BusinessAssetCoverStatus | string | null
 }): BusinessAssetCoverStatus {
-  // Commercial book has no live policy link on assets yet — values drive readiness.
+  if (
+    asset.cover_status === 'covered' ||
+    asset.cover_status === 'awaiting_cover' ||
+    asset.cover_status === 'review_needed' ||
+    asset.cover_status === 'not_confirmed'
+  ) {
+    return asset.cover_status
+  }
+  if (asset.policy_id) return 'covered'
+  if (asset.insured_item_id) return 'awaiting_cover'
   if (asset.declared_value == null) return 'not_confirmed'
   if (asset.value_basis === 'unknown' || asset.source === 'declared') return 'review_needed'
   if (asset.source === 'verified') return 'awaiting_cover'
@@ -205,26 +219,40 @@ export function mapPortalBusinessToDto(
     floor_plan_url: (l as { floor_plan_url?: string | null }).floor_plan_url ?? null,
   }))
   const placesOfUse = view.places_of_use ?? []
-  const assets: BusinessPageAsset[] = view.assets.map((a) => ({
-    id: a.id,
-    asset_class: a.asset_class,
-    display_label: a.description || a.asset_class.replace(/_/g, ' '),
-    description: a.description,
-    quantity: a.quantity,
-    declared_value: a.declared_value,
-    value_basis: a.value_basis,
-    valuation_date: a.valuation_date,
-    location_id: a.location_id,
-    location_name: locationName(view.locations, a.location_id),
-    cover_status: coverForAsset(a),
-    photo_url: null,
-    source: a.source,
-    purchase_price: (a as { purchase_price?: number | null }).purchase_price ?? null,
-    purchase_date: (a as { purchase_date?: string | null }).purchase_date ?? null,
-    insured_value: (a as { insured_value?: number | null }).insured_value ?? null,
-    replacement_value: a.value_basis === 'replacement' ? a.declared_value : null,
-    ...mapAssetMobility(a, view.locations, placesOfUse),
-  }))
+  const assets: BusinessPageAsset[] = view.assets.map((a) => {
+    const linked = a as {
+      purchase_price?: number | null
+      purchase_date?: string | null
+      insured_value?: number | null
+      policy_id?: string | null
+      policy_number?: string | null
+      insured_item_id?: string | null
+      cover_status?: string | null
+    }
+    return {
+      id: a.id,
+      asset_class: a.asset_class,
+      display_label: a.description || a.asset_class.replace(/_/g, ' '),
+      description: a.description,
+      quantity: a.quantity,
+      declared_value: a.declared_value,
+      value_basis: a.value_basis,
+      valuation_date: a.valuation_date,
+      location_id: a.location_id,
+      location_name: locationName(view.locations, a.location_id),
+      cover_status: coverForAsset({ ...a, ...linked }),
+      photo_url: null,
+      source: a.source,
+      purchase_price: linked.purchase_price ?? null,
+      purchase_date: linked.purchase_date ?? null,
+      insured_value: linked.insured_value ?? null,
+      policy_id: linked.policy_id ?? null,
+      policy_number: linked.policy_number ?? null,
+      insured_item_id: linked.insured_item_id ?? null,
+      replacement_value: a.value_basis === 'replacement' ? a.declared_value : null,
+      ...mapAssetMobility(a, view.locations, placesOfUse),
+    }
+  })
   const open_requests: BusinessPageOpenRequest[] = view.open_requests.map((t) => ({
     id: t.id,
     title: t.title,
@@ -289,9 +317,11 @@ export function mapBusinessDetailToDto(
     cover_status: coverForAsset(a),
     photo_url: null,
     source: a.source,
-    purchase_price: (a as { purchase_price?: number | null }).purchase_price ?? null,
-    purchase_date: (a as { purchase_date?: string | null }).purchase_date ?? null,
-    insured_value: (a as { insured_value?: number | null }).insured_value ?? null,
+    purchase_price: a.purchase_price ?? null,
+    purchase_date: a.purchase_date ?? null,
+    insured_value: a.insured_value ?? null,
+    policy_id: a.policy_id ?? null,
+    insured_item_id: a.insured_item_id ?? null,
     ...mapAssetMobility(a, detail.locations, placesOfUse),
     replacement_value: a.value_basis === 'replacement' ? a.declared_value : null,
   }))
