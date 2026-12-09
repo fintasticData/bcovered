@@ -156,7 +156,7 @@
     overflow-y: auto;
   }
 
-  /* Keep chat-first as a fixed-height mobile shell so the composer stays reachable */
+  /* Chat-only: compact nav + full remaining height for messages + composer */
   .ava-mig-shell.ava-chat-only {
     display: grid;
     grid-template-columns: 1fr;
@@ -165,6 +165,15 @@
     max-height: 100dvh;
     min-height: 100dvh;
     overflow: hidden;
+  }
+
+  .ava-mig-shell.ava-chat-only .ava-mig-nav > div:first-child {
+    padding-top: 0.55rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .ava-mig-shell.ava-chat-only .ava-mig-nav > div:first-child p:last-child {
+    display: none;
   }
 
   .ava-mig-shell.ava-chat-only .ava-mig-main {

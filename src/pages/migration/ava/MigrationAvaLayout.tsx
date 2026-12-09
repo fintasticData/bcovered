@@ -64,74 +64,62 @@ export default function MigrationAvaLayout() {
             Broker desk
           </button>
         </nav>
-        <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
-          <DataSourceBadge alwaysShow className="w-full max-w-full" />
-          <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
-        </div>
+        {!chatOnly && (
+          <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
+            <DataSourceBadge alwaysShow className="w-full max-w-full" />
+            <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
+          </div>
+        )}
       </aside>
 
       <div className="ava-mig-main">
-        <header className="ava-mig-top">
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold text-navy-900">
-              {chatOnly ? 'Ava chat' : deskMode ? 'Ava area · Work + Chat' : 'Ava area'}
-            </h1>
-            <p className="text-[11px] text-navy-500">
-              {chatOnly
-                ? 'Simple chat first · open Work desk for the board'
-                : 'Work board (left) · Ava rail (right)'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
-              <span className="sm:hidden">Home</span>
-              <span className="hidden sm:inline">Migration home</span>
-            </Link>
-            {chatOnly ? (
+        {!chatOnly && (
+          <header className="ava-mig-top">
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold text-navy-900">
+                {deskMode ? 'Ava area · Work + Chat' : 'Ava area'}
+              </h1>
+              <p className="text-[11px] text-navy-500">Work board (left) · Ava rail (right)</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
+                <span className="sm:hidden">Home</span>
+                <span className="hidden sm:inline">Migration home</span>
+              </Link>
               <Button variant="outline" size="sm" asChild>
-                <Link to="/migration/ava/desk">
-                  <LayoutGrid className="h-4 w-4" />
-                  <span className="sm:hidden">Desk</span>
-                  <span className="hidden sm:inline">Work desk</span>
+                <Link to="/migration/ava">
+                  <Bot className="h-4 w-4" />
+                  <span className="sm:hidden">Chat</span>
+                  <span className="hidden sm:inline">Ava chat</span>
                 </Link>
               </Button>
-            ) : (
-              <>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="/migration/ava">
-                    <Bot className="h-4 w-4" />
-                    <span className="sm:hidden">Chat</span>
-                    <span className="hidden sm:inline">Ava chat</span>
-                  </Link>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => avaWorkspaceStore.setChatCollapsed(!snap.chatCollapsed)}
-                  aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
-                >
-                  {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
-                  <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
-                  <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
-                </Button>
-              </>
-            )}
-            {me?.full_name && (
-              <span
-                className="grid h-8 w-8 place-items-center rounded-full bg-navy-800 text-[11px] font-semibold text-white"
-                title={me.full_name}
-                aria-label={me.full_name}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => avaWorkspaceStore.setChatCollapsed(!snap.chatCollapsed)}
+                aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
               >
-                {me.full_name
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() ?? '')
-                  .join('')}
-              </span>
-            )}
-          </div>
-        </header>
+                {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
+                <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
+                <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
+              </Button>
+              {me?.full_name && (
+                <span
+                  className="grid h-8 w-8 place-items-center rounded-full bg-navy-800 text-[11px] font-semibold text-white"
+                  title={me.full_name}
+                  aria-label={me.full_name}
+                >
+                  {me.full_name
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((p) => p[0]?.toUpperCase() ?? '')
+                    .join('')}
+                </span>
+              )}
+            </div>
+          </header>
+        )}
         {chatOnly ? (
           <div className="ava-mig-body ava-mig-body-chat">
             <main className="ava-mig-canvas ava-mig-canvas-chat">
