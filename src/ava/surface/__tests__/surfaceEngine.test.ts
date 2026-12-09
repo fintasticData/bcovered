@@ -42,7 +42,9 @@ describe('Ava Surface engine', () => {
       objects: [{ instanceId: 'x', component: 'evil_widget', dataRef: 'x', payload: {} }],
     })
     expect(unknown.ok).toBe(false)
-    expect(unknown.sanitized?.objects[0]?.component).toBe('error_state')
+    if (!unknown.ok) {
+      expect(unknown.sanitized?.objects[0]?.component).toBe('error_state')
+    }
   })
 
   it('bootstraps My Day', () => {

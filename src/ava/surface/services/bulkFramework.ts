@@ -70,8 +70,8 @@ export function executeBulkJob(jobId: string, approved: boolean): BulkJob | { er
   if (job.status !== 'awaiting_approval' && job.status !== 'preview') {
     return { error: `Cannot execute from status ${job.status}` }
   }
-  if (usedKeys.has(job.idempotencyKey) && job.status === 'completed') {
-    return { error: 'Duplicate execution blocked', existing: job } as { error: string }
+  if (usedKeys.has(job.idempotencyKey)) {
+    return { error: 'Duplicate execution blocked' }
   }
 
   usedKeys.add(job.idempotencyKey)

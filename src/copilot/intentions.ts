@@ -17,10 +17,6 @@ function asClient(ov: ClientOverview | AccountOverview): ClientOverview | null {
   return ov.record_type === 'client' ? ov : null
 }
 
-function asAccount(ov: ClientOverview | AccountOverview): AccountOverview | null {
-  return ov.record_type === 'account' ? ov : null
-}
-
 function potentialGaps(ov: ClientOverview | AccountOverview, history: HistoryItem[]): string[] {
   const gaps: string[] = []
   const policies = ov.policies ?? []

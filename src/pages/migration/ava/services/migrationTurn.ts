@@ -273,7 +273,7 @@ export function migrationTurn(input: MigrationTurnInput): MigrationTurnOutput | 
     const caseRef = {
       id: result.subjectId,
       label: result.subjectLabel,
-      kind: (result.recordKind === 'renewal' ? 'renewal' : 'lead') as const,
+      kind: result.recordKind === 'renewal' ? ('renewal' as const) : ('lead' as const),
       dataRef: result.subjectId,
     }
     const obj: ObjectDescriptor = {
@@ -1255,11 +1255,12 @@ export function migrationTurn(input: MigrationTurnInput): MigrationTurnOutput | 
     const { result, correlation_id } = runTool(input, 'appearance.patch_layout', () => {
       const layout = patchPanelWidth('renewal_offer', 'wide')
       if (/request above/i.test(lower)) {
+        const rest = layout.panels.filter((p) => p.id !== 'current_cover' && p.id !== 'renewal_offer')
         layout.panels = [
-          { id: 'current_cover', width: 'medium', order: 0 },
-          { id: 'renewal_offer', width: 'wide', order: 1 },
-          ...layout.panels.filter((p) => p.id !== 'current_cover' && p.id !== 'renewal_offer'),
-        ].map((p, order) => ({ ...p, order }))
+          { id: 'current_cover' as const, width: 'medium' as const, order: 0 },
+          { id: 'renewal_offer' as const, width: 'wide' as const, order: 1 },
+          ...rest.map((p, i) => ({ ...p, order: i + 2 })),
+        ]
         saveActiveLayout(layout)
       }
       return layout

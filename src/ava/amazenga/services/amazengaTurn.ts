@@ -7,7 +7,6 @@ import {
   DEMO_ITEMS,
   DEMO_POLICIES,
   DEMO_QUOTES,
-  DEMO_RENEWALS,
   attentionKpis,
   zar,
 } from '../../surface/services/demoData'
@@ -161,11 +160,11 @@ export async function runAmazengaTurn(input: {
         objects: [
           {
             instanceId: 'subrole-save',
-            component: 'insight_card',
+            component: 'explanation',
+            title: `${role} sub-role`,
             dataRef: 'workspace',
             payload: {
-              title: `${role} sub-role`,
-              body: 'Broker and Customer keep separate transactional state. Toggle switches; state restores automatically.',
+              text: 'Broker and Customer keep separate transactional state. Toggle switches; state restores automatically.',
             },
           },
         ],

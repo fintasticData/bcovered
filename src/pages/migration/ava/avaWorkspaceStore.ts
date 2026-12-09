@@ -133,7 +133,7 @@ function saveThread(next: AvaThreadState) {
   }
 }
 
-function newTab(partial: Omit<DeskTab, 'createdAt' | 'updatedAt' | 'objectIds' | 'pinned' | 'uiState'> & Partial<DeskTab>): DeskTab {
+function newTab(partial: Omit<DeskTab, 'id' | 'createdAt' | 'updatedAt' | 'objectIds' | 'pinned' | 'uiState'> & Partial<DeskTab>): DeskTab {
   const now = new Date().toISOString()
   return {
     id: partial.id ?? crypto.randomUUID(),

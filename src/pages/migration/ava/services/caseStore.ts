@@ -226,7 +226,7 @@ export function seedQuoteOffers(renewalId: string, correlationId?: string | null
   if (!access.ok) return []
   const state = access.state
   const now = new Date().toISOString()
-  const offers: RenewalQuoteOffer[] = POLO_ALTERNATIVES.map((a, i) => ({
+  const offers: RenewalQuoteOffer[] = POLO_ALTERNATIVES.map((a) => ({
     id: a.id,
     renewal_id: state.renewal_id,
     label: a.label,
