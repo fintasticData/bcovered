@@ -3,7 +3,9 @@ import { Loader2, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import type { StepResult } from '@/copilot/api'
 import { falApi } from '@/lib/fal/api'
+import Logo from '@/components/Logo'
 import { Button } from '@/components/ui/button'
+import { AvaModeSwitch } from './AvaModeSwitch'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
@@ -421,27 +423,61 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
       }
       aria-label="Ava chat"
     >
-      <header className="flex items-center gap-2 border-b border-navy-100 px-3 py-2.5">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700">
-          <Sparkles className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-navy-900">Ava</h2>
-          <p className="truncate text-[11px] text-navy-500">
-            {simple ? 'Insurance questions, answered plainly' : 'Ask anything · Work results open beside this panel'}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="New conversation"
-          onClick={() => {
-            avaWorkspaceStore.newThread()
-            setMessages([])
-          }}
-        >
-          <RotateCcw className="h-4 w-4" />
-        </Button>
+      <header
+        className={
+          simple
+            ? 'flex flex-col gap-2.5 border-b border-navy-100 px-3 py-3 sm:flex-row sm:items-center sm:gap-3'
+            : 'flex items-center gap-2 border-b border-navy-100 px-3 py-2.5'
+        }
+      >
+        {simple ? (
+          <>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Logo variant="landscape" to="/" className="shrink-0" />
+              <div className="hidden min-w-0 sm:block">
+                <h2 className="text-base font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
+                  Ava
+                </h2>
+                <p className="truncate text-[11px] text-navy-500">Insurance questions, answered plainly</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <AvaModeSwitch />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="New conversation"
+                onClick={() => {
+                  avaWorkspaceStore.newThread()
+                  setMessages([])
+                }}
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold text-navy-900">Ava</h2>
+              <p className="truncate text-[11px] text-navy-500">Ask anything · Work results open beside this panel</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="New conversation"
+              onClick={() => {
+                avaWorkspaceStore.newThread()
+                setMessages([])
+              }}
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          </>
+        )}
       </header>
 
       {!simple && snap.state.selected && (
@@ -456,34 +492,54 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
         {messages.length === 0 && (
-          <div className="space-y-3 text-sm text-navy-700">
-            <p>
-              {simple ? (
-                <>
-                  Hi — I&apos;m Ava. Ask about cover, vehicles, excess, or next steps with a broker.
-                </>
-              ) : (
-                <>
+          <div className={simple ? 'mx-auto flex max-w-md flex-col items-center gap-4 py-6 text-center sm:py-10' : 'space-y-3 text-sm text-navy-700'}>
+            {simple ? (
+              <>
+                <Logo variant="stacked" to="/" className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
+                    Chat with Ava
+                  </h3>
+                  <p className="text-sm text-navy-600">
+                    Ask about cover, vehicles, excess, or next steps with a broker.
+                  </p>
+                </div>
+                <div className="flex w-full flex-col gap-1.5 text-left">
+                  {CHAT_STARTERS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className="rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-left text-sm font-medium text-navy-800 hover:border-navy-400"
+                      onClick={() => void send(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
                   <strong className="font-semibold text-navy-900">Chat</strong> is for questions.
                   <strong className="ml-1 font-semibold text-navy-900">Work</strong> opens on the board.
-                </>
-              )}
-            </p>
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-navy-500">Try asking</p>
-              <div className="flex flex-col gap-1.5">
-                {CHAT_STARTERS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="rounded-lg border border-navy-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-navy-800 hover:border-navy-400 sm:py-1.5"
-                    onClick={() => void send(s)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
+                </p>
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-navy-500">Try asking</p>
+                  <div className="flex flex-col gap-1.5">
+                    {CHAT_STARTERS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className="rounded-lg border border-navy-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-navy-800 hover:border-navy-400 sm:py-1.5"
+                        onClick={() => void send(s)}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
         {messages.map((m) =>

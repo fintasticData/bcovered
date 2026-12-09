@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { MIGRATION_BASE } from '../content/site'
 import { AvaPopupHost } from './components/AvaPopupHost'
 import { AvaSideChat } from './components/AvaSideChat'
+import { AvaModeSwitch } from './components/AvaModeSwitch'
 import { avaWorkspaceStore } from './avaWorkspaceStore'
 import './ava.css'
 
@@ -22,8 +23,20 @@ export default function MigrationAvaLayout() {
   const chatOnly = pathname === '/migration/ava' || pathname === '/migration/ava/'
   const deskMode = pathname.startsWith('/migration/ava/desk')
 
+  // Bare Ava Chat: logo + messages + composer only (mode switch lives inside the chat header).
+  if (chatOnly) {
+    return (
+      <div className="ava-mig-shell ava-chat-bare">
+        <main className="ava-chat-bare-main">
+          <Outlet />
+        </main>
+        <AvaPopupHost />
+      </div>
+    )
+  }
+
   return (
-    <div className={cn('ava-mig-shell', chatOnly && 'ava-chat-only')}>
+    <div className="ava-mig-shell">
       <aside className="ava-mig-nav" aria-label="Migration Ava navigation">
         <div className="flex items-center gap-2 px-3 py-3">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent-500 text-brand-500">
@@ -41,11 +54,11 @@ export default function MigrationAvaLayout() {
           </Link>
           <NavLink to="/migration/ava" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')} end>
             <Bot className="h-4 w-4" />
-            Ava
+            Ava Chat
           </NavLink>
           <NavLink to="/migration/ava/desk" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
             <LayoutGrid className="h-4 w-4" />
-            Work desk
+            Ava Work
           </NavLink>
           <NavLink to="/migration/mcp" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
             <Network className="h-4 w-4" />
@@ -64,79 +77,60 @@ export default function MigrationAvaLayout() {
             Broker desk
           </button>
         </nav>
-        {!chatOnly && (
-          <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
-            <DataSourceBadge alwaysShow className="w-full max-w-full" />
-            <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
-          </div>
-        )}
+        <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
+          <DataSourceBadge alwaysShow className="w-full max-w-full" />
+          <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
+        </div>
       </aside>
 
       <div className="ava-mig-main">
-        {!chatOnly && (
-          <header className="ava-mig-top">
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold text-navy-900">
-                {deskMode ? 'Ava area · Work + Chat' : 'Ava area'}
-              </h1>
-              <p className="text-[11px] text-navy-500">Work board (left) · Ava rail (right)</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
-                <span className="sm:hidden">Home</span>
-                <span className="hidden sm:inline">Migration home</span>
-              </Link>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/migration/ava">
-                  <Bot className="h-4 w-4" />
-                  <span className="sm:hidden">Chat</span>
-                  <span className="hidden sm:inline">Ava chat</span>
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => avaWorkspaceStore.setChatCollapsed(!snap.chatCollapsed)}
-                aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
+        <header className="ava-mig-top">
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold text-navy-900">
+              {deskMode ? 'Ava Work' : 'Ava area'}
+            </h1>
+            <p className="text-[11px] text-navy-500">Work board (left) · Ava rail (right)</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <AvaModeSwitch />
+            <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
+              <span className="sm:hidden">Home</span>
+              <span className="hidden sm:inline">Migration home</span>
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => avaWorkspaceStore.setChatCollapsed(!snap.chatCollapsed)}
+              aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
+            >
+              {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
+              <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
+              <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
+            </Button>
+            {me?.full_name && (
+              <span
+                className="grid h-8 w-8 place-items-center rounded-full bg-navy-800 text-[11px] font-semibold text-white"
+                title={me.full_name}
+                aria-label={me.full_name}
               >
-                {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
-                <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
-                <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
-              </Button>
-              {me?.full_name && (
-                <span
-                  className="grid h-8 w-8 place-items-center rounded-full bg-navy-800 text-[11px] font-semibold text-white"
-                  title={me.full_name}
-                  aria-label={me.full_name}
-                >
-                  {me.full_name
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((p) => p[0]?.toUpperCase() ?? '')
-                    .join('')}
-                </span>
-              )}
-            </div>
-          </header>
-        )}
-        {chatOnly ? (
-          <div className="ava-mig-body ava-mig-body-chat">
-            <main className="ava-mig-canvas ava-mig-canvas-chat">
-              <Outlet />
-            </main>
+                {me.full_name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() ?? '')
+                  .join('')}
+              </span>
+            )}
           </div>
-        ) : (
-          <div className={cn('ava-mig-body', snap.chatCollapsed && 'chat-collapsed')}>
-            <main className="ava-mig-canvas">
-              <Outlet />
-            </main>
-            {/* Keep chat mounted so conversation survives Hide Ava */}
-            <div className={cn('ava-mig-chat', snap.chatCollapsed && 'ava-mig-chat-hidden')} aria-hidden={snap.chatCollapsed}>
-              <AvaSideChat />
-            </div>
+        </header>
+        <div className={cn('ava-mig-body', snap.chatCollapsed && 'chat-collapsed')}>
+          <main className="ava-mig-canvas">
+            <Outlet />
+          </main>
+          <div className={cn('ava-mig-chat', snap.chatCollapsed && 'ava-mig-chat-hidden')} aria-hidden={snap.chatCollapsed}>
+            <AvaSideChat />
           </div>
-        )}
+        </div>
       </div>
       <AvaPopupHost />
     </div>
