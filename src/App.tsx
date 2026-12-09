@@ -31,6 +31,12 @@ const RouteGuidePage = lazy(() => import('./broker/routes/RouteGuidePage'))
 const BrokerSignUpPage = lazy(() => import('./pages/brokers/BrokerSignUpPage'))
 const TeamJoinPage = lazy(() => import('./pages/brokers/TeamJoinPage'))
 const ReferralEnquiryPage = lazy(() => import('./pages/ReferralEnquiryPage'))
+const GrowthLayout = lazy(() => import('./growth/GrowthLayout'))
+const GrowthBrokerMicrositePage = lazy(() => import('./growth/pages/BrokerMicrositePage'))
+const GrowthLandingPage = lazy(() => import('./growth/pages/LandingPage'))
+const GrowthToolPage = lazy(() => import('./growth/pages/ToolPage'))
+const GrowthRadarPage = lazy(() => import('./growth/pages/GrowthRadarPage'))
+const GrowthConnectionsPage = lazy(() => import('./growth/pages/GrowthConnectionsPage'))
 const FranchisePage = lazy(() => import('./broker/franchise/FranchisePage'))
 const OutletPortalPage = lazy(() => import('./pages/outlet/OutletPortalPage'))
 const OutletJoinPage = lazy(() => import('./pages/outlet/OutletJoinPage'))
@@ -56,6 +62,7 @@ const WorkboardPage = lazy(() => import('./broker/workboard/WorkboardPage'))
 const AdminWorkboardPage = lazy(() => import('./broker/admin/AdminWorkboardPage'))
 const AdminRecordsPage = lazy(() => import('./broker/admin/AdminRecordsPage'))
 const AdminActivityPage = lazy(() => import('./broker/admin/AdminActivityPage'))
+const DesignSystemPage = lazy(() => import('./broker/admin/DesignSystemPage'))
 const AccountPage = lazy(() => import('./broker/accounts/AccountPage'))
 const ClientDetailPage = lazy(() => import('./broker/commercial/ClientDetailPage'))
 const RiskTwinsPage = lazy(() => import('./broker/commercial/RiskTwinsPage'))
@@ -138,6 +145,9 @@ const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
 const MigrationAvaWorkspacePage = lazy(() => import('./pages/migration/ava/AvaWorkspacePage'))
 const MigrationMcpPage = lazy(() => import('./pages/migration/ava/McpPage'))
+const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
+const AvaSurfacePage = lazy(() => import('./ava/surface/SurfacePage'))
+const AmazengaLayout = lazy(() => import('./ava/amazenga/AmazengaLayout'))
 const AvaDeskPage = lazy(() => import('./broker/AvaDeskPage'))
 const PlatformLayout = lazy(() => import('./platform/PlatformLayout'))
 const QueuePage = lazy(() => import('./platform/QueuePage'))
@@ -266,6 +276,13 @@ export default function App() {
     <Suspense fallback={<AppLoading />}>
       <ScrollToTop />
       <Routes>
+        {/* Public Ava Growth Radar surfaces — prerendered for SEO; separate from authenticated app */}
+        <Route path="/growth" element={<GrowthLayout />}>
+          <Route index element={<Navigate to="/growth/b/naledi" replace />} />
+          <Route path="b/:slug" element={<GrowthBrokerMicrositePage />} />
+          <Route path="cover/:slug" element={<GrowthLandingPage />} />
+          <Route path="tools/:slug" element={<GrowthToolPage />} />
+        </Route>
         {/* Public www.bcovered.co.za clone — isolated chrome, not InsuroFlow PublicLayout */}
         <Route path="/migration" element={<MigrationLayout />}>
           <Route index element={<MigrationHomePage />} />
@@ -287,6 +304,11 @@ export default function App() {
         <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationMcpPage />} />
         </Route>
+        {/* Ava Surface — independent experimental adaptive workspace (does not replace Migration Ava) */}
+        <Route path="/ava/surface" element={<AvaSurfaceLayout />}>
+          <Route index element={<AvaSurfacePage />} />
+        </Route>
+        <Route path="/ava/amazenga" element={<AmazengaLayout />} />
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/insurance/:slug" element={<ProductPage />} />
@@ -425,6 +447,7 @@ export default function App() {
           <Route path="admin" element={<AdminWorkboardPage />} />
           <Route path="admin/records" element={<AdminRecordsPage />} />
           <Route path="admin/activity" element={<AdminActivityPage />} />
+          <Route path="admin/design-system" element={<DesignSystemPage />} />
           <Route path="customers" element={<CustomerAreaPage />} />
           <Route path="customers/people/:personId/your-page" element={<YourPagePreviewPage />} />
           <Route path="customers/people/:personId" element={<CustomerAreaPage />} />
@@ -437,6 +460,8 @@ export default function App() {
           <Route path="franchise" element={<FranchisePage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="leads/:leadId" element={<LeadsPage />} />
+          <Route path="growth-radar" element={<GrowthRadarPage />} />
+          <Route path="growth-connections" element={<GrowthConnectionsPage />} />
           <Route path="quotes/sample-motor" element={<SampleMotorQuotePage />} />
           <Route path="quotes/:quoteId" element={<BrokerQuotePage />} />
           <Route path="approvals" element={<ApprovalsPage />} />

@@ -54,6 +54,7 @@ import {
 } from './starterPacks'
 import { openView, type OpenViewSource, type PendingActivity } from './openView'
 import type { ViewDomain } from './leadsBook'
+import { isClientOverviewIntent, queryClientOverview } from './clientOverview'
 
 export interface MigrationTurnInput {
   text: string
@@ -233,7 +234,101 @@ export function migrationTurn(input: MigrationTurnInput): MigrationTurnOutput | 
     }
   }
 
-  if (/who is priya|who.?s priya|priya naidoo/i.test(lower) && !/prepare|send|find alternatives/i.test(lower)) {
+  if (isClientOverviewIntent(text)) {
+    const overview = queryClientOverview({ selected: input.selected, actorUserId: input.actorUserId, text })
+    const operation = overview.ok ? overview.handler : 'records.overview'
+    const { result, correlation_id } = runTool(input, operation, () => overview)
+    if (!result.ok) {
+      if (result.error === 'needs_selection') {
+        return {
+          copilot: 'ava',
+          category,
+          reply: result.message,
+          steps: [
+            step(
+              {
+                clause: text,
+                status: 'needs_input',
+                title: 'Select a client',
+                summary: result.message,
+                job: 'records.overview',
+                input: { field: 'subject', label: 'Client on the board' },
+              },
+              category,
+            ),
+          ],
+          context: input.context,
+          objects: [],
+          actions: [
+            { id: 'open-leads', label: 'Open leads', tool: 'ava.workspace.open_view', args: { domain: 'leads' } },
+            { id: 'open-activity', label: 'MCP activity', tool: 'mcp.activity' },
+          ],
+          selected: input.selected,
+          displayedOrder: input.displayedOrder,
+          correlation_id,
+        }
+      }
+      return fail(input, text, result.message, correlation_id)
+    }
+    const caseRef = {
+      id: result.subjectId,
+      label: result.subjectLabel,
+      kind: (result.recordKind === 'renewal' ? 'renewal' : 'lead') as const,
+      dataRef: result.subjectId,
+    }
+    const obj: ObjectDescriptor = {
+      instanceId: crypto.randomUUID(),
+      component: 'client_overview',
+      dataRef: result.subjectId,
+      freshness: 'snapshot',
+      commands: ['select'],
+      payload: result,
+      accessOk: true,
+      boardScope: 'case',
+      caseId: result.subjectId,
+    }
+    return {
+      copilot: 'ava',
+      category,
+      reply: `${result.summary} Details are on the Work board.`,
+      steps: [
+        step(
+          {
+            clause: text,
+            status: 'retrieved',
+            title: result.subjectLabel,
+            summary: result.summary,
+            job: result.handler,
+            data: result,
+            links: result.openPath ? [{ label: 'Open record', to: result.openPath }] : [],
+          },
+          category,
+        ),
+      ],
+      context: input.context,
+      objects: [obj],
+      actions: [
+        ...(result.openPath
+          ? [{ id: 'open-record', label: 'Open record', tool: 'desk.open_lead', args: { path: result.openPath } }]
+          : []),
+        {
+          id: 'next-0',
+          label: result.nextActions[0] ?? 'Open related view',
+          tool: 'ava.workspace.open_view',
+          args: { domain: result.recordKind === 'lead' ? 'leads' : 'renewals' },
+        },
+        { id: 'open-activity', label: 'MCP activity', tool: 'mcp.activity' },
+      ],
+      selected: input.selected ?? caseRef,
+      displayedOrder: input.displayedOrder.includes(result.subjectId)
+        ? input.displayedOrder
+        : [...input.displayedOrder, result.subjectId],
+      correlation_id,
+      deskOps: [{ type: 'open_or_focus_case', caseRef, title: result.subjectLabel }],
+    }
+  }
+
+  if (/who is priya|who.?s priya|priya naidoo/i.test(lower) && !/prepare|send|find alternatives|what do we know|spice|café|cafe|overview/i.test(lower)) {
     return {
       copilot: 'ava',
       category,

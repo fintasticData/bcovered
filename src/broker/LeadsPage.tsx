@@ -26,12 +26,14 @@ import { DataGrid, type CsvColumn } from './shared/DataGrid'
 import { RightSlideout } from './shared/RightSlideout'
 import { RowActionsButton, RowContextMenu, type ContextMenuState } from './shared/RowContextMenu'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from './PageHeader'
+import { GrowthInboundPanel } from '@/growth/components/GrowthInboundPanel'
 
 const VIEWS = [
   { id: 'open', label: 'Open', match: (s: string) => !['live', 'closed'].includes(s) },
   { id: 'live', label: 'Live', match: (s: string) => s === 'live' },
   { id: 'closed', label: 'Closed', match: (s: string) => s === 'closed' },
   { id: 'all', label: 'All', match: () => true },
+  { id: 'inbound', label: 'Inbound', match: () => true },
 ]
 
 const STATUSES: LeadStatus[] = [...LEAD_PIPELINE_STAGES, 'closed']
@@ -511,7 +513,7 @@ export default function LeadsPage() {
       <NewLeadModal open={newLeadOpen} onClose={() => setNewLeadOpen(false)} />
       <PageHeader
         title="Leads"
-        description="People and businesses captured by brokers, Ava, the web form, the Copilot and Russ. Each row is an opportunity with its own progress."
+        description="People and businesses captured by brokers, Ava, the web form, Growth Radar, the Copilot and Russ. Each row is an opportunity with its own progress."
         actions={
           <>
             {!runId &&
@@ -526,6 +528,9 @@ export default function LeadsPage() {
                   {v.label}
                 </button>
               ))}
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/broker/growth-radar">Growth Radar</Link>
+            </Button>
             <Button size="sm" variant="outline" asChild>
               <Link to="/broker/workspace?copilot=russ">
                 <Building2 /> Find leads with Russ
@@ -542,9 +547,10 @@ export default function LeadsPage() {
           </>
         }
       />
+      {view.id === 'inbound' ? <GrowthInboundPanel /> : null}
       {runId ? (
         <RunHeader runId={runId} onClear={() => setParam('run', null)} />
-      ) : category === 'sample' ? (
+      ) : view.id !== 'inbound' && category === 'sample' ? (
         <Link to="/broker/quotes/sample-motor" className="panel mb-4 flex items-center gap-4 p-4 transition hover:border-brand-500/40">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
             <Car className="h-5 w-5" />
@@ -575,9 +581,9 @@ export default function LeadsPage() {
           </button>
         </p>
       )}
-      {isLoading && <LoadingState />}
-      {error && <ErrorState message={error.message} />}
-      {leads && (
+      {view.id !== 'inbound' && isLoading && <LoadingState />}
+      {view.id !== 'inbound' && error && <ErrorState message={error.message} />}
+      {view.id !== 'inbound' && leads && (
         <DataGrid
           data={rows}
           columns={columns}

@@ -94,10 +94,23 @@ export const CAPABILITY_SEED: CapabilityDef[] = [
   { capability_key: 'franchise.performance', business_name: 'Franchise performance', family: 'analytics', handler_name: 'franchise.performance', io_class: 'read', approval_level: 1, owned_by_copilot: 'russ', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
   { capability_key: 'franchise.sales', business_name: 'Franchise sales', family: 'analytics', handler_name: 'franchise.sales', io_class: 'read', approval_level: 1, owned_by_copilot: 'russ', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
   { capability_key: 'franchise.client.attribution', business_name: 'Franchise client attribution', family: 'analytics', handler_name: 'franchise.client.attribution', io_class: 'read', approval_level: 1, owned_by_copilot: 'russ', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.content.get_published', business_name: 'Get published Growth content', family: 'analytics', handler_name: 'growth.content.get_published', io_class: 'read', approval_level: 1, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.enquiry.capture', business_name: 'Capture Growth enquiry', family: 'leads', handler_name: 'growth.enquiry.capture', io_class: 'write', approval_level: 3, owned_by_copilot: 'shared', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.radar.metrics', business_name: 'Growth Radar metrics', family: 'analytics', handler_name: 'growth.radar.metrics', io_class: 'read', approval_level: 1, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.recommendations.list', business_name: 'List Growth recommendations', family: 'analytics', handler_name: 'growth.recommendations.list', io_class: 'read', approval_level: 1, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.recommendations.propose', business_name: 'Propose Growth recommendation', family: 'analytics', handler_name: 'growth.recommendations.propose', io_class: 'write', approval_level: 2, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.content.submit_for_approval', business_name: 'Submit Growth content for approval', family: 'analytics', handler_name: 'growth.content.submit_for_approval', io_class: 'write', approval_level: 3, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.content.publish', business_name: 'Publish Growth content', family: 'analytics', handler_name: 'growth.content.publish', io_class: 'write', approval_level: 4, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
+  { capability_key: 'growth.ads.propose_campaign', business_name: 'Propose Google Ads campaign', family: 'analytics', handler_name: 'growth.ads.propose_campaign', io_class: 'write', approval_level: 4, owned_by_copilot: 'ava', environments: ['sample', 'live'], enabled: true, implementation_status: 'implemented' },
 ]
 
 /** Level-4 writes that must not run until the broker explicitly approves. */
-export const STRICT_APPROVAL_HANDLERS = new Set(['task.create', 'sales.followup.create'])
+export const STRICT_APPROVAL_HANDLERS = new Set([
+  'task.create',
+  'sales.followup.create',
+  'growth.content.publish',
+  'growth.ads.propose_campaign',
+])
 
 const byHandler = new Map(CAPABILITY_SEED.map((c) => [c.handler_name, c]))
 

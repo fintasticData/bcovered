@@ -856,6 +856,45 @@ export function ObjectHost({
               }}
             />
           )}
+          {o.component === 'client_overview' && (
+            <div className="space-y-3 rounded-xl border border-navy-100 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-500">Client overview</p>
+                  <h3 className="text-sm font-semibold text-navy-900">
+                    {(o.payload as { subjectLabel?: string }).subjectLabel ?? 'Client'}
+                  </h3>
+                </div>
+                <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-navy-600">
+                  {(o.payload as { recordKind?: string }).recordKind ?? 'record'} ·{' '}
+                  {(o.payload as { dataMode?: string }).dataMode ?? 'sample'}
+                </span>
+              </div>
+              <p className="text-sm text-navy-700">{(o.payload as { summary?: string }).summary}</p>
+              <dl className="grid gap-2 sm:grid-cols-2">
+                {((o.payload as { facts?: Array<{ label: string; value: string }> }).facts ?? []).map((f) => (
+                  <div key={f.label} className="rounded-lg border border-navy-50 bg-navy-50/40 px-3 py-2">
+                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-navy-500">{f.label}</dt>
+                    <dd className="mt-0.5 text-sm text-navy-900">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {((o.payload as { nextActions?: string[] }).nextActions?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {((o.payload as { nextActions: string[] }).nextActions).slice(0, 3).map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="rounded-md border border-brand-200 bg-brand-50/50 px-2.5 py-1 text-xs font-semibold text-brand-900 hover:bg-brand-50"
+                      onClick={() => onComposerAction?.(label === 'Compare renewal' ? 'Compare' : label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {o.component === 'broker_task_card' && <TaskCard payload={o.payload as never} />}
           {o.component === 'quote_alternatives' && (
             <Alternatives

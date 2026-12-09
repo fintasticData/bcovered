@@ -1,0 +1,58 @@
+/**
+ * B Covered official + application design tokens.
+ * Immutable brand values; functional status colours are registered extensions.
+ */
+:root {
+  /* Official B Covered brand */
+  --brand-primary: #243665;
+  --brand-accent: #8bd8bd;
+  --brand-white: #ffffff;
+  --brand-black: #000000;
+
+  /* Typography */
+  --font-body: Arial, Helvetica, sans-serif;
+  --font-heading: 'Arial Narrow', Arial, Helvetica, sans-serif;
+
+  /* Application surfaces */
+  --surface-page: #f5f6f7;
+  --surface-card: #ffffff;
+  --surface-sidebar: var(--brand-primary);
+
+  --text-primary: var(--brand-primary);
+  --text-body: #252525;
+  --text-muted: #6b7280;
+  --text-inverse: #ffffff;
+
+  --border-default: #e2e5e9;
+
+  /* Actions */
+  --action-primary-bg: var(--brand-primary);
+  --action-primary-text: #ffffff;
+  --action-accent-bg: var(--brand-accent);
+  --action-accent-text: var(--brand-primary);
+
+  /* Functional status (brand extension) */
+  --status-success: #15803d;
+  --status-info: #2563eb;
+  --status-attention: #d4a52c;
+  --status-error: #b91c1c;
+  --status-inactive: #6b7280;
+  --status-journey-boundary: #000000;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+
+  /* Component dimensions */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --table-row-compact: 34px;
+  --table-row-default: 42px;
+  --input-height: 36px;
+  --button-height: 36px;
+}

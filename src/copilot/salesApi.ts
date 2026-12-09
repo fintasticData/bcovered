@@ -184,11 +184,35 @@ export interface SalesReceipt {
   [key: string]: unknown
 }
 
+function rpcStatus(error: { message?: string; code?: string; details?: string | null; hint?: string | null }): number {
+  const blob = `${error.message ?? ''} ${error.code ?? ''} ${error.details ?? ''} ${error.hint ?? ''}`.toLowerCase()
+  if (error.message === 'not_found') return 404
+  if (error.message === 'forbidden') return 403
+  if (
+    blob.includes('jwt') ||
+    blob.includes('unauthorized') ||
+    blob.includes('not authenticated') ||
+    blob.includes('401') ||
+    error.code === 'PGRST301' ||
+    error.code === '42501'
+  ) {
+    return 401
+  }
+  return 400
+}
+
 export async function salesRpc<T>(fn: string, args: Record<string, unknown>, category: DataCategory | null): Promise<T> {
   if (!supabase) throw new CopilotError(503, 'Supabase is not configured for this build.')
   const body = category ? { p_category: category, ...args } : args
   const { data, error } = await supabase.rpc(fn, body).setHeader('x-data-category', category ?? 'sample')
-  if (error) throw new CopilotError(error.message === 'not_found' ? 404 : error.message === 'forbidden' ? 403 : 400, error.details || error.message)
+  if (error) {
+    const status = rpcStatus(error)
+    const message =
+      status === 401
+        ? 'Database session missing or expired. Use “Demo as” (or sign in) so Supabase Auth can call broker RPCs.'
+        : error.details || error.message
+    throw new CopilotError(status, message)
+  }
   return data as T
 }
 

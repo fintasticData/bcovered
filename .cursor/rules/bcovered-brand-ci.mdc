@@ -1,0 +1,28 @@
+---
+description: Enforce B Covered CI + Fintastic UX for all UI work
+alwaysApply: true
+---
+
+# B Covered Brand CI + Fintastic UX
+
+## Split of responsibility
+
+- **Fintastic** owns how the app works: star views, Trix circular journeys, drawers, working grids, Ava component registries.
+- **B Covered CI** owns how the app looks: colours, typography, logos, documents.
+
+## Must follow
+
+1. Consume tokens from `src/themes/bcovered/tokens.css` and `src/themes/bcovered/brand.config.ts`. Do not hardcode Cello/Vista or competing brand hues in components.
+2. Official HEX: Cello `#243665`, Vista `#8BD8BD`, White `#FFFFFF`, Black `#000000`.
+3. Fonts: Arial body; `"Arial Narrow", Arial, sans-serif` headings. Never use Arista 2.0 or Publica Play as app fonts. Do not reintroduce Inter, Fraunces, or Outfit as product fonts.
+4. Use approved artwork under `public/brand/bcovered/`. Never recreate, stretch, recolour, or distort the logo.
+5. Functional status colours (success, info, attention, error, inactive) are brand *extensions* — see `docs/brand/brand-extension-register.md`. Never use them to recolour the logo.
+6. Ava-generated UI must use registered Surface components and approved tokens only — no arbitrary styling.
+7. Retain Trix small actionable circular nodes; do not replace with Kanban cards or oversized steppers.
+8. Do not change database schemas, MCP, auth, permissions, or workflow definitions for branding work.
+9. Personal/business segment accents use `personal-*` / `business-*` — do not override immutable `--brand-*` on branded chrome.
+10. Review surface: `/broker/admin/design-system`. Docs: `docs/brand/`.
+
+## Fintastic
+
+Also follow `.cursor/skills/fintastic-ux/SKILL.md` for layout and interaction patterns.

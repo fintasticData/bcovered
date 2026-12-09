@@ -93,7 +93,7 @@ export default function AvaWorkspacePage() {
               <>
                 <button
                   type="button"
-                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                  className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
                   onClick={() => avaWorkspaceStore.queueComposer('Build my own view')}
                 >
                   + Add widget

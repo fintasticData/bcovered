@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "title": "Over-insured items",
+  "summary": "Composed from registered components — not a permanent page.",
+  "correlationId": "sf-example",
+  "objects": [
+    {
+      "instanceId": "kpi-save",
+      "component": "kpi_strip",
+      "dataRef": "savings",
+      "provenance": "estimate",
+      "payload": {
+        "kpis": [
+          { "id": "n", "label": "Exceptions", "value": 4 },
+          { "id": "s", "label": "Est. monthly saving", "value": "R320" }
+        ]
+      }
+    },
+    {
+      "instanceId": "ov-grid",
+      "component": "flexible_grid",
+      "dataRef": "overinsured",
+      "provenance": "estimate",
+      "selectable": true,
+      "expandable": true,
+      "rowKey": "id",
+      "columns": ["customerName", "label", "insuredValue", "estimatedMarketValue", "difference"],
+      "payload": {
+        "rows": [
+          {
+            "id": "i-a",
+            "customerName": "Customer A · Priya Naidoo",
+            "label": "VW Polo 2020",
+            "insuredValue": "R280,000",
+            "estimatedMarketValue": "R215,000",
+            "difference": "R65,000",
+            "detail": "Review: Vehicle"
+          }
+        ]
+      }
+    },
+    {
+      "instanceId": "bulk-bar",
+      "component": "bulk_selection_bar",
+      "dataRef": "overinsured-bulk",
+      "provenance": "recommendation",
+      "payload": { "selectedCount": 4, "label": "items" },
+      "actions": [
+        {
+          "id": "prep",
+          "label": "Prepare endorsements",
+          "capabilityKey": "surface.valuations.prepare_endorsements",
+          "requiresApproval": true,
+          "bulk": true,
+          "primary": true
+        }
+      ]
+    }
+  ],
+  "suggestedQuestions": [
+    "Prepare endorsements for the selected vehicles",
+    "Save this as my Monday workspace"
+  ]
+}

@@ -110,6 +110,47 @@ export const EDGE_FUNCTIONS: EdgeFunctionInfo[] = [
     ],
   },
   {
+    slug: 'growth-google-oauth',
+    status: 'active',
+    version: 1,
+    verify_jwt: false,
+    source: 'supabase/functions/growth-google-oauth',
+    summary:
+      'Ava Growth Radar Google OAuth: Search Console, Analytics, Ads, Keyword Planner; Business Profile only when eligible. Tokens referenced via secret_ref; never auto-launches campaigns.',
+    routes: [
+      { method: 'GET', path: '/status', access: 'signed_in', summary: 'List OAuth connection statuses' },
+      { method: 'POST', path: '/start', access: 'signed_in', summary: 'Start OAuth for a provider' },
+      { method: 'POST', path: '/revoke', access: 'signed_in', summary: 'Revoke a provider connection' },
+    ],
+    secrets: ['GROWTH_GOOGLE_CLIENT_ID', 'GROWTH_GOOGLE_CLIENT_SECRET'],
+    calls: [],
+    db_functions: ['growth_list_oauth_connections'],
+    tables: ['growth_oauth_connections'],
+    external: ['Google OAuth 2.0'],
+    callers: [{ label: 'Growth connections', route: '/broker/growth-connections' }],
+  },
+  {
+    slug: 'growth-metrics-sync',
+    status: 'active',
+    version: 1,
+    verify_jwt: false,
+    source: 'supabase/functions/growth-metrics-sync',
+    summary:
+      'Refresh Growth metric snapshots when Google connections are live, and run opportunity scan into growth_recommendations. Never publishes content or spends Ads budget.',
+    routes: [
+      { method: 'POST', path: '/', access: 'signed_in', summary: 'sync or scan (body.action)' },
+    ],
+    secrets: ['GROWTH_CRON_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'],
+    calls: [],
+    db_functions: ['growth_run_opportunity_scan', 'growth_radar_metrics'],
+    tables: ['growth_metric_snapshots', 'growth_recommendations', 'growth_oauth_connections', 'jobs'],
+    external: ['Google Search Console / GA4 / Ads APIs when connected'],
+    callers: [
+      { label: 'Growth Radar', route: '/broker/growth-radar' },
+      { label: 'Scheduled cron (x-cron-secret)', route: 'edge' },
+    ],
+  },
+  {
     slug: 'provider-find',
     status: 'active',
     version: 1,

@@ -363,6 +363,22 @@ export const MIGRATION_INVENTORY: Array<{
   },
   // Observed existing MCP / UI
   {
+    capability_key: 'customers.overview',
+    handler_name: 'records.overview',
+    business_name: 'Customer overview',
+    family: 'customers',
+    io_class: 'read',
+    owned_by_copilot: 'shared',
+    audiences: ['customer', 'broker', 'manager', 'admin'],
+    example_utterance: 'What do we know about this client?',
+    source_screen: '/migration/ava',
+    mcp_status: 'observed',
+    implementation_coverage: 'demo',
+    provider_availability: 'demo',
+    gap_next_step:
+      'Migration queries the demo broker book for Working on; promote to Edge records.overview / russ.business.overview with live ids.',
+  },
+  {
     capability_key: 'customers.search',
     handler_name: 'records.search',
     business_name: 'Find customers',

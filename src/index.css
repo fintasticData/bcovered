@@ -1,26 +1,38 @@
 @import "tailwindcss";
+@import "./themes/bcovered/tokens.css";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: "Arial Narrow", Arial, Helvetica, sans-serif;
 
-  --color-ink: #0b1f20;
-  --color-brand-50: #eef7f6;
-  --color-brand-100: #d5ebe8;
-  --color-brand-200: #a9d6d0;
-  --color-brand-500: #1f7a74;
-  --color-brand-600: #17625d;
-  --color-brand-700: #124d4a;
-  --color-brand-800: #0f3d3e;
-  --color-brand-900: #0a2b2c;
-  --color-gold-50: #fff9eb;
-  --color-gold-100: #fef0c8;
-  --color-gold-300: #f8d27e;
-  --color-gold-400: #f5b841;
-  --color-gold-500: #e39f1c;
-  --color-gold-700: #9a6b0a;
-  --color-gold-900: #5c3f06;
-  /* African-inspired metal: silver alongside gold */
+  --color-ink: #252525;
+  /* Cello Blue scale (immutable brand — do not remap via identity) */
+  --color-brand-50: #eef1f7;
+  --color-brand-100: #d5dceb;
+  --color-brand-200: #a9b8d6;
+  --color-brand-500: #243665;
+  --color-brand-600: #1e2d54;
+  --color-brand-700: #192648;
+  --color-brand-800: #141e39;
+  --color-brand-900: #0c1426;
+
+  /* Vista accent */
+  --color-accent-50: #f0faf6;
+  --color-accent-100: #d8f3e9;
+  --color-accent-200: #8bd8bd;
+  --color-accent-500: #8bd8bd;
+  --color-accent-700: #4fa88c;
+  --color-accent-900: #243665;
+
+  /* Attention / legacy gold mapped to functional attention */
+  --color-gold-50: #fbf6e8;
+  --color-gold-100: #f5e9c4;
+  --color-gold-300: #e6c86a;
+  --color-gold-400: #d4a52c;
+  --color-gold-500: #d4a52c;
+  --color-gold-700: #8a6b14;
+  --color-gold-900: #4a390a;
+
   --color-silver-50: #f7f7f8;
   --color-silver-100: #eceef1;
   --color-silver-200: #d4d8de;
@@ -28,22 +40,32 @@
   --color-silver-500: #8a93a0;
   --color-silver-700: #5c6570;
   --color-silver-900: #2e343c;
-  --color-sand: #faf7f2;
 
-  --color-navy-50: #f2f5fa;
-  --color-navy-100: #e1e8f2;
-  --color-navy-200: #c3d0e3;
-  --color-navy-300: #94a8c7;
-  --color-navy-500: #3d5a85;
+  /* Page surface (was sand) */
+  --color-sand: #f5f6f7;
+
+  /* Navy chrome aligned to Cello */
+  --color-navy-50: #eef1f7;
+  --color-navy-100: #d5dceb;
+  --color-navy-200: #a9b8d6;
+  --color-navy-300: #6b7fa8;
+  --color-navy-500: #3d527a;
   --color-navy-600: #2c4569;
-  --color-navy-700: #1f3352;
-  --color-navy-800: #15243d;
-  --color-navy-900: #0c172a;
-  --color-mist: #f5f7fa;
+  --color-navy-700: #243665;
+  --color-navy-800: #1a2748;
+  --color-navy-900: #243665;
+  --color-mist: #f5f6f7;
+
+  /* Functional status */
+  --color-status-success: #15803d;
+  --color-status-info: #2563eb;
+  --color-status-attention: #d4a52c;
+  --color-status-error: #b91c1c;
+  --color-status-inactive: #6b7280;
 }
 
 @theme static {
-  /* Personal identity: warm coral */
+  /* Personal identity: warm coral — segment accent only */
   --color-personal-50: #fff4f0;
   --color-personal-100: #ffe3d9;
   --color-personal-200: #fdc4b1;
@@ -53,7 +75,7 @@
   --color-personal-800: #7a2f1e;
   --color-personal-900: #561f14;
 
-  /* Business identity: cobalt */
+  /* Business identity: cobalt — segment accent only */
   --color-business-50: #f0f3ff;
   --color-business-100: #dfe5ff;
   --color-business-200: #bfcbfc;
@@ -63,12 +85,12 @@
   --color-business-800: #1f2d70;
   --color-business-900: #151f50;
 
-  /* Insurance term: short-term lines (gold) and long-term lines (violet) */
-  --color-short-50: #fff8e8;
-  --color-short-200: #fbe0a3;
-  --color-short-400: #f5b841;
-  --color-short-500: #e39f1c;
-  --color-short-700: #8a5d08;
+  /* Insurance term: short-term (attention) and long-term (violet) */
+  --color-short-50: #fbf6e8;
+  --color-short-200: #e6c86a;
+  --color-short-400: #d4a52c;
+  --color-short-500: #d4a52c;
+  --color-short-700: #8a6b14;
   --color-long-50: #f5f1ff;
   --color-long-200: #d9ccfb;
   --color-long-400: #a78bfa;
@@ -76,26 +98,15 @@
   --color-long-700: #553c9a;
 }
 
-/* Inside an identity scope every brand-* utility resolves to that identity's palette. */
+/*
+ * Identity scopes no longer override brand-*.
+ * Use personal-* / business-* utilities for segment chrome.
+ */
 [data-identity='personal'] {
-  --color-brand-50: var(--color-personal-50);
-  --color-brand-100: var(--color-personal-100);
-  --color-brand-200: var(--color-personal-200);
-  --color-brand-500: var(--color-personal-500);
-  --color-brand-600: var(--color-personal-600);
-  --color-brand-700: var(--color-personal-700);
-  --color-brand-800: var(--color-personal-800);
-  --color-brand-900: var(--color-personal-900);
+  --segment-accent: var(--color-personal-500);
 }
 [data-identity='business'] {
-  --color-brand-50: var(--color-business-50);
-  --color-brand-100: var(--color-business-100);
-  --color-brand-200: var(--color-business-200);
-  --color-brand-500: var(--color-business-500);
-  --color-brand-600: var(--color-business-600);
-  --color-brand-700: var(--color-business-700);
-  --color-brand-800: var(--color-business-800);
-  --color-brand-900: var(--color-business-900);
+  --segment-accent: var(--color-business-500);
 }
 
 html {
@@ -107,9 +118,9 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-gold-400);
+  outline: 3px solid var(--brand-accent);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 @utility container-x {
@@ -120,13 +131,16 @@ body {
   @apply w-full px-3 sm:px-5 lg:px-8 xl:px-10;
 }
 @utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-bold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-gold-400 text-brand-900 shadow-sm hover:bg-gold-300 hover:shadow-md;
+  @apply btn bg-brand-500 text-white shadow-sm hover:bg-brand-600 hover:shadow-md;
 }
 @utility btn-dark {
   @apply btn bg-brand-800 text-white hover:bg-brand-700;
+}
+@utility btn-accent {
+  @apply btn bg-accent-500 text-brand-500 hover:bg-accent-200;
 }
 @utility btn-ghost {
   @apply btn border border-brand-800/15 bg-white text-brand-800 hover:border-brand-800/40;
@@ -135,20 +149,20 @@ body {
   @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand-500;
 }
 @utility card {
-  @apply rounded-3xl border border-brand-800/10 bg-white shadow-[0_1px_2px_rgba(11,31,32,0.04)];
+  @apply rounded-lg border border-brand-800/10 bg-white shadow-[0_1px_2px_rgba(36,54,101,0.04)];
 }
 @utility field-label {
   @apply mb-1.5 block text-sm font-medium text-brand-900;
 }
 @utility field {
-  @apply w-full rounded-xl border border-brand-800/15 bg-white px-4 py-3 text-base text-ink sm:text-sm transition placeholder:text-ink/40 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none;
+  @apply h-9 w-full rounded-md border border-brand-800/15 bg-white px-3 py-2 text-base text-ink sm:text-sm transition placeholder:text-ink/40 focus:border-brand-500 focus:ring-4 focus:ring-accent-500/25 focus:outline-none;
 }
 @utility field-error {
-  @apply mt-1 text-xs font-medium text-red-600;
+  @apply mt-1 text-xs font-medium text-red-700;
 }
 
 @utility panel {
-  @apply rounded-2xl border border-navy-800/10 bg-white;
+  @apply rounded-lg border border-navy-800/10 bg-white;
 }
 @utility scroll-area {
   @apply min-h-0 overflow-y-auto;
@@ -168,7 +182,6 @@ body {
     font-size: 16px;
   }
 
-  /* Prefer full-bleed drawers and avoid iOS rubber-band clipping under fixed shells */
   html {
     -webkit-text-size-adjust: 100%;
   }

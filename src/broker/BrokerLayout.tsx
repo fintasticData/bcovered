@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bot, ChevronsLeft, ChevronsRight, ChevronDown, ChevronUp, CircleHelp, ExternalLink, Filter, FlaskConical, Layers, LifeBuoy, List, Menu, Newspaper, Search, ShieldAlert, Sparkles, X } from 'lucide-react'
+import { Bot, ChevronsLeft, ChevronsRight, ChevronDown, ChevronUp, CircleHelp, ExternalLink, Filter, FlaskConical, Layers, LifeBuoy, List, Menu, Newspaper, Search, ShieldAlert, X } from 'lucide-react'
 import { useApprovals, useMe } from '@/api/hooks'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
@@ -39,11 +39,13 @@ function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       {logoUrl ? (
-        <img src={logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-white/20" />
+        <img src={logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover ring-1 ring-white/20" />
       ) : (
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 text-white">
-          <Sparkles className="h-4 w-4" />
-        </span>
+        <img
+          src="/brand/bcovered/logo-symbol.png"
+          alt=""
+          className="h-8 w-8 shrink-0 rounded-md object-contain ring-1 ring-white/20 bg-white/5 p-0.5"
+        />
       )}
       {!collapsed && (
         <span className="min-w-0 leading-tight">

@@ -8,6 +8,7 @@
 | `/migration/ava/:threadId` | Reopen a persisted local thread |
 | `/migration/mcp` | MCP Capabilities / Activity / Coverage |
 | `/broker/ava-desk` | Same desk inside broker shell |
+| `/ava/surface` | **Ava Surface V1** experimental adaptive workspace (does not replace this desk) — see [`src/ava/surface/HANDOVER.md`](../../../ava/surface/HANDOVER.md) |
 
 ## Regression fix (Lerato · lead oriented view)
 

@@ -23,11 +23,11 @@ export default function Footer() {
           <ul className="space-y-2 text-sm">
             {personalProducts.map((p) => (
               <li key={p.slug}>
-                <Link to={`/insurance/${p.slug}`} className="text-brand-100/70 hover:text-gold-300">{p.name}</Link>
+                <Link to={`/insurance/${p.slug}`} className="text-brand-100/70 hover:text-accent-200">{p.name}</Link>
               </li>
             ))}
             <li>
-              <Link to="/assist" className="text-brand-100/70 hover:text-gold-300">Find my cover with Ava</Link>
+              <Link to="/assist" className="text-brand-100/70 hover:text-accent-200">Find my cover with Ava</Link>
             </li>
           </ul>
         </div>
@@ -47,7 +47,7 @@ export default function Footer() {
               [industryHref('transport_logistics'), 'Transport and logistics'],
             ].map(([to, label]) => (
               <li key={to}>
-                <Link to={to} className="text-brand-100/70 hover:text-gold-300">{label}</Link>
+                <Link to={to} className="text-brand-100/70 hover:text-accent-200">{label}</Link>
               </li>
             ))}
           </ul>
@@ -67,7 +67,7 @@ export default function Footer() {
               ['/contact', 'Contact'],
             ].map(([to, label]) => (
               <li key={to}>
-                <Link to={to} className="text-brand-100/70 hover:text-gold-300">{label}</Link>
+                <Link to={to} className="text-brand-100/70 hover:text-accent-200">{label}</Link>
               </li>
             ))}
           </ul>
@@ -76,9 +76,9 @@ export default function Footer() {
         <div>
           <h3 className="mb-4 text-sm font-semibold text-white">Get in touch</h3>
           <ul className="space-y-3 text-sm text-brand-100/70">
-            <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0 text-gold-400" /> 0861 268 373</li>
-            <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-gold-400" /> hello@bcovered.demo</li>
-            <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0 text-gold-400" /> 12 Demo Lane, Sandton, Johannesburg</li>
+            <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0 text-accent-200" /> 0861 268 373</li>
+            <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-accent-200" /> hello@bcovered.demo</li>
+            <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0 text-accent-200" /> 12 Demo Lane, Sandton, Johannesburg</li>
           </ul>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function Footer() {
             <p>© {new Date().getFullYear()} BCovered – fictional demo on InsureFlow AI.</p>
             <nav aria-label="Legal" className="flex flex-wrap gap-x-3 gap-y-1">
               {LEGAL_SECTIONS.map((s) => (
-                <Link key={s.id} to={`/legal#${s.id}`} className="hover:text-gold-300">
+                <Link key={s.id} to={`/legal#${s.id}`} className="hover:text-accent-200">
                   {s.label}
                 </Link>
               ))}

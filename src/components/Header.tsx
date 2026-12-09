@@ -10,8 +10,8 @@ import { useMe } from '@/api/hooks'
 const navLink =
   (extra = '') =>
   ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition ${extra} ${
-      isActive ? 'text-brand-800 bg-brand-50' : 'text-ink/70 hover:text-brand-800'
+    `whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition ${extra} ${
+      isActive ? 'text-brand-800 bg-brand-50 ring-1 ring-accent-500/40' : 'text-ink/70 hover:text-brand-800'
     }`
 
 type MenuKey = 'personal' | 'business'
@@ -36,11 +36,18 @@ function MenuButton({
       aria-expanded={open}
       aria-haspopup="true"
       data-identity={identity}
-      className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap transition ${
-        active || open ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-500/30' : 'text-ink/80 hover:text-brand-800'
+      className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold whitespace-nowrap transition ${
+        active || open
+          ? identity === 'personal'
+            ? 'bg-personal-50 text-personal-800 ring-1 ring-personal-500/30'
+            : 'bg-business-50 text-business-800 ring-1 ring-business-500/30'
+          : 'text-ink/80 hover:text-brand-800'
       }`}
     >
-      <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden />
+      <span
+        className={`h-2 w-2 rounded-full ${identity === 'personal' ? 'bg-personal-500' : 'bg-business-500'}`}
+        aria-hidden
+      />
       {label} <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
     </button>
   )

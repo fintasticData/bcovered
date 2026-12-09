@@ -1,16 +1,37 @@
 import { Link } from 'react-router-dom'
+import { BCOVERED_BRAND } from '@/themes/bcovered/brand.config'
 
-export default function Logo({ light = false }: { light?: boolean }) {
+type LogoVariant = 'landscape' | 'stacked' | 'symbol'
+
+const VARIANT_SRC: Record<LogoVariant, string> = {
+  landscape: BCOVERED_BRAND.logos.landscape,
+  stacked: BCOVERED_BRAND.logos.stacked,
+  symbol: BCOVERED_BRAND.logos.symbol,
+}
+
+export default function Logo({
+  light = false,
+  variant = 'landscape',
+  to = '/',
+  className = '',
+}: {
+  light?: boolean
+  variant?: LogoVariant
+  to?: string
+  className?: string
+}) {
+  const src = light ? BCOVERED_BRAND.logos.darkBackground : VARIANT_SRC[variant]
+  const height = variant === 'symbol' ? 'h-9 w-9' : 'h-9'
+
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="BCovered home">
-      <svg viewBox="0 0 32 32" className="h-9 w-9" aria-hidden>
-        <rect width="32" height="32" rx="9" fill={light ? '#ffffff' : '#0f3d3e'} />
-        <path d="M16 6l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V9z" fill="#f5b841" />
-        <path d="M12.5 15.5l2.5 2.5 4.5-5" stroke={light ? '#0f3d3e' : '#0f3d3e'} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className={`font-display text-2xl font-bold tracking-tight ${light ? 'text-white' : 'text-brand-800'}`}>
-        B<span className="text-gold-500">Covered</span>
-      </span>
+    <Link to={to} className={`flex items-center gap-2.5 ${className}`} aria-label="B Covered home">
+      <img
+        src={src}
+        alt="B Covered"
+        className={`${height} w-auto max-w-[11rem] object-contain object-left`}
+        width={variant === 'symbol' ? 36 : 160}
+        height={36}
+      />
     </Link>
   )
 }

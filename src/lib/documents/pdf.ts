@@ -6,9 +6,11 @@ const A4 = { width: 595.28, height: 841.89 }
 const A4_LANDSCAPE = { width: 841.89, height: 595.28 }
 const MARGIN = 48
 const LOGO_H = 40
-const NAVY = rgb(0.1, 0.16, 0.28)
-const MUTED = rgb(0.35, 0.4, 0.48)
-const LINE = rgb(0.82, 0.85, 0.9)
+/** Cello Blue #243665 — matches brand.config (pdf-lib has no Arial; Helvetica is a documented deviation). */
+const NAVY = rgb(36 / 255, 54 / 255, 101 / 255)
+const MUTED = rgb(107 / 255, 114 / 255, 128 / 255)
+const LINE = rgb(226 / 255, 229 / 255, 233 / 255)
+const ACCENT = rgb(139 / 255, 216 / 255, 189 / 255)
 
 type DrawCtx = {
   doc: PDFDocument
@@ -77,8 +79,9 @@ function drawHeader(ctx: DrawCtx, title: string, subtitle?: string): DrawCtx {
     c.page.drawText(sub, { x: MARGIN, y: c.y, size: 9, font: c.font, color: MUTED })
     c = { ...c, y: c.y - 14 }
   }
-  c.page.drawLine({ start: { x: MARGIN, y: c.y }, end: { x: pageW - MARGIN, y: c.y }, thickness: 0.75, color: LINE })
-  return { ...c, y: c.y - 16 }
+  c.page.drawLine({ start: { x: MARGIN, y: c.y }, end: { x: pageW - MARGIN, y: c.y }, thickness: 1.25, color: ACCENT })
+  c.page.drawLine({ start: { x: MARGIN, y: c.y - 2 }, end: { x: pageW - MARGIN, y: c.y - 2 }, thickness: 0.5, color: LINE })
+  return { ...c, y: c.y - 18 }
 }
 
 function drawField(ctx: DrawCtx, label: string, value: string, x = MARGIN, _width = 240): DrawCtx {

@@ -41,6 +41,7 @@ MCP page: `/migration/mcp` · Ava page: `/migration/ava`
 
 | Key | Handler | Audience | Utterance | MCP status | Coverage |
 | --- | --- | --- | --- | --- | --- |
+| customers.overview | records.overview (or russ.business.overview) | broker | What do we know about this client? | observed / demo book | Working-on lead/renewal facts on board |
 | ava.renewals.compare_motor | ava.renewals.compare_motor | customer | My premium went up. What changed on my Polo? | verified in demo | semantic comparison table |
 | ava.tasks.request_broker_option | ava.tasks.request_broker_option | customer | Ask my broker for an option with my old excess | verified in demo | idempotent shared task |
 | ava.renewals.needs_call | ava.renewals.needs_call | broker | Which renewals need a call today? | verified in demo | expandable worklist |
@@ -62,7 +63,51 @@ Inventory last verified: **2026-12-08**. Entitlement, implementation coverage an
 - Capability toggles: `/broker/systems/agents`
 - Public marketing (unchanged): `/migration`
 
+## Ava Surface V1 (2026-12-08)
+
+Experimental adaptive workspace: `/ava/surface`  
+Registries: `src/ava/surface/data/*` · Handover: `src/ava/surface/HANDOVER.md` · DB: `docs/ava-surface/DATABASE_HANDOVER.md`
+
+| Key | Purpose | Bulk | Approval | Status |
+| --- | --- | --- | --- | --- |
+| surface.customers.list | List demo customers | no | 1 | demo |
+| surface.customers.multi_policy | Multi-policy filter | no | 1 | demo |
+| surface.policies.for_customer | Policies + items | no | 1 | demo |
+| surface.renewals.upcoming | Renewals attention | yes | 1 | demo |
+| surface.valuations.overinsured | Over-insured items | yes | 2 | demo |
+| surface.valuations.prepare_endorsements | Bulk revalue endorsements | yes | **4** | demo |
+| surface.analytics.premium_chart | Premium chart | no | 1 | demo |
+| surface.workspace.save | Save adaptive workspace | no | 1 | demo |
+| surface.workspace.appearance | Layout / theme / density | no | 1 | demo |
+| surface.attention.why | Who needs attention | no | 2 | demo |
+| surface.quotes.list | Flagship quote list | yes | 1 | demo |
+| surface.quotes.compare | Quote comparison | no | 1 | demo |
+| surface.quotes.alternatives | Renewal alternatives | yes | 2 | demo |
+| surface.policies.manage | Policy management hub | yes | 1 | demo |
+
+Live mode refuses demo-only Surface capabilities (no silent synthetic fallback).
+
+## Ava Growth Radar (2026-12-08)
+
+| Key | Handler | Family | Owner | IO | Approval | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| growth.content.get_published | growth.content.get_published | analytics | ava | read | 1 | implemented |
+| growth.enquiry.capture | growth.enquiry.capture | leads | shared | write | 3 | implemented |
+| growth.radar.metrics | growth.radar.metrics | analytics | ava | read | 1 | implemented |
+| growth.recommendations.list | growth.recommendations.list | analytics | ava | read | 1 | implemented |
+| growth.recommendations.propose | growth.recommendations.propose | analytics | ava | write | 2 | implemented |
+| growth.content.submit_for_approval | growth.content.submit_for_approval | analytics | ava | write | 3 | implemented |
+| growth.content.publish | growth.content.publish | analytics | ava | write | **4** | implemented |
+| growth.ads.propose_campaign | growth.ads.propose_campaign | analytics | ava | write | **4** | implemented |
+
+Public PoC: `/growth/b/naledi`, `/growth/cover/car-insurance`, `/growth/tools/excess-compare`  
+Staff: `/broker/growth-radar`, `/broker/leads?view=inbound`  
+Kit docs: [`docs/fintastic/GROWTH_RADAR.md`](GROWTH_RADAR.md)
+
 ## Review
 
 - Systems → Agents & copilots: `/broker/systems/agents` (Connections table + enable toggles for managers)
 - Migration Ava MCP page: `/migration/mcp`
+- Ava Surface: `/ava/surface`
+- Amazenga: `/ava/amazenga` (Inspect · Quotes · Policy Management)
+- Growth Radar: `/broker/growth-radar`

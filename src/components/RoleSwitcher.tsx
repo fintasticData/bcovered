@@ -151,14 +151,14 @@ export function RoleSwitcher({
         aria-expanded={open}
         aria-haspopup="menu"
         className={cn(
-          'flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition sm:py-1.5',
-          fullWidth ? 'w-full max-w-none' : compact ? 'max-w-[11rem] xl:max-w-[15rem]' : 'max-w-[11rem] sm:max-w-[15rem]',
+          'box-border flex max-w-full cursor-pointer items-center gap-2 overflow-hidden border px-2.5 py-2 text-xs font-semibold transition sm:py-1.5',
+          fullWidth ? 'w-full rounded-md' : compact ? 'max-w-[11rem] rounded-md xl:max-w-[15rem]' : 'max-w-[11rem] rounded-md sm:max-w-[15rem]',
           dark ? 'border-white/20 bg-white/10 text-white hover:bg-white/15' : 'border-navy-800/15 bg-white text-navy-800 hover:border-navy-800/40',
         )}
       >
         <UserCircle2 className="h-4 w-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">
-          <span className={cn('opacity-60', fullWidth ? 'inline' : compact ? 'hidden xl:inline' : 'hidden sm:inline')}>Signed in as </span>
+          <span className={cn('opacity-60', fullWidth ? 'sr-only' : compact ? 'hidden xl:inline' : 'hidden sm:inline')}>Signed in as </span>
           {current}
         </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0" />

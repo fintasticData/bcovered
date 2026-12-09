@@ -1,23 +1,22 @@
-/* Scoped tokens for the public www.bcovered.co.za clone under /migration */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
-
+/* Scoped tokens for the public www.bcovered.co.za clone under /migration — inherits B Covered CI */
 [data-site='bcovered-public'] {
-  --mig-navy: #243665;
+  --mig-navy: var(--brand-primary, #243665);
   --mig-navy-deep: #1a2748;
   --mig-navy-soft: #2f4578;
-  --mig-mint: #8ed8c1;
-  --mig-mint-deep: #6bc4a8;
-  --mig-mint-soft: #bee9da;
-  --mig-ink: #1f2937;
-  --mig-muted: #6b7280;
-  --mig-line: #e5e7eb;
-  --mig-paper: #ffffff;
-  --mig-mist: #f7f8fa;
+  --mig-mint: var(--brand-accent, #8bd8bd);
+  --mig-mint-deep: #4fa88c;
+  --mig-mint-soft: #d8f3e9;
+  --mig-ink: var(--text-body, #252525);
+  --mig-muted: var(--text-muted, #6b7280);
+  --mig-line: var(--border-default, #e2e5e9);
+  --mig-paper: var(--brand-white, #ffffff);
+  --mig-mist: var(--surface-page, #f5f6f7);
   --mig-card: #f3f3f3;
-  --mig-radius: 14px;
+  --mig-radius: 8px;
   --mig-radius-pill: 999px;
-  --mig-shadow: 0 12px 40px rgba(18, 32, 67, 0.08);
-  --mig-font: 'Outfit', system-ui, sans-serif;
+  --mig-shadow: 0 8px 24px rgba(36, 54, 101, 0.08);
+  --mig-font: var(--font-body, Arial, Helvetica, sans-serif);
+  --mig-heading: var(--font-heading, 'Arial Narrow', Arial, Helvetica, sans-serif);
 
   font-family: var(--mig-font);
   color: var(--mig-ink);

@@ -19,6 +19,7 @@ export type AvaObjectComponent =
   | 'endorsements_grid'
   | 'documents_grid'
   | 'valuations_grid'
+  | 'client_overview'
 
 export type AvaObjectCommand = 'sort' | 'filter' | 'expand' | 'select' | 'resize' | 'apply_theme' | 'archive' | 'restore'
 

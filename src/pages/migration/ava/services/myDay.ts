@@ -19,6 +19,7 @@ export type MyDayWidgetType =
   | 'overdue_followups'
   | 'assigned_tasks'
   | 'favourites'
+  | 'growth_radar'
 
 export type MyDayWidgetInstance = {
   id: string
@@ -30,10 +31,10 @@ export type MyDayWidgetInstance = {
 
 const ROLE_DEFAULTS: Record<string, MyDayWidgetType[]> = {
   customer: ['my_renewal_decisions', 'outstanding_evidence', 'open_requests', 'documents'],
-  broker: ['lead_followups', 'renewal_calls', 'claims_waiting', 'quote_comparisons'],
-  manager: ['team_workload', 'unassigned_leads', 'approvals', 'overdue_followups'],
-  admin: ['team_workload', 'unassigned_leads', 'approvals', 'overdue_followups'],
-  visitor: ['lead_followups', 'renewal_calls', 'claims_waiting', 'quote_comparisons'],
+  broker: ['lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
+  manager: ['team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
+  admin: ['team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
+  visitor: ['lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
   other: ['assigned_tasks', 'favourites'],
 }
 
@@ -125,6 +126,18 @@ function widgetContent(type: MyDayWidgetType): MyDayPayload['widgets'][number] {
       items: [{ id: 'ap1', label: 'Offer send awaiting approval', detail: 'Within authority' }],
       actionLabel: 'Review approval',
       actionText: 'Show my templates',
+    }
+  }
+  if (type === 'growth_radar') {
+    return {
+      id: type,
+      title: 'Growth Radar',
+      items: [
+        { id: 'gr1', label: 'Inbound Growth enquiries', detail: 'Microsites · tools · landings' },
+        { id: 'gr2', label: 'Recommendations awaiting approval', detail: 'Never auto-publish advice' },
+      ],
+      actionLabel: 'Open Growth Radar',
+      actionText: 'Open Growth Radar',
     }
   }
   if (type === 'team_workload' || type === 'overdue_followups') {

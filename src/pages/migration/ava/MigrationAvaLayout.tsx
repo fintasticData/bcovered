@@ -25,7 +25,7 @@ export default function MigrationAvaLayout() {
     <div className="ava-mig-shell">
       <aside className="ava-mig-nav" aria-label="Migration Ava navigation">
         <div className="flex items-center gap-2 px-3 py-3">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 text-white">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent-500 text-brand-500">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0">
@@ -48,6 +48,10 @@ export default function MigrationAvaLayout() {
               MCP
             </NavLink>
           )}
+          <NavLink to="/ava/surface" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
+            <Sparkles className="h-4 w-4" />
+            Surface
+          </NavLink>
           {isStaff && (
             <button type="button" className="ava-mig-nav-link" onClick={() => navigate('/broker/workspace')}>
               <LayoutGrid className="h-4 w-4" />
@@ -55,9 +59,9 @@ export default function MigrationAvaLayout() {
             </button>
           )}
         </nav>
-        <div className="space-y-2 border-t border-white/10 p-3">
-          <DataSourceBadge />
-          <RoleSwitcher align="left" />
+        <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
+          <DataSourceBadge alwaysShow className="w-full max-w-full" />
+          <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
         </div>
       </aside>
 

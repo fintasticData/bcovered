@@ -1,6 +1,8 @@
 import { fetchOrganisationMedia } from '@/lib/supabase/organisations'
+import { BCOVERED_BRAND } from '@/themes/bcovered/brand.config'
 
-const FALLBACK_LOGO_PATH = '/branding/bcovered-logo.png'
+const FALLBACK_LOGO_PATH = BCOVERED_BRAND.logos.landscape
+const LEGACY_FALLBACK = BCOVERED_BRAND.logos.legacyFallback
 
 async function fetchImageBytes(url: string): Promise<Uint8Array | null> {
   try {
@@ -25,5 +27,5 @@ export async function resolveDocumentLogoBytes(organisationId?: string | null): 
       // fall through to bundled mark
     }
   }
-  return fetchImageBytes(FALLBACK_LOGO_PATH)
+  return (await fetchImageBytes(FALLBACK_LOGO_PATH)) ?? fetchImageBytes(LEGACY_FALLBACK)
 }

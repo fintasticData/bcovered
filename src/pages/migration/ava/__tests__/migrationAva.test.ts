@@ -303,6 +303,56 @@ describe('Migration turn + selection', () => {
     expect(out?.steps[0]?.status).toBe('needs_input')
   })
 
+  it('queries Working-on lead via records.overview', () => {
+    const leadId = 'a0000000-0000-4000-8000-000000000403'
+    const out = migrationTurn({
+      text: 'What do we know about this client?',
+      category: 'sample',
+      context: {},
+      threadId: 'thread-1',
+      role: 'broker',
+      actorName: 'Lerato',
+      actorUserId: DEMO_USER_IDS.leratoMolefe,
+      tenantScope: DEMO_TENANT_ID,
+      selected: {
+        id: leadId,
+        label: "Priya's Spice Café (Priya Naidoo) · lead",
+        kind: 'lead',
+        dataRef: leadId,
+      },
+      displayedOrder: [leadId],
+    })
+    expect(out).not.toBeNull()
+    expect(out!.steps[0]?.job).toBe('russ.business.overview')
+    expect(out!.objects[0]?.component).toBe('client_overview')
+    expect(out!.reply).toMatch(/Spice Café|commercial|business/i)
+    expect((out!.objects[0]?.payload as { facts: Array<{ label: string }> }).facts.some((f) => f.label === 'Enquiry')).toBe(
+      true,
+    )
+  })
+
+  it('needs selection for client overview without Working on', () => {
+    const out = migrationTurn({
+      text: 'What do we know about this client?',
+      category: 'sample',
+      context: {},
+      threadId: 'thread-1',
+      role: 'broker',
+      actorName: 'Lerato',
+      actorUserId: DEMO_USER_IDS.leratoMolefe,
+      tenantScope: DEMO_TENANT_ID,
+      selected: null,
+      displayedOrder: [],
+    })
+    expect(out?.steps[0]?.status).toBe('needs_input')
+    expect(out?.steps[0]?.job).toBe('records.overview')
+  })
+
+  it('lists customers.overview in migration inventory', () => {
+    const broker = resolveCapabilities({ role: 'broker', category: 'sample' })
+    expect(broker.some((c) => c.capability_key === 'customers.overview' && c.entitled && c.enabled)).toBe(true)
+  })
+
   it('prepares African Sunset renewal call view', () => {
     const african = listThemes().find((t) => t.starter_key === 'african_sunset')!
     const view = prepareRenewalCallView({ themeId: african.id, highlightExcess: true })

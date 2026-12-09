@@ -4,7 +4,14 @@ import { MODULES, useSupabaseSync } from '@/lib/supabase/sync'
 import { cn } from '@/lib/utils'
 
 /** Where the broker area's records come from right now, and which mode they are in. */
-export function DataSourceBadge() {
+export function DataSourceBadge({
+  className,
+  alwaysShow = false,
+}: {
+  className?: string
+  /** Show even below lg breakpoints (sidebars need this). */
+  alwaysShow?: boolean
+}) {
   const auth = useSupabaseAuth()
   const sync = useSupabaseSync()
   const category = useDataCategory()
@@ -21,8 +28,16 @@ export function DataSourceBadge() {
   return (
     <span
       className={cn(
-        'hidden cursor-help rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 lg:inline-flex',
-        !onSupabase ? 'bg-amber-50 text-amber-800 ring-amber-200' : sync.status === 'error' ? 'bg-red-50 text-red-800 ring-red-200' : category === 'live' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-amber-50 text-amber-800 ring-amber-200',
+        'box-border max-w-full cursor-help truncate rounded-md px-2 py-0.5 text-[10px] font-semibold ring-1',
+        alwaysShow ? 'inline-flex min-w-0' : 'hidden lg:inline-flex',
+        !onSupabase
+          ? 'bg-amber-50 text-amber-900 ring-amber-200'
+          : sync.status === 'error'
+            ? 'bg-red-50 text-red-800 ring-red-200'
+            : category === 'live'
+              ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+              : 'bg-amber-50 text-amber-900 ring-amber-200',
+        className,
       )}
       title={title}
     >

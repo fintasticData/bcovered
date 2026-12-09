@@ -35,6 +35,8 @@ import { russWorkingOnLine, setRussContextFromWorkItem } from './workboardRussCo
 import { useWorkboardItems, useWorkboardTransactions } from './workboardApi'
 import { policyClaimsApi, usePolicyClaimsMutation } from '@/copilot/policyClaimsApi'
 import { useDataCategory } from '@/lib/supabase/category'
+import { supabaseAuth, useSupabaseAuth } from '@/lib/supabase/client'
+import { useMe } from '@/api/hooks'
 
 const FILTER_KEY = 'bcovered_workboard_filters_v1'
 
@@ -50,9 +52,13 @@ function readFilters(): WorkboardFilters {
 
 export default function WorkboardPage() {
   const category = useDataCategory()
+  const auth = useSupabaseAuth()
+  const { data: me } = useMe()
   const [params, setParams] = useSearchParams()
   const tab = (params.get('tab') as 'work' | 'transactions') || 'work'
   const scope = (params.get('scope') as 'mine' | 'team') || 'mine'
+  const [reconnectBusy, setReconnectBusy] = useState(false)
+  const [reconnectNote, setReconnectNote] = useState<string | null>(null)
 
   const [tick, setTick] = useState(0)
   const workQuery = useWorkboardItems(scope)
@@ -329,12 +335,73 @@ export default function WorkboardPage() {
         </div>
       ) : null}
 
-      {workQuery.isLoading ? (
-        <p className="mb-3 text-sm text-navy-600">Loading live workboard…</p>
+      {auth.status === 'signing_in' || (auth.status === 'signed_out' && !workQuery.isError) || workQuery.isLoading ? (
+        <div className="mb-3 text-sm text-navy-600">
+          {auth.status === 'signing_in' || auth.status === 'signed_out' ? (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">
+              <p>
+                {auth.status === 'signing_in'
+                  ? 'Connecting database session…'
+                  : 'No Supabase Auth session yet. The UI identity is set, but broker RPCs need a database login.'}
+              </p>
+              {me?.email && auth.status === 'signed_out' ? (
+                <button
+                  type="button"
+                  className="mt-2 cursor-pointer font-semibold underline"
+                  disabled={reconnectBusy}
+                  onClick={() => {
+                    setReconnectBusy(true)
+                    setReconnectNote(null)
+                    void supabaseAuth.connectDemo(me.email).finally(() => {
+                      setReconnectBusy(false)
+                      const a = supabaseAuth.get()
+                      if (a.status !== 'signed_in') {
+                        setReconnectNote(a.error ?? 'Demo database sign-in failed. Check VITE_DEMO_STAFF_PASSWORD and that this email exists in Supabase Auth.')
+                      }
+                    })
+                  }}
+                >
+                  {reconnectBusy ? 'Reconnecting…' : `Connect database session as ${me.email}`}
+                </button>
+              ) : null}
+              {(reconnectNote || auth.error) && (
+                <p className="mt-2 text-xs text-amber-900">{reconnectNote ?? auth.error}</p>
+              )}
+            </div>
+          ) : (
+            <p>Loading live workboard…</p>
+          )}
+        </div>
       ) : workQuery.isError ? (
-        <p className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          Workboard could not load. Fix auth or RPC errors — SAMPLE fixtures are not substituted silently.
-        </p>
+        <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p>
+            {workQuery.error instanceof Error
+              ? workQuery.error.message
+              : 'Workboard could not load. Fix auth or RPC errors — SAMPLE fixtures are not substituted silently.'}
+          </p>
+          {me?.email ? (
+            <button
+              type="button"
+              className="mt-2 cursor-pointer font-semibold underline"
+              disabled={reconnectBusy}
+              onClick={() => {
+                setReconnectBusy(true)
+                setReconnectNote(null)
+                void supabaseAuth.connectDemo(me.email).finally(() => {
+                  setReconnectBusy(false)
+                  const a = supabaseAuth.get()
+                  if (a.status === 'signed_in') void workQuery.refetch()
+                  else setReconnectNote(a.error ?? 'Demo database sign-in failed. Check VITE_DEMO_STAFF_PASSWORD and that this email exists in Supabase Auth.')
+                })
+              }}
+            >
+              {reconnectBusy ? 'Reconnecting…' : `Reconnect database session as ${me.email}`}
+            </button>
+          ) : null}
+          {(reconnectNote || auth.error) && (
+            <p className="mt-2 text-xs">{reconnectNote ?? auth.error}</p>
+          )}
+        </div>
       ) : (
         <p className="mb-3 text-xs text-navy-500">
           {workQuery.data?.liveCount ?? 0} live row(s)

@@ -34,6 +34,13 @@ export function contextChips(args: {
   if (selected?.kind === 'lead') {
     return {
       primary: [
+        {
+          id: 'client-overview',
+          label: 'What we know',
+          tool: 'records.overview',
+          verb: true,
+          requiresSelection: true,
+        },
         { id: 'open-lead', label: 'Open record', tool: 'desk.open_lead', args: { leadId: selected.id }, verb: true },
         { id: 'next-task', label: 'Next task', tool: 'desk.lead_next_task', args: { leadId: selected.id }, verb: true },
       ],
@@ -53,6 +60,13 @@ export function contextChips(args: {
   if (selected?.kind === 'renewal') {
     return {
       primary: [
+        {
+          id: 'client-overview',
+          label: 'What we know',
+          tool: 'records.overview',
+          verb: true,
+          requiresSelection: true,
+        },
         { id: 'compare', label: 'Compare', tool: 'ava.quotes.alternatives_for_renewal', verb: true, requiresSelection: true },
         { id: 'prepare', label: 'Prepare option', tool: 'ava.offers.prepare', verb: true, requiresSelection: true },
       ],
@@ -146,6 +160,7 @@ export function chipToComposer(action: ChipAction): { text: string; domain?: str
   if (action.tool === 'ava.quotes.alternatives_for_renewal') return { text: 'Get alternatives for this one with the old excess' }
   if (action.tool === 'ava.offers.prepare') return { text: 'Prepare Option A for Priya' }
   if (action.tool === 'ava.offers.send_for_decision') return { text: 'Send Option A to Priya for her decision.' }
+  if (action.tool === 'records.overview') return { text: 'What do we know about this client?' }
   if (action.tool === 'ava.workspace.save_template') return { text: 'Save reusable view' }
   if (action.tool === 'ava.workspace.show_templates') return { text: 'Show my templates' }
   return { text: action.label }

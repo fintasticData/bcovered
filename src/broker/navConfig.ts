@@ -17,6 +17,7 @@ import {
   LineChart,
   ListChecks,
   Network,
+  Palette,
   PiggyBank,
   Route,
   ScrollText,
@@ -105,6 +106,12 @@ export const NAV: NavSection[] = [
       { to: '/broker/leads', label: 'Leads', icon: Users },
       { to: '/broker/approvals', label: 'Approvals', icon: CheckSquare, badge: true },
       { to: '/broker/jobs', label: 'Tasks & Jobs', icon: ListChecks },
+      {
+        to: '/broker/admin/design-system',
+        label: 'Design system',
+        icon: Palette,
+        match: ['/broker/admin/design-system'],
+      },
     ],
   },
   {

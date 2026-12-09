@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useDataCategory, type DataCategory } from '@/lib/supabase/category'
 import { CopilotError } from '@/copilot/api'
 import { salesRpc } from '@/copilot/salesApi'
+import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useBfTransactions } from '@/copilot/brokerFinancialsApi'
 import { RENEWAL_DEMO } from '@/fintastic-ux/renewalsDemo'
 import {
@@ -301,9 +302,21 @@ export function mergeWorkboardItems(live: WorkItem[], demo: WorkItem[], opts?: {
 
 export function useWorkboardItems(scope: 'mine' | 'team') {
   const category = useDataCategory()
+  const auth = useSupabaseAuth()
   return useQuery({
-    queryKey: ['supabase', 'workboard', category, scope],
+    queryKey: ['supabase', 'workboard', category, scope, auth.status, auth.userId],
+    // Wait while Auth is still hydrating / signing in; run once we know the outcome.
+    enabled: auth.status !== 'signing_in' && auth.status !== 'signed_out',
     queryFn: async () => {
+      if (auth.status === 'unconfigured') {
+        throw new CopilotError(503, 'Supabase is not configured for this build.')
+      }
+      if (auth.status !== 'signed_in') {
+        throw new CopilotError(
+          401,
+          'Database session missing or expired. Use “Demo as” (or sign in) so Supabase Auth can call broker RPCs.',
+        )
+      }
       const res = await workboardApi.list(category, scope)
       const live = (res.rows ?? []).map((r) => liveRowToWorkItem(r, res.member_id))
       const sampleOnly = category === 'sample'
