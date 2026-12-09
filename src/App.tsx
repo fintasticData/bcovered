@@ -143,6 +143,7 @@ const MigrationPiPage = lazy(() => import('./pages/migration/PiPage'))
 const MigrationTermsPage = lazy(() => import('./pages/migration/TermsPage'))
 const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
+const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPage'))
 const MigrationAvaWorkspacePage = lazy(() => import('./pages/migration/ava/AvaWorkspacePage'))
 const MigrationMcpPage = lazy(() => import('./pages/migration/ava/McpPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
@@ -296,10 +297,11 @@ export default function App() {
           <Route path="home-contents-insurance" element={<MigrationProductPage />} />
           <Route path="building-insurance" element={<MigrationProductPage />} />
         </Route>
-        {/* Authenticated Ava working interface — sibling to public marketing tree */}
+        {/* Ava: chat-first entry, then Work desk — open in dev (no identity gate) */}
         <Route path="/migration/ava" element={<MigrationAvaLayout />}>
-          <Route index element={<MigrationAvaWorkspacePage />} />
-          <Route path=":threadId" element={<MigrationAvaWorkspacePage />} />
+          <Route index element={<MigrationAvaChatPage />} />
+          <Route path="desk" element={<MigrationAvaWorkspacePage />} />
+          <Route path="desk/:threadId" element={<MigrationAvaWorkspacePage />} />
         </Route>
         <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationMcpPage />} />

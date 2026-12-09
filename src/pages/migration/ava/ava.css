@@ -98,6 +98,35 @@
   height: calc(100vh - 3.25rem);
 }
 
+/* Chat-first entry (/migration/ava) — full height Ava, no dual pane */
+.ava-mig-shell.ava-chat-only .ava-mig-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ava-mig-shell.ava-chat-only .ava-mig-body-chat {
+  display: flex;
+  grid-template-columns: none;
+  min-height: 0;
+  flex: 1;
+}
+
+.ava-mig-shell.ava-chat-only .ava-mig-canvas-chat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.ava-mig-shell.ava-chat-only .ava-chat-simple,
+.ava-mig-shell.ava-chat-only .ava-mig-canvas-chat > * {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .ava-desk-split {
   display: grid;
   grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 1.4fr);
@@ -125,6 +154,30 @@
     min-height: 100dvh;
     overflow-x: clip;
     overflow-y: auto;
+  }
+
+  /* Keep chat-first as a fixed-height mobile shell so the composer stays reachable */
+  .ava-mig-shell.ava-chat-only {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .ava-mig-shell.ava-chat-only .ava-mig-main {
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ava-mig-shell.ava-chat-only .ava-mig-body-chat {
+    min-height: 0;
+    flex: 1;
   }
 
   .ava-mig-main {
