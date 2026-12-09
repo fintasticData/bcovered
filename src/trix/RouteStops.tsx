@@ -57,8 +57,8 @@ export function RouteStops({
   }
 
   return (
-    <div className={cn('min-w-[140px]', className)} role="list" aria-label={`Route for ${item.title}`}>
-      <div className="relative flex items-center gap-0">
+    <div className={cn('min-w-[140px] max-w-full overflow-x-auto', className)} role="list" aria-label={`Route for ${item.title}`}>
+      <div className="relative flex min-w-[140px] items-center gap-0">
         {item.stages.map((stage, i) => {
           const visual = stopVisualFor(item, i)
           const isLast = i === item.stages.length - 1

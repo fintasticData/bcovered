@@ -631,12 +631,12 @@ function ActiveBrokerLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-navy-800/10 bg-white px-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-navy-800/10 bg-white px-3 py-2 sm:gap-3 sm:px-5 sm:py-0">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:hidden">
             <button
               type="button"
               onClick={() => openDrawer('menu')}
-              className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
+              className="relative grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
               aria-label="Open menu"
               aria-expanded={drawer}
             >
@@ -646,7 +646,7 @@ function ActiveBrokerLayout() {
             <button
               type="button"
               onClick={() => openDrawer('filters')}
-              className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
+              className="relative grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
               aria-label="Open filters"
             >
               <Filter className="h-5 w-5" />
@@ -655,13 +655,16 @@ function ActiveBrokerLayout() {
             <button
               type="button"
               onClick={() => openDrawer('ava')}
-              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
+              className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-navy-800/10 text-navy-800"
               aria-label="Open Ava"
             >
               <Bot className="h-5 w-5" />
             </button>
-            <span className="truncate text-sm font-semibold text-navy-900">
-              {mode} · {orgName}
+            <span className="min-w-0 truncate text-sm font-semibold text-navy-900">
+              <span className="sm:hidden">{orgName}</span>
+              <span className="hidden sm:inline">
+                {mode} · {orgName}
+              </span>
             </span>
           </div>
           <label className="relative hidden min-w-0 flex-1 md:block lg:max-w-md">

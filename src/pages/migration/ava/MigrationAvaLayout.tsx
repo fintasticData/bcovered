@@ -67,13 +67,14 @@ export default function MigrationAvaLayout() {
 
       <div className="ava-mig-main">
         <header className="ava-mig-top">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-sm font-semibold text-navy-900">Ava area · Work + Chat</h1>
             <p className="text-[11px] text-navy-500">Work board (left) · Ava rail (right)</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
-              Migration home
+              <span className="sm:hidden">Home</span>
+              <span className="hidden sm:inline">Migration home</span>
             </Link>
             <Button
               variant="outline"
@@ -82,7 +83,8 @@ export default function MigrationAvaLayout() {
               aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
             >
               {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
-              {snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}
+              <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
+              <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
             </Button>
             {me?.full_name && (
               <span

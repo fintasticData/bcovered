@@ -189,8 +189,8 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-brand-800/10 bg-sand/90 backdrop-blur">
-      <div className={`${shellX} flex h-18 items-center justify-between gap-4 py-3`}>
-        <Logo />
+      <div className={`${shellX} flex min-h-16 items-center justify-between gap-2 py-3 sm:gap-4`}>
+        <Logo className="min-w-0 shrink" />
 
         <nav ref={navRef} className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1" aria-label="Main">
           <div className="relative">

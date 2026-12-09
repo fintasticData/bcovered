@@ -997,16 +997,33 @@ a.sf-nav-link {
     height: auto;
     max-height: none;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
   }
 
   .sf-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0.15rem;
     height: auto;
+  }
+
+  .sf-nav-links-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    padding: 0 0.35rem 0.45rem;
+  }
+
+  .sf-nav button.sf-nav-link,
+  a.sf-nav-link {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    margin: 0 0.15rem;
   }
 
   .sf-main {
@@ -1018,6 +1035,29 @@ a.sf-nav-link {
   .sf-nav-footer,
   .sf-nav-section {
     width: 100%;
+  }
+
+  .sf-workspace {
+    padding: 0.75rem 0.85rem 1.1rem;
+  }
+
+  .sf-composer {
+    flex-wrap: wrap;
+    padding: 0.65rem 0.85rem 0.45rem;
+  }
+
+  .sf-composer input {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  .sf-region-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .sf-region-meta {
+    white-space: normal;
   }
 
   .sf-kpi-row,
@@ -1034,6 +1074,10 @@ a.sf-nav-link {
     grid-template-columns: 1fr;
   }
 
+  .sf-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .sf-rail {
     border-left: 0;
     border-top: 1px solid var(--sf-border);
@@ -1044,6 +1088,12 @@ a.sf-nav-link {
   .sf-top {
     flex-direction: column;
     align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .sf-layout-bar {
+    width: 100%;
   }
 }
 

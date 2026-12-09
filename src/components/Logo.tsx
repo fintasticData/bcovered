@@ -21,14 +21,14 @@ export default function Logo({
   className?: string
 }) {
   const src = light ? BCOVERED_BRAND.logos.darkBackground : VARIANT_SRC[variant]
-  const height = variant === 'symbol' ? 'h-9 w-9' : 'h-9'
+  const height = variant === 'symbol' ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-8 sm:h-9'
 
   return (
-    <Link to={to} className={`flex items-center gap-2.5 ${className}`} aria-label="B Covered home">
+    <Link to={to} className={`flex min-w-0 items-center gap-2 sm:gap-2.5 ${className}`} aria-label="B Covered home">
       <img
         src={src}
         alt="B Covered"
-        className={`${height} w-auto max-w-[11rem] object-contain object-left`}
+        className={`${height} w-auto max-w-[min(9.5rem,46vw)] object-contain object-left sm:max-w-[11rem]`}
         width={variant === 'symbol' ? 36 : 160}
         height={36}
       />

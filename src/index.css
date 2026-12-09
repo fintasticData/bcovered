@@ -111,10 +111,12 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   @apply bg-sand font-sans text-ink antialiased;
+  overflow-x: clip;
 }
 
 :focus-visible {
@@ -124,11 +126,17 @@ body {
 }
 
 @utility container-x {
-  @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
 }
 /** Customer / broker workspaces — full usable width (no 7xl cap); gutters only */
 @utility desk-x {
   @apply w-full px-3 sm:px-5 lg:px-8 xl:px-10;
+}
+/** Wide tables / route strips — scroll instead of squashing */
+@utility mobile-scroll-x {
+  @apply -mx-1 overflow-x-auto px-1;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
 @utility btn {
   @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-bold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
@@ -184,6 +192,15 @@ body {
 
   html {
     -webkit-text-size-adjust: 100%;
+  }
+
+  /* Prefer stacking over compressed side-by-side chrome */
+  .page-actions-mobile {
+    width: 100%;
+  }
+
+  .page-actions-mobile > * {
+    flex: 1 1 auto;
   }
 }
 

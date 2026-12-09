@@ -576,12 +576,67 @@
   .az-shell.az-rail-right {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: clip;
   }
+
   .az-rail {
     grid-row: auto;
-    max-height: 42vh;
+    max-height: min(42vh, 22rem);
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--sf-nav-text) 12%, transparent);
   }
+
+  .az-rail-right .az-rail {
+    border-left: 0;
+  }
+
   .az-tray {
     grid-column: 1 !important;
+  }
+
+  .az-topbar {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .az-topbar-left {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .az-topbar-center {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+
+  .az-topbar-right {
+    margin-left: auto;
+  }
+
+  .az-tray-empty {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .az-composer form {
+    flex-wrap: wrap;
+  }
+
+  .az-composer input {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  .az-discover-title {
+    font-size: 1.35rem;
+  }
+
+  .az-discover-dataset {
+    max-width: 100%;
   }
 }

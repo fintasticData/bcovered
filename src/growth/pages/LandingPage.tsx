@@ -66,7 +66,7 @@ export default function LandingPage() {
       <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
         <article>
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Insurance guide</p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">{String(page.title)}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{String(page.title)}</h1>
           <div className="mt-8 space-y-6">
             {(body.sections ?? []).map((s, i) => (
               <section key={i}>

@@ -100,7 +100,11 @@ export function RowLink({ to, children }: { to: string; children: ReactNode }) {
 }
 
 export function Page({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  return <div className={cn('mx-auto space-y-4 p-4 sm:p-6', wide ? 'max-w-[1400px]' : 'max-w-7xl')}>{children}</div>
+  return (
+    <div className={cn('mx-auto min-w-0 space-y-4 p-3 sm:p-6', wide ? 'max-w-[1400px]' : 'max-w-7xl')}>
+      {children}
+    </div>
+  )
 }
 
 export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warning' }) {

@@ -1144,16 +1144,30 @@
 }
 
 @media (max-width: 640px) {
+  .mig-wrap,
+  .mig-wrap-wide,
+  .mig-hero-grid {
+    width: min(1180px, calc(100% - 1.25rem));
+  }
+
   .mig-header-inner {
-    min-height: 72px;
+    min-height: 64px;
+    gap: 0.75rem;
   }
 
   .mig-logo {
-    width: 68px;
+    width: 60px;
   }
 
   .mig-logo img {
-    width: 62px;
+    width: 54px;
+  }
+
+  .mig-abc-tile {
+    width: 48px;
+    height: 48px;
+    font-size: 1.2rem;
+    border-radius: 12px;
   }
 
   .mig-page-hero {
@@ -1185,5 +1199,9 @@
   .mig-cover-icon {
     width: 88px;
     height: 88px;
+  }
+
+  .mig-btn {
+    padding: 0.8rem 1.1rem;
   }
 }

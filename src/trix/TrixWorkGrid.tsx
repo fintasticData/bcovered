@@ -247,11 +247,13 @@ export function TrixWorkGrid({
             <Button size="sm" variant="outline" type="button" onClick={() => onGridExpandedChange(!gridExpanded)}>
               {gridExpanded ? (
                 <>
-                  <ChevronUp /> Collapse grid
+                  <ChevronUp /> <span className="sm:hidden">Collapse</span>
+                  <span className="hidden sm:inline">Collapse grid</span>
                 </>
               ) : (
                 <>
-                  <ChevronDown /> Expand grid
+                  <ChevronDown /> <span className="sm:hidden">Expand</span>
+                  <span className="hidden sm:inline">Expand grid</span>
                 </>
               )}
             </Button>
@@ -259,7 +261,7 @@ export function TrixWorkGrid({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="relative min-w-[160px] flex-1">
+          <label className="relative min-w-0 flex-[1_1_100%] sm:min-w-[160px] sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2 text-navy-400" />
             <input
               className="field w-full py-1.5 pl-7 text-sm"
@@ -269,10 +271,10 @@ export function TrixWorkGrid({
               aria-label="Search work"
             />
           </label>
-          <label className="text-[10px] font-semibold tracking-wide text-navy-500 uppercase">
+          <label className="min-w-0 flex-[1_1_calc(50%-0.25rem)] text-[10px] font-semibold tracking-wide text-navy-500 uppercase sm:flex-none">
             Type
             <select
-              className="field mt-0.5 block py-1.5 text-sm font-normal normal-case"
+              className="field mt-0.5 block w-full py-1.5 text-sm font-normal normal-case"
               value={filters.type}
               onChange={(e) => onFiltersChange({ ...filters, type: e.target.value, kpi: null })}
             >
@@ -284,10 +286,10 @@ export function TrixWorkGrid({
               ))}
             </select>
           </label>
-          <label className="text-[10px] font-semibold tracking-wide text-navy-500 uppercase">
+          <label className="min-w-0 flex-[1_1_calc(50%-0.25rem)] text-[10px] font-semibold tracking-wide text-navy-500 uppercase sm:flex-none">
             Owner
             <select
-              className="field mt-0.5 block py-1.5 text-sm font-normal normal-case"
+              className="field mt-0.5 block w-full py-1.5 text-sm font-normal normal-case"
               value={filters.owner}
               onChange={(e) => onFiltersChange({ ...filters, owner: e.target.value })}
             >
@@ -299,10 +301,10 @@ export function TrixWorkGrid({
               ))}
             </select>
           </label>
-          <label className="text-[10px] font-semibold tracking-wide text-navy-500 uppercase">
+          <label className="min-w-0 flex-[1_1_calc(50%-0.25rem)] text-[10px] font-semibold tracking-wide text-navy-500 uppercase sm:flex-none">
             Status
             <select
-              className="field mt-0.5 block py-1.5 text-sm font-normal normal-case"
+              className="field mt-0.5 block w-full py-1.5 text-sm font-normal normal-case"
               value={filters.status}
               onChange={(e) =>
                 onFiltersChange({ ...filters, status: e.target.value as TrixFilters['status'] })
@@ -314,10 +316,10 @@ export function TrixWorkGrid({
               <option value="done">Done</option>
             </select>
           </label>
-          <label className="text-[10px] font-semibold tracking-wide text-navy-500 uppercase">
+          <label className="min-w-0 flex-[1_1_calc(50%-0.25rem)] text-[10px] font-semibold tracking-wide text-navy-500 uppercase sm:flex-none">
             Branch
             <select
-              className="field mt-0.5 block py-1.5 text-sm font-normal normal-case"
+              className="field mt-0.5 block w-full py-1.5 text-sm font-normal normal-case"
               value={filters.branch}
               onChange={(e) => onFiltersChange({ ...filters, branch: e.target.value })}
             >

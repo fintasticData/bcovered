@@ -61,7 +61,7 @@ export function TabbedHub({ hub, children }: { hub: Hub; children: ReactNode }) 
 export function HubTabs({ hub }: { hub: Hub }) {
   const { pathname } = useLocation()
   return (
-    <nav aria-label={`${hub.label} sections`} className="scroll-x mt-4 flex gap-1 border-b border-navy-800/10">
+    <nav aria-label={`${hub.label} sections`} className="scroll-x -mx-1 mt-4 flex gap-1 border-b border-navy-800/10 px-1">
       {hub.tabs.map((t) => {
         const active = pathname === t.to
         return (
@@ -70,7 +70,7 @@ export function HubTabs({ hub }: { hub: Hub }) {
             to={t.to}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition',
+              '-mb-px shrink-0 border-b-2 px-2.5 py-2.5 text-sm font-medium whitespace-nowrap transition sm:px-3 sm:py-2',
               active ? 'border-brand-500 text-navy-900' : 'border-transparent text-navy-600 hover:text-navy-900',
             )}
           >

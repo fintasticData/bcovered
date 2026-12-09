@@ -281,7 +281,7 @@ export default function WorkboardPage() {
         })()}
       </p>
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {WORK_KPIS.map((k) => {
           const active = filters.kpi === k.id
           return (
@@ -289,14 +289,14 @@ export default function WorkboardPage() {
               key={k.id}
               type="button"
               className={cn(
-                'cursor-pointer rounded-2xl border px-3 py-2 text-left shadow-sm transition',
+                'min-w-0 cursor-pointer rounded-2xl border px-3 py-2.5 text-left shadow-sm transition sm:py-2',
                 active
                   ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-200'
                   : 'border-navy-800/10 bg-white hover:border-brand-300',
               )}
               onClick={() => selectKpi(k.id)}
             >
-              <div className="text-[10px] font-semibold tracking-wide text-navy-500 uppercase">{k.label}</div>
+              <div className="truncate text-[10px] font-semibold tracking-wide text-navy-500 uppercase">{k.label}</div>
               <div className="text-xl font-semibold tabular-nums text-navy-900">{kpiCounts[k.id]}</div>
             </button>
           )

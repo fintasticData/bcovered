@@ -32,10 +32,10 @@ export function PageHeader({ title, description, actions, line }: { title: strin
               {chip && <LineChip line={chip} />}
             </div>
           )}
-          <h1 className="text-2xl font-semibold text-navy-900">{title}</h1>
+          <h1 className="text-xl font-semibold text-navy-900 sm:text-2xl">{title}</h1>
           {description && <p className="mt-1 max-w-3xl text-sm text-navy-600">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex w-full flex-wrap gap-2 md:w-auto">{actions}</div>}
       </div>
       {hub && <HubTabs hub={hub} />}
     </div>
