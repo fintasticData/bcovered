@@ -9,10 +9,22 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const KEY_NAMES = ['BCOVERED_FAL_API_KEY', 'FAL_KEY'] as const
 const KEY_NAME = KEY_NAMES.find((n) => Deno.env.get(n)) ?? null
 const FAL_KEY = KEY_NAME ? Deno.env.get(KEY_NAME)! : null
+/**
+ * OpenRouter model ids via fal chat/completions (intake, interpret, authenticated chat).
+ * Prefer newer flash ids when available; any-llm covers short public Ava answers.
+ */
 const LLM_MODEL = Deno.env.get('BCOVERED_FAL_LLM_MODEL') ?? 'google/gemini-3.8-flash'
-/** Used when the primary model id is retired on OpenRouter. */
+/** Used when the primary model id fails or is retired on OpenRouter. */
 const LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_LLM_FALLBACK') ?? 'google/gemini-3.5-flash'
+/**
+ * Flat $0.001/request catalogue for short public Q&A (`/answer`).
+ * Schema default is google/gemini-2.5-flash-lite — verified on fal-ai/any-llm enum.
+ * Newest Gemini 3.x / GPT-6 / Claude 5.5 are not on this enum.
+ */
+const ANY_LLM_MODEL = Deno.env.get('BCOVERED_FAL_ANY_LLM_MODEL') ?? 'google/gemini-2.5-flash-lite'
+const ANY_LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_ANY_LLM_FALLBACK') ?? 'google/gemini-2.0-flash-001'
 const CHAT_URL = 'https://fal.run/openrouter/router/openai/v1/chat/completions'
+const ANY_LLM_URL = 'https://fal.run/fal-ai/any-llm'
 
 /** Image models callers may queue. Token-metered ones are priced per output token, so resolution drives cost. */
 export const IMAGE_ENDPOINTS = [
@@ -73,13 +85,33 @@ async function fal(url: string, init?: RequestInit) {
   return body
 }
 
+/** Transient fal/OpenRouter 5xx is common; retry before failing the Ava chat. */
+async function falWithRetry(url: string, init?: RequestInit, attempts = 3) {
+  let last: unknown
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fal(url, init)
+    } catch (err) {
+      last = err
+      const retryable = err instanceof FalError && (err.status >= 500 || err.status === 429)
+      if (!retryable || i === attempts - 1) throw err
+      await new Promise((r) => setTimeout(r, 350 * (i + 1)))
+    }
+  }
+  throw last instanceof Error ? last : new FalError(502, 'fal request failed after retries')
+}
+
 function modelUnavailable(err: unknown) {
   const msg = err instanceof Error ? err.message : String(err)
-  return /no longer available|no provider serves this model|model .* not found/i.test(msg)
+  return /no longer available|no provider serves this model|model .* not found|unsupported model/i.test(msg)
+}
+
+function isTransient(err: unknown) {
+  return err instanceof FalError && (err.status >= 500 || err.status === 429)
 }
 
 async function chatCompletions(model: string, messages: ChatMessage[], opts: { maxTokens: number; temperature: number; json: boolean }) {
-  return fal(CHAT_URL, {
+  return falWithRetry(CHAT_URL, {
     method: 'POST',
     body: JSON.stringify({
       model,
@@ -92,19 +124,92 @@ async function chatCompletions(model: string, messages: ChatMessage[], opts: { m
 }
 
 async function chat(messages: ChatMessage[], opts: { maxTokens: number; temperature: number; json: boolean }) {
-  let body: Awaited<ReturnType<typeof fal>>
-  let usedModel = LLM_MODEL
-  try {
-    body = await chatCompletions(LLM_MODEL, messages, opts)
-  } catch (err) {
-    if (!modelUnavailable(err) || LLM_FALLBACK === LLM_MODEL) throw err
-    usedModel = LLM_FALLBACK
-    body = await chatCompletions(LLM_FALLBACK, messages, opts)
+  const models = [LLM_MODEL, LLM_FALLBACK].filter((m, i, arr) => arr.indexOf(m) === i)
+  let lastErr: unknown
+  for (const model of models) {
+    try {
+      const body = await chatCompletions(model, messages, opts)
+      const content = body?.choices?.[0]?.message?.content
+      if (typeof content !== 'string') throw new FalError(502, 'The language model returned no text.')
+      const usage: Usage = body?.usage ?? {}
+      return {
+        content,
+        model: body?.model ?? model,
+        usage: { prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, cost_usd: usage.cost },
+      }
+    } catch (err) {
+      lastErr = err
+      if (!(modelUnavailable(err) || isTransient(err))) throw err
+    }
   }
-  const content = body?.choices?.[0]?.message?.content
-  if (typeof content !== 'string') throw new FalError(502, 'The language model returned no text.')
-  const usage: Usage = body?.usage ?? {}
-  return { content, model: body?.model ?? usedModel, usage: { prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, cost_usd: usage.cost } }
+  throw lastErr instanceof Error ? lastErr : new FalError(502, 'The language model request failed.')
+}
+
+/**
+ * Short Q&A via fal-ai/any-llm ($0.001/request). Prefer this for public Ava `/answer`.
+ * Returns plain text in `output` — no OpenAI chat wrapper and no JSON mode.
+ */
+async function anyLlmAnswer(system: string, question: string, maxTokens: number) {
+  const models = [ANY_LLM_MODEL, ANY_LLM_FALLBACK].filter((m, i, arr) => arr.indexOf(m) === i)
+  let lastErr: unknown
+  for (const model of models) {
+    try {
+      const body = await falWithRetry(ANY_LLM_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          model,
+          system_prompt: system,
+          prompt: question,
+          max_tokens: maxTokens,
+          temperature: 0.3,
+          priority: 'latency',
+        }),
+      })
+      const output = typeof body?.output === 'string' ? body.output.trim() : ''
+      if (!output) throw new FalError(502, 'The language model returned no text.')
+      // Flat request pricing (~$0.001); OpenRouter-style usage tokens are not returned.
+      return {
+        content: output,
+        model,
+        usage: { prompt_tokens: undefined, completion_tokens: undefined, cost_usd: 0.001 },
+      }
+    } catch (err) {
+      lastErr = err
+      if (!(modelUnavailable(err) || isTransient(err))) throw err
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new FalError(502, 'The language model request failed.')
+}
+
+function extractJsonField(content: string, field: 'answer' | 'reply'): string | null {
+  const tryParse = (raw: string) => {
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      const value = parsed?.[field]
+      return typeof value === 'string' && value.trim() ? value.trim() : null
+    } catch {
+      return null
+    }
+  }
+  const direct = tryParse(content)
+  if (direct) return direct
+  const fence = content.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fence?.[1]) {
+    const fromFence = tryParse(fence[1].trim())
+    if (fromFence) return fromFence
+  }
+  // Salvage truncated / slightly invalid JSON: "answer":"...."
+  const salvage = content.match(new RegExp(`"${field}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"`))
+  if (salvage?.[1]) {
+    try {
+      return JSON.parse(`"${salvage[1]}"`) as string
+    } catch {
+      return salvage[1].replace(/\\n/g, '\n').replace(/\\"/g, '"').trim() || null
+    }
+  }
+  const trimmed = content.trim()
+  if (trimmed.length > 40 && !trimmed.startsWith('{')) return trimmed.slice(0, 2400)
+  return null
 }
 
 /** fal queue status and result URLs use the owner/app part of the endpoint ID only. */
@@ -130,9 +235,8 @@ const ANSWER_SYSTEM = [
   'When asked what to insure, list typically relevant covers and why each matters in a few words.',
   'When asked about cost, give only broad indicative Rand ranges, state assumptions, and say it is not a quote.',
   'Never recommend a specific insurer or product, never say someone is covered, and never give financial advice. A licensed BCovered broker confirms cover and price.',
-  'Write plain text only, no Markdown: short lines, bullets start with "• ", about 220 words at most, South African English.',
+  'Write plain text only, no Markdown and no JSON: short lines, bullets start with "• ", about 220 words at most, South African English.',
   'If the question is unrelated to insurance, vehicles or household/business risk, say briefly that you focus on those topics.',
-  'Respond with JSON only: {"answer": string}.',
 ].join(' ')
 
 const INTERPRET_SYSTEM = [
@@ -176,7 +280,16 @@ app.options('*', () => new Response(null, { headers: CORS }))
 
 app.get('/health', (c) =>
   c.json(
-    { configured: Boolean(FAL_KEY), key: KEY_NAME, key_names: KEY_NAMES, llm_model: LLM_MODEL, llm_fallback: LLM_FALLBACK, image_endpoints: IMAGE_ENDPOINTS },
+    {
+      configured: Boolean(FAL_KEY),
+      key: KEY_NAME,
+      key_names: KEY_NAMES,
+      llm_model: LLM_MODEL,
+      llm_fallback: LLM_FALLBACK,
+      any_llm_model: ANY_LLM_MODEL,
+      any_llm_fallback: ANY_LLM_FALLBACK,
+      image_endpoints: IMAGE_ENDPOINTS,
+    },
     200,
     CORS,
   ),
@@ -256,21 +369,37 @@ app.post('/answer', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { question?: unknown } | null
   const question = typeof body?.question === 'string' ? body.question.trim() : ''
   if (!question || question.length > 1000) return c.json({ error: 'Send a question of 1,000 characters at most.' }, 400, CORS)
-  const result = await chat(
-    [
-      { role: 'system', content: ANSWER_SYSTEM },
-      { role: 'user', content: question },
-    ],
-    { maxTokens: 700, temperature: 0.3, json: true },
-  )
-  let answer: unknown
+  // Prefer fal-ai/any-llm for short public Q&A ($0.001, fixed enum). Fall back to OpenRouter plain text.
+  let result: { content: string; model: string; usage: { prompt_tokens?: number; completion_tokens?: number; cost_usd?: number } }
   try {
-    answer = JSON.parse(result.content)?.answer
-  } catch {
-    answer = null
+    result = await anyLlmAnswer(ANSWER_SYSTEM, question, 700)
+  } catch (primaryErr) {
+    if (!(isTransient(primaryErr) || modelUnavailable(primaryErr))) throw primaryErr
+    result = await chat(
+      [
+        { role: 'system', content: ANSWER_SYSTEM },
+        { role: 'user', content: question },
+      ],
+      { maxTokens: 700, temperature: 0.3, json: false },
+    )
   }
-  if (typeof answer !== 'string' || !answer.trim()) throw new FalError(502, 'The language model did not return a usable answer.')
-  return c.json({ answer: answer.trim().slice(0, 2400), model: result.model, usage: result.usage }, 200, CORS)
+  let answer = result.content?.trim() || ''
+  const fromJson = extractJsonField(answer, 'answer')
+  if (fromJson) answer = fromJson
+  if (!answer || answer.length < 8) throw new FalError(502, 'The language model did not return a usable answer.')
+  return c.json(
+    {
+      answer: answer.slice(0, 2400),
+      model: result.model,
+      usage: {
+        prompt_tokens: result.usage.prompt_tokens,
+        completion_tokens: result.usage.completion_tokens,
+        cost_usd: result.usage.cost_usd,
+      },
+    },
+    200,
+    CORS,
+  )
 })
 
 app.post('/intake', async (c) => {
@@ -285,14 +414,9 @@ app.post('/intake', async (c) => {
     ],
     { maxTokens: 400, temperature: 0.3, json: true },
   )
-  let reply: unknown
-  try {
-    reply = JSON.parse(result.content)?.reply
-  } catch {
-    reply = null
-  }
-  if (typeof reply !== 'string' || !reply.trim() || reply.length > 1200) throw new FalError(502, 'The language model did not return a usable reply.')
-  return c.json({ reply: reply.trim(), model: result.model, usage: result.usage }, 200, CORS)
+  const reply = extractJsonField(result.content, 'reply')
+  if (!reply || reply.length > 1200) throw new FalError(502, 'The language model did not return a usable reply.')
+  return c.json({ reply, model: result.model, usage: result.usage }, 200, CORS)
 })
 
 app.post('/image', async (c) => {

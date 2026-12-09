@@ -328,7 +328,8 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
           ],
         })
         return
-      } catch {
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'Upstream chat failed'
         const caps = resolveCapabilities({ role: me?.role ?? 'broker', category })
         const workHints = caps
           .filter((c) => c.entitled && c.enabled && c.family !== 'appearance')
@@ -339,10 +340,12 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
           pending: false,
           kind: 'chat',
           text: [
-            'Chat is briefly unavailable.',
+            'Chat is briefly unavailable (fal.ai gateway hiccup).',
+            `Detail: ${detail}`,
+            'Try the same question again in a moment.',
             workHints.length
-              ? `For structured work in this Ava area, try: “${workHints[0]}” — the result opens in the Work board beside chat.`
-              : 'Use a Work starter below to continue in this Ava area.',
+              ? `Or for structured work, try: “${workHints[0]}” — that opens on the Work desk.`
+              : 'Or open Work desk and use a starter there.',
           ].join(' '),
         })
         return

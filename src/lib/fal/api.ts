@@ -58,10 +58,27 @@ export type FalInterpretResult = {
   usage: FalUsage
 }
 
+async function withRetry<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
+  let last: unknown
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      last = err
+      const status = err instanceof FalError ? err.status : 0
+      if ((status < 500 && status !== 429) || i === attempts - 1) throw err
+      await new Promise((r) => setTimeout(r, 400 * (i + 1)))
+    }
+  }
+  throw last
+}
+
 export const falApi = {
   health: () => call<FalHealth>('/health', undefined, { public: true }),
   answer: (question: string) =>
-    call<{ answer: string; model: string; usage: FalUsage }>('/answer', { method: 'POST', body: JSON.stringify({ question }) }, { public: true }),
+    withRetry(() =>
+      call<{ answer: string; model: string; usage: FalUsage }>('/answer', { method: 'POST', body: JSON.stringify({ question }) }, { public: true }),
+    ),
   chat: (input: { messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>; json?: boolean; max_tokens?: number; temperature?: number }) =>
     call<{ content: string; model: string; usage: FalUsage }>('/chat', { method: 'POST', body: JSON.stringify(input) }),
   interpret: (input: {
