@@ -61,7 +61,6 @@ export function MotorRequestForm({
   )
 
   const p = starter.policyholder
-  const v = starter.vehicles[0]
   const preserved: Array<[string, string]> = [
     ['Licence code', p.licence?.code ? `${p.licence.code} (Code B)` : '–'],
     ['Licence issued', p.licence?.issueDate ?? '–'],

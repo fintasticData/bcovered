@@ -13,7 +13,7 @@ describe('qeViaAva', () => {
     const turn = await qeViaAva({
       text: 'Preview QE246927',
       category: 'sample',
-      context: { working_on: null },
+      context: {},
       threadId: 'test-thread',
       actorName: 'Test',
       tenantScope: 'demo',
