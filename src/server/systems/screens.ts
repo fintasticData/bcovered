@@ -141,6 +141,9 @@ export const SCREENS: Screen[] = [
   { route: '/portal', label: 'Redirects to My Page', area: 'portal', roles: ['customer'], tables: ['customer_user_access', 'quotes', 'communications', 'tasks', 'jobs'], current: 'service_layer' },
   { route: '/portal/proposals/:quoteId', label: 'Released proposal', area: 'portal', roles: ['customer'], tables: ['quotes', 'quote_options', 'quote_option_terms', 'insurers'], current: 'service_layer' },
   { route: '/my/business', label: 'My Business Page (assets, requests, values)', area: 'portal', roles: ['customer'], tables: ['customer_user_access', 'business_profiles', 'tasks', 'commercial_submissions', 'documents', 'commercial_assets'], current: 'service_layer' },
+  { route: '/migration/business', label: 'Public Business insurance entry (migration site)', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessPage.tsx' },
+  { route: '/migration/business/fleet', label: 'Business fleet register + import + Ava (sample)', area: 'public', roles: [], tables: ['business_profiles', 'commercial_assets', 'vehicle_mileage_readings', 'tracker_fitment_requests', 'business_fleet_resume_tokens'], current: 'browser_storage' },
+  { route: '/migration/business/risks', label: 'Other business risks capture-and-refer', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessRisksPage.tsx' },
   {
     route: '/my/business/risk-profile',
     label: 'Business risk profile (edit declarations)',

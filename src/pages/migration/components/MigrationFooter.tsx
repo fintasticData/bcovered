@@ -13,7 +13,7 @@ export function MigrationFooter() {
           <p style={{ margin: 0, maxWidth: 280, lineHeight: 1.55 }}>{brand.tagline}</p>
         </div>
         <div>
-          <h4>Our Solutions</h4>
+          <h4>Personal</h4>
           {products.map((p) => (
             <div key={p.slug}>
               <Link to={p.href}>{p.label}</Link>
@@ -22,7 +22,17 @@ export function MigrationFooter() {
           <div>
             <Link to={`${MIGRATION_BASE}/cartrack`}>Trackers</Link>
           </div>
+          <h4 style={{ marginTop: '1.15rem' }}>Business</h4>
           <div>
+            <Link to={`${MIGRATION_BASE}/business`}>Business insurance</Link>
+          </div>
+          <div>
+            <Link to={`${MIGRATION_BASE}/business/fleet`}>Fleet &amp; vehicle cover</Link>
+          </div>
+          <div>
+            <Link to={`${MIGRATION_BASE}/business/risks`}>Other business risks</Link>
+          </div>
+          <div style={{ marginTop: '1.15rem' }}>
             <Link to={`${MIGRATION_BASE}/about-us`}>About Us</Link>
           </div>
           <div>

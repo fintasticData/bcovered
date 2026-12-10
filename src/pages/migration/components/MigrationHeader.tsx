@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown, Mail, Menu, X } from 'lucide-react'
-import { brand, MIGRATION_BASE, nav } from '../content/site'
+import { brand, MIGRATION_BASE, nav, type NavGroupItem, type NavItem } from '../content/site'
 
 type Props = {
   /** Reserved for homepage — live site keeps a navy bar; we still lift contrast over the hero. */
   overHero?: boolean
 }
 
+function isGroup(item: NavItem): item is NavGroupItem {
+  return Boolean(item.children?.length)
+}
+
 export function MigrationHeader({ overHero = false }: Props) {
   const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [solutionsOpen, setSolutionsOpen] = useState(false)
-  const [mobileSolutions, setMobileSolutions] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const [desktopOpen, setDesktopOpen] = useState<string | null>(null)
+  const [mobileOpenGroups, setMobileOpenGroups] = useState<Record<string, boolean>>({})
+  const navRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -25,19 +29,22 @@ export function MigrationHeader({ overHero = false }: Props) {
 
   useEffect(() => {
     setMobileOpen(false)
-    setSolutionsOpen(false)
-    setMobileSolutions(false)
+    setDesktopOpen(null)
+    setMobileOpenGroups({})
   }, [pathname])
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
-      if (!dropdownRef.current?.contains(e.target as Node)) setSolutionsOpen(false)
+      if (!navRef.current?.contains(e.target as Node)) setDesktopOpen(null)
     }
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
 
-  // Live site: navy bar + light wordmark on every page (including over white content).
+  const toggleMobileGroup = (label: string) => {
+    setMobileOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }))
+  }
+
   const classes = [
     'mig-header',
     'is-navy',
@@ -54,25 +61,27 @@ export function MigrationHeader({ overHero = false }: Props) {
           <img src="/migration/logo-dark.png" alt={brand.name} />
         </Link>
 
-        <nav className="mig-nav" aria-label="Primary">
+        <nav className="mig-nav" aria-label="Primary" ref={navRef}>
           {nav.map((item) => {
-            if (item.children) {
+            if (isGroup(item)) {
+              const open = desktopOpen === item.label
               return (
-                <div
-                  key={item.label}
-                  className={`mig-nav-dropdown${solutionsOpen ? ' is-open' : ''}`}
-                  ref={dropdownRef}
-                >
+                <div key={item.label} className={`mig-nav-dropdown${open ? ' is-open' : ''}`}>
                   <button
                     type="button"
                     className="mig-nav-btn"
-                    aria-expanded={solutionsOpen}
-                    onClick={() => setSolutionsOpen((v) => !v)}
+                    aria-expanded={open}
+                    aria-haspopup="menu"
+                    onClick={() => setDesktopOpen(open ? null : item.label)}
                   >
                     {item.label}
-                    <ChevronDown size={16} style={{ marginLeft: 4, display: 'inline' }} />
+                    <ChevronDown
+                      size={16}
+                      className={`mig-nav-chevron${open ? ' is-open' : ''}`}
+                      aria-hidden
+                    />
                   </button>
-                  <div className="mig-nav-menu" role="menu">
+                  <div className="mig-nav-menu" role="menu" hidden={!open}>
                     {item.children.map((child) => (
                       <Link key={child.to} to={child.to} role="menuitem">
                         {child.label}
@@ -112,28 +121,37 @@ export function MigrationHeader({ overHero = false }: Props) {
       </div>
 
       <div className={`mig-mobile-panel${mobileOpen ? ' is-open' : ''}`}>
-        <div className="mig-wrap">
+        <div className="mig-wrap mig-mobile-nav">
           {nav.map((item) => {
-            if (item.children) {
+            if (isGroup(item)) {
+              const open = Boolean(mobileOpenGroups[item.label])
               return (
-                <div key={item.label}>
-                  <button type="button" onClick={() => setMobileSolutions((v) => !v)}>
-                    {item.label}
+                <div key={item.label} className="mig-mobile-group">
+                  <button
+                    type="button"
+                    className="mig-mobile-expander"
+                    aria-expanded={open}
+                    onClick={() => toggleMobileGroup(item.label)}
+                  >
+                    <span>{item.label}</span>
+                    <ChevronDown
+                      size={18}
+                      className={`mig-nav-chevron${open ? ' is-open' : ''}`}
+                      aria-hidden
+                    />
                   </button>
-                  {mobileSolutions && (
-                    <div className="mig-mobile-sub">
-                      {item.children.map((child) => (
-                        <Link key={child.to} to={child.to}>
-                          {child.label}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
+                  <div className={`mig-mobile-sub${open ? ' is-open' : ''}`} hidden={!open}>
+                    {item.children.map((child) => (
+                      <Link key={child.to} to={child.to}>
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )
             }
             return (
-              <Link key={item.label} to={item.to}>
+              <Link key={item.label} to={item.to} className="mig-mobile-link">
                 {item.label}
               </Link>
             )

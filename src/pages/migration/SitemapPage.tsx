@@ -5,6 +5,9 @@ import { MIGRATION_BASE, products } from './content/site'
 const links = [
   { to: MIGRATION_BASE, label: 'Home' },
   { to: `${MIGRATION_BASE}/about-us`, label: 'About Us' },
+  { to: `${MIGRATION_BASE}/business`, label: 'Business insurance' },
+  { to: `${MIGRATION_BASE}/business/fleet`, label: 'Fleet & vehicle cover' },
+  { to: `${MIGRATION_BASE}/business/risks`, label: 'Other business risks' },
   ...products.map((p) => ({ to: p.href, label: p.label })),
   { to: `${MIGRATION_BASE}/cartrack`, label: 'Trackers' },
   { to: `${MIGRATION_BASE}/news`, label: 'News' },

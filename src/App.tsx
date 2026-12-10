@@ -143,6 +143,9 @@ const MigrationContactPage = lazy(() => import('./pages/migration/ContactPage'))
 const MigrationPiPage = lazy(() => import('./pages/migration/PiPage'))
 const MigrationTermsPage = lazy(() => import('./pages/migration/TermsPage'))
 const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
+const MigrationBusinessPage = lazy(() => import('./pages/migration/BusinessPage'))
+const MigrationBusinessRisksPage = lazy(() => import('./pages/migration/BusinessRisksPage'))
+const MigrationFleetWorkspacePage = lazy(() => import('./pages/migration/FleetWorkspacePage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
 const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPage'))
 const MigrationAvaQuotesPage = lazy(() => import('./pages/migration/ava/AvaQuotesPage'))
@@ -299,6 +302,9 @@ export default function App() {
           <Route path="home-contents-insurance" element={<MigrationProductPage />} />
           <Route path="building-insurance" element={<MigrationProductPage />} />
           <Route path="cartrack" element={<MigrationCartrackPage />} />
+          <Route path="business" element={<MigrationBusinessPage />} />
+          <Route path="business/fleet" element={<MigrationFleetWorkspacePage />} />
+          <Route path="business/risks" element={<MigrationBusinessRisksPage />} />
         </Route>
         {/* Ava: Chat → Quotes (QE) → Work desk — open in dev (no identity gate) */}
         <Route path="/migration/ava" element={<MigrationAvaLayout />}>

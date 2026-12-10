@@ -19,6 +19,7 @@ Per Master Brief / QE External Quote docs:
 | Mode | Asynchronous — poll until complete |
 | Lines | Personal lines and Business Motor in **separate** requests |
 | Scope | Do not assume all commercial classes |
+| Business Motor | Types + hold rules in [`src/lib/qe/businessMotor.ts`](../../src/lib/qe/businessMotor.ts) — **live gated** (`VITE_QE_BUSINESS_MOTOR_LIVE`). Use `businessVehicles`, coverType A/B/C, `averageKms` bands; never map odometer → averageKms. Fleet UI: `/migration/business/fleet` |
 
 Secrets (names only): `QE_API_URL`, `QE_API_KEY`, optional `QE_LIVE_ENABLED`.
 

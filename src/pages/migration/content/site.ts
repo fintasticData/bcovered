@@ -359,17 +359,40 @@ export type NavLinkItem = { label: string; to: string; children?: undefined }
 export type NavGroupItem = { label: string; children: { label: string; to: string }[]; to?: undefined }
 export type NavItem = NavLinkItem | NavGroupItem
 
+export const businessInsurance = {
+  href: `${MIGRATION_BASE}/business`,
+  fleetHref: `${MIGRATION_BASE}/business/fleet`,
+  risksHref: `${MIGRATION_BASE}/business/risks`,
+  eyebrow: 'Business insurance',
+  title: 'Cover for fleets, premises and commercial risks',
+  lead:
+    'Select your company, upload the fleet list you already use, review what Ava understood, and hand a usable commercial submission to your broker.',
+  fleetTitle: 'Fleet & vehicle cover',
+  fleetLead:
+    'Import a schedule, see which vehicles are quote-ready, and flag those that still need Cartrack evidence — without putting customer data in the URL.',
+  otherRisksTitle: 'Insure other business risks',
+  otherRisksLead: 'Premises and stock, goods in transit, interruption, liability and specialist sections — capture and refer with evidence.',
+}
+
 export const nav: NavItem[] = [
   { label: 'Home', to: MIGRATION_BASE },
-  { label: 'Ava', to: `${MIGRATION_BASE}/ava` },
-  { label: 'About Us', to: `${MIGRATION_BASE}/about-us` },
   {
-    label: 'Our Solutions',
+    label: 'Personal',
     children: [
       ...products.map((p) => ({ label: p.label, to: p.href })),
       { label: 'Trackers', to: `${MIGRATION_BASE}/cartrack` },
     ],
   },
+  {
+    label: 'Business',
+    children: [
+      { label: 'Business insurance', to: `${MIGRATION_BASE}/business` },
+      { label: 'Fleet & vehicle cover', to: `${MIGRATION_BASE}/business/fleet` },
+      { label: 'Other business risks', to: `${MIGRATION_BASE}/business/risks` },
+    ],
+  },
+  { label: 'Ava', to: `${MIGRATION_BASE}/ava` },
+  { label: 'About Us', to: `${MIGRATION_BASE}/about-us` },
   { label: 'News', to: `${MIGRATION_BASE}/news` },
   { label: 'Contact Us', to: `${MIGRATION_BASE}/contact-us` },
 ]
