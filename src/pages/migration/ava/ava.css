@@ -115,6 +115,10 @@
   margin: 0 auto;
 }
 
+.ava-mig-shell.ava-quotes-bare .ava-chat-bare-main {
+  max-width: 56rem;
+}
+
 .ava-chat-bare-main > * {
   flex: 1;
   min-height: 0;

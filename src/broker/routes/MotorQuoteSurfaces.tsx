@@ -2,11 +2,14 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CheckCircle2, Loader2, Plus, Search, StickyNote, UserPlus } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Download, Loader2, Plus, Search, StickyNote, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ActionOutcome, ActionProgress, RouteProgress } from '@/api/client'
 import { newKey, salesApi, useRefreshSales, useSalesProfile } from '@/copilot/salesApi'
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
+import { downloadBlob } from '@/lib/documents/api'
+import { resolveDocumentLogoBytes } from '@/lib/documents/logo'
+import { buildQeQuoteComparisonPdf, uint8ToBlob } from '@/lib/documents/pdf'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { buildMotorRequest, coverLabel, formatRand } from '@/lib/qe/sampleQuotes'
 import type { MotorFormErrors, MotorQuoteForm } from '@/lib/qe/types'
@@ -285,13 +288,34 @@ function GetQuotes({ progress, busy, run, goTo, action }: SurfaceProps) {
 function Compare({ progress, busy, run }: SurfaceProps) {
   const quotes = quotesOf(progress.run.state)
   const [open, setOpen] = useState<number | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
   if (!quotes) return <Note>Get sample quotes first.</Note>
   const openQuote = quotes.result.quotes?.find((q) => q.quoteID === open)
+
+  const downloadQuotePack = async () => {
+    setPdfBusy(true)
+    try {
+      const logoBytes = await resolveDocumentLogoBytes()
+      const bytes = await buildQeQuoteComparisonPdf({
+        request: quotes.request,
+        result: quotes.result,
+        logoBytes,
+        sampleLabel: 'SAMPLE - not binding cover',
+      })
+      downloadBlob(uint8ToBlob(bytes), `QE-Quote-${quotes.result.requestID}.pdf`)
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   return (
     <div className="space-y-3">
       <QeQuoteComparison result={quotes.result} request={quotes.request} onOpen={setOpen} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p className="text-xs text-navy-600">Sample premiums are fixed demo values, not insurer offers.</p>
+        <Button variant="outline" disabled={pdfBusy} type="button" onClick={() => void downloadQuotePack()}>
+          {pdfBusy ? <Loader2 className="animate-spin" /> : <Download />} Download quote pack
+        </Button>
         <Button variant="accent" disabled={busy} onClick={() => run({ confirmed: true })}>
           <CheckCircle2 /> Confirm I’ve reviewed the quotes
         </Button>

@@ -37,6 +37,9 @@ Secrets (names only): `QE_API_URL`, `QE_API_KEY`, optional `QE_LIVE_ENABLED`.
 | UI flow | [`src/broker/quotes/QuoteFlowPanel.tsx`](../../src/broker/quotes/QuoteFlowPanel.tsx) | Demo + Test wired; Live gated |
 | Admin | [`src/broker/systems/QeIntegrationPanel.tsx`](../../src/broker/systems/QeIntegrationPanel.tsx) | `/broker/systems/integrations` |
 | Comparison | [`src/broker/quotes/QeQuoteComparison.tsx`](../../src/broker/quotes/QeQuoteComparison.tsx) | Insurer, premium, excess, messages |
+| Quote pack PDF | [`src/lib/documents/pdf.ts`](../../src/lib/documents/pdf.ts) `buildQeQuoteComparisonPdf` | Decision-first B-Covered comparison (shared model with on-screen preview) |
+| Presentation model | [`src/lib/documents/qeQuoteMapping.ts`](../../src/lib/documents/qeQuoteMapping.ts) | Sort, unquoted reasons, deltas, redaction — one map for preview + PDF |
+| QE246927 fixture | [`src/data/qe/qe246927Reference.ts`](../../src/data/qe/qe246927Reference.ts) | Anonymised DoD reference (figures at quotation time only) |
 | Ava capabilities | capability registry | `qe.*` registered **disabled** / in_development |
 
 Public `/migration/*` site stays enquiry-only and does **not** call QE.
@@ -56,19 +59,33 @@ Public `/migration/*` site stays enquiry-only and does **not** call QE.
 
 ## 4. Where to review
 
-1. `/broker/quotes/sample-motor` — choose **QE · Test**
+1. `/broker/quotes/sample-motor` — choose **QE · Test** (or Demo) → results → **Download quote pack**
 2. `/broker/systems/integrations` — credentials Yes/No, retrieve by request ID
 3. Customer Area → person → Get quotes
-4. `/migration` — must remain marketing / sample enquiry only
+4. Routes → Prepare motor quotes → Compare → **Download quote pack**
+5. `/migration` — must remain marketing / sample enquiry only
 
 ---
 
-## 5. Still to confirm with QE
+## 5. Approved QE · Test case (Shareen)
+
+Use **Load Shareen QE test** on `/broker/quotes/sample-motor` (QE · Test). Fixture: [`src/data/qe/shareenQeTestRequest.ts`](../../src/data/qe/shareenQeTestRequest.ts).
+
+| Field | Value |
+|---|---|
+| Client | Shareen Boughan · ID `9107160028084` |
+| Vehicle | 2013 · M&M `32105040` · White · Comprehensive |
+| Night / risk address | 1 Stoneridge drive, **Greenstone Hill**, **1609** |
+
+**Do not** pair Greenstone Hill with postal `3629` (Westville) — QE returns **QR037** (night parking suburb/postal invalid). Prefer suburb typeahead so postal is filled from the catalog. Fictional Lerato ID often fails ITC scoring.
+
+`POST …/external/generate` accepts only the **thin** payload (policyholder + licence/noClaim + vehicle mead/year/colour/cover). Extra portal fields caused ASP.NET **400 One or more validation errors occurred**. Client + `qe-proxy` strip via `toQeExternalGenerateRequest` / `thinExternalRequest`.
+
+## 6. Still to confirm with QE
 
 - Test vs production credentials  
 - Insurers activated for B-Covered  
-- Vehicle M&M lookup facility  
-- Approved test customer details  
+- Vehicle M&M lookup facility / parking **option codes** (labels vs codes)  
 - Live connectivity (first authorised test quote)
 
 Do not enable production quoting until those are confirmed.

@@ -1,20 +1,38 @@
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
+import { SHAREEN_QE_TEST_REQUEST } from '@/data/qe/shareenQeTestRequest'
+import {
+  QE246927_REQUEST,
+  QE246927_RESULT,
+  QE246927_VEHICLE_LINE,
+} from '@/data/qe/qe246927Reference'
 import { qeApi, pollQeResult, type QeCallEnvironment } from '@/lib/qe/api'
-import { basicExcess, getSampleQuotes, isQuoted, vehicleItem } from '@/lib/qe/sampleQuotes'
+import { basicExcess, getSampleQuotes, isQuoted, toQeExternalGenerateRequest, vehicleItem } from '@/lib/qe/sampleQuotes'
 import type { DataCategory } from '@/lib/supabase/category'
-import type { QeInsurerQuote, QeResult } from '@/lib/qe/types'
+import type { QeInsurerQuote, QeMotorRequest, QeResult } from '@/lib/qe/types'
 import { finishRun, startRun } from './runLog'
 import type { ObjectDescriptor, PermittedAction } from '../types'
 import type { StepResult, TurnContext, TurnResult } from '@/copilot/api'
 
 /** Explicit QE / insurer-engine work only — casual “I need a quote” stays in chat. */
 const QUOTE_RE =
-  /\b(qe|quote engine|get (me )?insurer quotes?|run (a )?(qe |sample )?quote|compare (qe )?quotes?|generate (a )?(sample )?quote|qe quotes?)\b/i
+  /\b(qe|quote engine|get (me )?insurer quotes?|run (a )?(qe |sample )?quote|compare (qe )?quotes?|generate (a )?(sample )?quote|qe quotes?|sample motor quotes?)\b/i
 
 const STATUS_RE = /\b(qe|quote engine).*(status|connected|health|configured)|is qe (up|live|connected)\b/i
 
+/** Decision-first reference pack (DoD / screenshots). */
+const PREVIEW_246927_RE = /\b(qe\s*)?246927\b|\breference (quote|pack|comparison)\b|\bpreview (the )?qe\b/i
+
+export type AvaQuoteInline = {
+  request: QeMotorRequest
+  result: QeResult
+  vehicleSummary?: string | null
+  mode: 'qe_test' | 'qe_sample' | 'qe_reference'
+  requestID: number | null
+  sourceLabel: string
+}
+
 export function isQeIntent(text: string): boolean {
-  return QUOTE_RE.test(text) || STATUS_RE.test(text)
+  return QUOTE_RE.test(text) || STATUS_RE.test(text) || PREVIEW_246927_RE.test(text)
 }
 
 function step(
@@ -35,7 +53,10 @@ function step(
     handled_by: 'ava',
     handed_off: false,
     category,
-    links: [{ label: 'Sample motor quotes UI', to: '/broker/quotes/sample-motor' }],
+    links: [
+      { label: 'Ava Quotes', to: '/migration/ava/quotes' },
+      { label: 'Sample motor quotes UI', to: '/broker/quotes/sample-motor' },
+    ],
     clause: partial.clause,
     status: partial.status,
     title: partial.title,
@@ -58,6 +79,7 @@ function mapQuotes(result: QeResult, requestedExcess?: number) {
     return {
       id: `qe-${q.insurerID}-${q.requestID}`,
       insurer: q.insurerName || `Insurer ${q.insurerID}`,
+      label: q.insurerName || `Insurer ${q.insurerID}`,
       monthlyPremium: premium,
       basicExcess: excessAmt,
       match,
@@ -73,6 +95,37 @@ function mapQuotes(result: QeResult, requestedExcess?: number) {
   }
 }
 
+function buildQuoteObject(args: {
+  request: QeMotorRequest
+  result: QeResult
+  mapped: ReturnType<typeof mapQuotes>
+  mode: AvaQuoteInline['mode']
+  requestID: number | null
+  label: string
+  requestedExcess?: number | null
+  vehicleSummary?: string | null
+}): ObjectDescriptor {
+  return {
+    instanceId: crypto.randomUUID(),
+    component: 'quote_alternatives',
+    dataRef: `qe-${args.requestID}`,
+    freshness: args.mode === 'qe_test' ? 'live' : 'snapshot',
+    payload: {
+      ...args.mapped,
+      requestedExcess: args.requestedExcess ?? null,
+      demo: args.mode !== 'qe_test',
+      qeRequestID: args.requestID,
+      qeStatus: args.result.status,
+      sourceLabel: args.label,
+      mode: args.mode,
+      request: args.request,
+      result: args.result,
+      vehicleSummary: args.vehicleSummary ?? null,
+    },
+    accessOk: true,
+  }
+}
+
 export async function qeViaAva(input: {
   text: string
   category: DataCategory
@@ -81,15 +134,29 @@ export async function qeViaAva(input: {
   actorName: string
   tenantScope: string
   requestedExcess?: number | null
-}): Promise<(TurnResult & { objects: ObjectDescriptor[]; actions: PermittedAction[]; correlation_id: string }) | null> {
-  if (!isQeIntent(input.text)) return null
+  /** Ava Quotes mode — run quotes even without explicit QE wording. */
+  force?: boolean
+}): Promise<
+  | (TurnResult & {
+      objects: ObjectDescriptor[]
+      actions: PermittedAction[]
+      correlation_id: string
+      quoteInline?: AvaQuoteInline | null
+    })
+  | null
+> {
+  if (!input.force && !isQeIntent(input.text)) return null
 
   const correlation_id = crypto.randomUUID()
   const run = startRun({
     correlation_id,
     thread_id: input.threadId,
     actor: input.actorName,
-    operation: STATUS_RE.test(input.text) ? 'qe.get_quote_status' : 'qe.generate_quote',
+    operation: STATUS_RE.test(input.text)
+      ? 'qe.get_quote_status'
+      : PREVIEW_246927_RE.test(input.text)
+        ? 'qe.preview_246927'
+        : 'qe.generate_quote',
     tenant_scope: input.tenantScope,
     category: input.category,
   })
@@ -100,7 +167,7 @@ export async function qeViaAva(input: {
       finishRun(run.id, { status: 'completed', result_count: 1, steps: [{ label: 'qe.health', status: 'completed' }] })
       const reply = health.configured
         ? `QE is configured (${health.api_host ?? 'host set'}). Generate → ${health.endpoints.generate}; result → ${health.endpoints.result}. Secrets present: URL=${health.secrets.QE_API_URL}, KEY=${health.secrets.QE_API_KEY}.${health.note ? ` ${health.note}` : ''}`
-        : `QE secrets are not configured yet (QE_API_URL / QE_API_KEY). I can still run a labelled sample quote comparison in this workspace, or you can open Sample motor quotes under the broker desk.`
+        : `QE secrets are not configured yet (QE_API_URL / QE_API_KEY). I can still run a labelled sample quote comparison here, or open Preview QE246927 for the decision-first pack.`
       return {
         copilot: 'ava',
         category: input.category,
@@ -110,20 +177,84 @@ export async function qeViaAva(input: {
         objects: [],
         actions: [
           { id: 'run-sample-quote', label: 'Run sample QE quote', tool: 'qe.generate_quote' },
+          { id: 'preview-246927', label: 'Preview QE246927', tool: 'qe.preview_246927' },
         ],
         correlation_id,
+        quoteInline: null,
+      }
+    }
+
+    // Frozen DoD pack — same figures as the broker sample motor comparison.
+    if (PREVIEW_246927_RE.test(input.text)) {
+      const request = structuredClone(QE246927_REQUEST) as QeMotorRequest
+      const result = structuredClone(QE246927_RESULT) as QeResult
+      const mapped = mapQuotes(result, input.requestedExcess ?? undefined)
+      const label = 'QE246927 reference pack (9 Dec 2026) — decision-first comparison'
+      const reply = `Here is the QE246927 motor quote comparison (${mapped.all.filter((a) => a.status === 'ready').length} priced offers). Budget is lowest premium; Dial Direct trades a little more premium for a lower excess.`
+
+      finishRun(run.id, {
+        status: 'completed',
+        result_count: mapped.all.length,
+        steps: [{ label: 'qe.preview_246927', status: 'completed', detail: label }],
+      })
+
+      const quoteInline: AvaQuoteInline = {
+        request,
+        result,
+        vehicleSummary: QE246927_VEHICLE_LINE,
+        mode: 'qe_reference',
+        requestID: result.requestID,
+        sourceLabel: label,
+      }
+
+      return {
+        copilot: 'ava',
+        category: input.category,
+        reply: `${reply}\n\n${label}`,
+        steps: [
+          step(
+            {
+              clause: input.text,
+              status: 'retrieved',
+              title: 'QE246927 quotes',
+              summary: reply,
+              job: 'qe.preview_246927',
+              data: { requestID: result.requestID, mode: 'qe_reference', mapped },
+            },
+            input.category,
+          ),
+        ],
+        context: input.context,
+        objects: [
+          buildQuoteObject({
+            request,
+            result,
+            mapped,
+            mode: 'qe_reference',
+            requestID: result.requestID,
+            label,
+            requestedExcess: input.requestedExcess,
+            vehicleSummary: QE246927_VEHICLE_LINE,
+          }),
+        ],
+        actions: [],
+        correlation_id,
+        quoteInline,
       }
     }
 
     // Prefer live/test QE when configured and signed-in path works; otherwise sample.
-    let mode: 'qe_test' | 'qe_sample' = 'qe_sample'
+    let mode: AvaQuoteInline['mode'] = 'qe_sample'
     let result: QeResult
     let requestID: number | null = null
-    const request = structuredClone(SAMPLE_MOTOR_REQUEST)
+    // QE Test uses the approved Shareen / Picanto case (valid night suburb+postal + ITC ID).
+    // Demo/sample fallback keeps the fictional Lerato fixture.
+    let request = structuredClone(SAMPLE_MOTOR_REQUEST) as QeMotorRequest
 
     try {
       const health = await qeApi.health()
       if (health.configured) {
+        request = toQeExternalGenerateRequest(SHAREEN_QE_TEST_REQUEST) as QeMotorRequest
         const environment: QeCallEnvironment = 'test'
         const validation = await qeApi.validate(request)
         if (!validation.valid) {
@@ -133,7 +264,7 @@ export async function qeViaAva(input: {
           environment,
           data_category: input.category,
           request,
-          idempotency_key: `ava-mig:${input.threadId}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}`,
+          idempotency_key: `ava-mig:${input.threadId}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}:v2`,
         })
         requestID = generated.requestID
         result = await pollQeResult(requestID, { timeoutMs: 90_000, intervalMs: 2500 })
@@ -142,37 +273,29 @@ export async function qeViaAva(input: {
         result = getSampleQuotes(request)
         requestID = result.requestID
       }
-    } catch (e) {
+    } catch {
       // Auth or network — still deliver sample so Ava stays useful for visitors
       result = getSampleQuotes(request)
       requestID = result.requestID
       mode = 'qe_sample'
-      if ((e as Error).message) {
-        /* keep sample; surface in reply */
-      }
     }
 
     const mapped = mapQuotes(result, input.requestedExcess ?? undefined)
-    const label = mode === 'qe_test' ? `QE test request #${requestID}` : `Demo sample quotes (QE request #${requestID}) — not live insurer binding`
+    const label =
+      mode === 'qe_test'
+        ? `QE test request #${requestID}`
+        : `Demo sample quotes (QE request #${requestID}) — not live insurer binding`
     const reply =
       mode === 'qe_test'
         ? `Ran QE (${result.completedInsurers}/${result.expectedInsurers} insurers, status ${result.status}). ${mapped.matches.length} match(es), ${mapped.alternatives.length} alternative(s), ${mapped.unknown.length} unknown/pending.`
-        : `QE live/test was unavailable or not configured, so I ran the labelled sample motor quote set (${mapped.all.length} insurer rows). Say “is QE connected?” to check secrets. ${mapped.matches.length ? `${mapped.matches.length} match the requested excess.` : ''}`.trim()
+        : `QE live/test was unavailable or not configured, so I ran the labelled sample motor quote set (${mapped.all.length} insurer rows). Say “is QE connected?” to check secrets, or “Preview QE246927” for the decision-first pack. ${mapped.matches.length ? `${mapped.matches.length} match the requested excess.` : ''}`.trim()
 
-    const obj: ObjectDescriptor = {
-      instanceId: crypto.randomUUID(),
-      component: 'quote_alternatives',
-      dataRef: `qe-${requestID}`,
-      freshness: mode === 'qe_test' ? 'live' : 'snapshot',
-      payload: {
-        ...mapped,
-        requestedExcess: input.requestedExcess ?? null,
-        demo: mode === 'qe_sample',
-        qeRequestID: requestID,
-        qeStatus: result.status,
-        sourceLabel: label,
-      },
-      accessOk: true,
+    const quoteInline: AvaQuoteInline = {
+      request,
+      result,
+      mode,
+      requestID,
+      sourceLabel: label,
     }
 
     finishRun(run.id, {
@@ -199,9 +322,20 @@ export async function qeViaAva(input: {
         ),
       ],
       context: input.context,
-      objects: [obj],
+      objects: [
+        buildQuoteObject({
+          request,
+          result,
+          mapped,
+          mode,
+          requestID,
+          label,
+          requestedExcess: input.requestedExcess,
+        }),
+      ],
       actions: [],
       correlation_id,
+      quoteInline,
     }
   } catch (e) {
     finishRun(run.id, {
@@ -229,6 +363,7 @@ export async function qeViaAva(input: {
       objects: [],
       actions: [],
       correlation_id,
+      quoteInline: null,
     }
   }
 }

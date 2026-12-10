@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { buildPolicySchedulePdf, mergePolicyPack } from './pdf'
+import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
+import { getSampleQuotes } from '@/lib/qe/sampleQuotes'
+import { vehicleItem } from '@/lib/qe/sampleQuotes'
+import { buildPolicySchedulePdf, buildQeQuoteComparisonPdf, mergePolicyPack } from './pdf'
+import { buildComparisonRows, formatQuoteRand, sasriaFromItem } from './qeQuoteMapping'
 import type { PolicyDetail } from '@/copilot/policyClaimsApi'
 
 const logoFixture = new Uint8Array(readFileSync(resolve(process.cwd(), 'public/branding/bcovered-logo.png')))
@@ -130,5 +134,38 @@ describe('policy schedule PDF', () => {
     const merged = await mergePolicyPack(schedule, null)
     expect(merged.complete).toBe(false)
     expect(merged.pdf.byteLength).toBe(schedule.byteLength)
+  })
+})
+
+describe('QE quote comparison PDF', () => {
+  const NOW = new Date(2026, 11, 10, 14, 24, 0)
+
+  it('formats money with currency beside the amount', () => {
+    expect(formatQuoteRand(531.42)).toBe('R531.42')
+    expect(formatQuoteRand(6600)).toBe('R6 600.00')
+    expect(formatQuoteRand(null)).toBe('Not supplied')
+  })
+
+  it('maps Sasria from item breakdown and builds comparison rows', () => {
+    const result = getSampleQuotes(SAMPLE_MOTOR_REQUEST, NOW)
+    const quoted = result.quotes!.find((q) => q.hasQuote)!
+    expect(sasriaFromItem(vehicleItem(quoted))).toBe(2.62)
+    const rows = buildComparisonRows(SAMPLE_MOTOR_REQUEST, result)
+    expect(rows.filter((r) => r.quoted).length).toBe(3)
+    expect(rows.filter((r) => r.quoted).every((r) => r.sasria === 2.62)).toBe(true)
+  })
+
+  it('builds a decision-first quote pack PDF', async () => {
+    const result = getSampleQuotes(SAMPLE_MOTOR_REQUEST, NOW)
+    const bytes = await buildQeQuoteComparisonPdf({
+      request: SAMPLE_MOTOR_REQUEST,
+      result,
+      generatedAt: NOW,
+      sampleLabel: 'Demo · Sample quotes',
+      logoBytes: logoFixture,
+    })
+    expect(bytes.byteLength).toBeGreaterThan(1500)
+    const doc = await PDFDocument.load(bytes)
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(2)
   })
 })

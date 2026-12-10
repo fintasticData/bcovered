@@ -10,6 +10,7 @@ export interface QeAddress {
 export interface QeLicence {
   code?: string
   issueDate?: string
+  expiryDate?: string
 }
 
 export interface QeNoClaim {
@@ -33,6 +34,24 @@ export interface QeVehicle {
   year: number
   colour?: string
   cover?: CoverCode
+  /** e.g. Private Use — portal label or QE option code */
+  use?: string
+  daytimeParking?: string
+  overnightParking?: string
+  /** Night parking address — QR037 when suburb/postal are not a valid QE pair */
+  nightAddress?: QeAddress
+  dayAddress?: QeAddress
+  financed?: boolean
+  valueType?: string
+  hailCover?: boolean
+  windscreenCover?: boolean
+  carHire?: string
+  excessOptions?: string
+  trackingDeviceType?: string
+  canopyCoverIncluded?: boolean
+  existingNonMotorCover?: boolean
+  cashback?: boolean
+  extendedCarHire?: boolean
 }
 
 export interface QeMotorRequest {
@@ -126,6 +145,7 @@ export type CoverCode = (typeof COVER_OPTIONS)[number]['code']
 export interface MotorQuoteForm {
   name: string
   surname: string
+  idNumber: string
   mobile: string
   email: string
   street: string
@@ -133,6 +153,7 @@ export interface MotorQuoteForm {
   postalCode: string
   meadCode: string
   year: string
+  colour: string
   cover: CoverCode
 }
 

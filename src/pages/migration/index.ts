@@ -1,6 +1,7 @@
 export { default as MigrationLayout } from './MigrationLayout'
 export { default as MigrationHomePage } from './HomePage'
 export { default as MigrationProductPage } from './ProductPage'
+export { default as MigrationCartrackPage } from './CartrackPage'
 export { default as MigrationAboutPage } from './AboutPage'
 export { default as MigrationNewsPage } from './NewsPage'
 export { default as MigrationContactPage } from './ContactPage'

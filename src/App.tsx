@@ -136,6 +136,7 @@ const OnboardingPage = lazy(() => import('./onboarding/OnboardingPage'))
 const MigrationLayout = lazy(() => import('./pages/migration/MigrationLayout'))
 const MigrationHomePage = lazy(() => import('./pages/migration/HomePage'))
 const MigrationProductPage = lazy(() => import('./pages/migration/ProductPage'))
+const MigrationCartrackPage = lazy(() => import('./pages/migration/CartrackPage'))
 const MigrationAboutPage = lazy(() => import('./pages/migration/AboutPage'))
 const MigrationNewsPage = lazy(() => import('./pages/migration/NewsPage'))
 const MigrationContactPage = lazy(() => import('./pages/migration/ContactPage'))
@@ -144,6 +145,7 @@ const MigrationTermsPage = lazy(() => import('./pages/migration/TermsPage'))
 const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
 const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPage'))
+const MigrationAvaQuotesPage = lazy(() => import('./pages/migration/ava/AvaQuotesPage'))
 const MigrationAvaWorkspacePage = lazy(() => import('./pages/migration/ava/AvaWorkspacePage'))
 const MigrationMcpPage = lazy(() => import('./pages/migration/ava/McpPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
@@ -296,10 +298,12 @@ export default function App() {
           <Route path="car-insurance" element={<MigrationProductPage />} />
           <Route path="home-contents-insurance" element={<MigrationProductPage />} />
           <Route path="building-insurance" element={<MigrationProductPage />} />
+          <Route path="cartrack" element={<MigrationCartrackPage />} />
         </Route>
-        {/* Ava: chat-first entry, then Work desk — open in dev (no identity gate) */}
+        {/* Ava: Chat → Quotes (QE) → Work desk — open in dev (no identity gate) */}
         <Route path="/migration/ava" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationAvaChatPage />} />
+          <Route path="quotes" element={<MigrationAvaQuotesPage />} />
           <Route path="desk" element={<MigrationAvaWorkspacePage />} />
           <Route path="desk/:threadId" element={<MigrationAvaWorkspacePage />} />
         </Route>

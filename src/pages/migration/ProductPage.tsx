@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Check, Loader2, Radio } from 'lucide-react'
 import { PageHero } from './components/PageHero'
 import { migAssets } from './content/assets'
-import { carTrackingDevice, MIGRATION_BASE, products, type ProductSlug } from './content/site'
+import { carTrackingDevice, cartrack, MIGRATION_BASE, products, type ProductSlug } from './content/site'
 import {
   enquiryErrorMessage,
   splitName,
@@ -123,9 +123,14 @@ export default function MigrationProductPage() {
                 BCovered is a comparison site. Your selected insurer sets and confirms tracking conditions on the
                 policy schedule.
               </p>
-              <a className="mig-btn mig-btn-mint" href="#quote">
-                {carTrackingDevice.cta} <ArrowRight size={16} />
-              </a>
+              <div className="mig-form-actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <a className="mig-btn mig-btn-mint" href="#quote">
+                  {carTrackingDevice.cta} <ArrowRight size={16} />
+                </a>
+                <Link className="mig-btn mig-btn-ghost" to={cartrack.href}>
+                  {carTrackingDevice.partnerCta} <ArrowRight size={16} />
+                </Link>
+              </div>
             </div>
           </div>
         </section>

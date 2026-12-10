@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSyncExternalStore } from 'react'
-import { Bot, ChevronsLeft, ChevronsRight, Home, LayoutGrid, Network, Sparkles } from 'lucide-react'
+import { Bot, ChevronsLeft, ChevronsRight, FileSpreadsheet, Home, LayoutGrid, Network, Sparkles } from 'lucide-react'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { Button } from '@/components/ui/button'
@@ -21,12 +21,14 @@ export default function MigrationAvaLayout() {
   const snap = useSyncExternalStore(avaWorkspaceStore.subscribe, avaWorkspaceStore.getSnapshot, avaWorkspaceStore.getSnapshot)
 
   const chatOnly = pathname === '/migration/ava' || pathname === '/migration/ava/'
+  const quotesMode = pathname.startsWith('/migration/ava/quotes')
   const deskMode = pathname.startsWith('/migration/ava/desk')
+  const bareMode = chatOnly || quotesMode
 
-  // Bare Ava Chat: logo + messages + composer only (mode switch lives inside the chat header).
-  if (chatOnly) {
+  // Bare Ava Chat / Quotes: logo + messages + composer only (mode switch lives inside the header).
+  if (bareMode) {
     return (
-      <div className="ava-mig-shell ava-chat-bare">
+      <div className={cn('ava-mig-shell ava-chat-bare', quotesMode && 'ava-quotes-bare')}>
         <main className="ava-chat-bare-main">
           <Outlet />
         </main>
@@ -55,6 +57,10 @@ export default function MigrationAvaLayout() {
           <NavLink to="/migration/ava" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')} end>
             <Bot className="h-4 w-4" />
             Ava Chat
+          </NavLink>
+          <NavLink to="/migration/ava/quotes" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
+            <FileSpreadsheet className="h-4 w-4" />
+            Ava Quotes
           </NavLink>
           <NavLink to="/migration/ava/desk" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
             <LayoutGrid className="h-4 w-4" />

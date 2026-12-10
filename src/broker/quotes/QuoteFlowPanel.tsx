@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
+import { QE246927_REQUEST, QE246927_RESULT, QE246927_VEHICLE_LINE } from '@/data/qe/qe246927Reference'
+import { SHAREEN_QE_TEST_REQUEST } from '@/data/qe/shareenQeTestRequest'
+import { downloadBlob } from '@/lib/documents/api'
+import { resolveDocumentLogoBytes } from '@/lib/documents/logo'
+import { buildQeQuoteComparisonPdf, uint8ToBlob } from '@/lib/documents/pdf'
 import { generateAiSampleQuote, generateFixedSampleQuote } from '@/lib/quotes/generateSampleQuote'
 import { isQeNetworkSource, quoteSourceBadge, type QuoteSource } from '@/lib/quotes/sources'
 import {
@@ -12,7 +17,16 @@ import {
   recordQeExternalRequest,
   updateQeExternalRequest,
 } from '@/lib/qe/api'
-import { basicExcess, buildMotorRequest, coverLabel, formFromRequest, isQuoted, validateMotorForm, vehicleItem } from '@/lib/qe/sampleQuotes'
+import {
+  basicExcess,
+  buildMotorRequest,
+  coverLabel,
+  formFromRequest,
+  isQuoted,
+  toQeExternalGenerateRequest,
+  validateMotorForm,
+  vehicleItem,
+} from '@/lib/qe/sampleQuotes'
 import type { MotorFormErrors, MotorQuoteForm, QeMotorRequest, QeResult } from '@/lib/qe/types'
 import { cn } from '@/lib/utils'
 import { useDataCategory } from '@/lib/supabase/category'
@@ -52,6 +66,7 @@ export function QuoteFlowPanel({
   const category = useDataCategory()
   const [source, setSource] = useState<QuoteSource>('sample_ai')
   const [step, setStep] = useState<Step>('source')
+  const [starter, setStarter] = useState<Readonly<QeMotorRequest>>(SAMPLE_MOTOR_REQUEST)
   const [draft, setDraft] = useState<MotorQuoteForm>(() => formFromRequest(SAMPLE_MOTOR_REQUEST))
   const [errors, setErrors] = useState<MotorFormErrors>({})
   const [submission, setSubmission] = useState<Submission | null>(null)
@@ -60,7 +75,32 @@ export function QuoteFlowPanel({
   const [error, setError] = useState<string | null>(null)
   const [savedNote, setSavedNote] = useState<string | null>(null)
   const [pollNote, setPollNote] = useState<string | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const { view, setView, isFintastic } = useLayoutView()
+
+  const loadApprovedTest = () => {
+    setStarter(SHAREEN_QE_TEST_REQUEST)
+    setDraft(formFromRequest(SHAREEN_QE_TEST_REQUEST))
+    setErrors({})
+    setError(null)
+  }
+
+  /** Browser-only DoD fixture — does not call QE generate. */
+  const loadReferenceComparison = () => {
+    setSource('sample_fixed')
+    setStarter(QE246927_REQUEST)
+    setDraft(formFromRequest(QE246927_REQUEST))
+    setSubmission({
+      request: QE246927_REQUEST,
+      result: QE246927_RESULT,
+      source: 'sample_fixed',
+    })
+    setOpenQuoteID(null)
+    setStep('results')
+    setErrors({})
+    setError(null)
+    setPollNote('Loaded QE246927 reference fixture (Demo · Sample quotes — not a live insurer binding).')
+  }
 
   useEffect(() => {
     if (!quoteRequestId) return
@@ -108,7 +148,18 @@ export function QuoteFlowPanel({
     setError(null)
     if (source === 'manual') setStep('manual')
     else if (source === 'live') setError('Live QE is locked until QE_LIVE_ENABLED is set on Edge secrets and Live category is active. Use Demo or QE · Test.')
-    else setStep('request')
+    else {
+      // QE Test defaults to the approved Shareen / Picanto case (valid night suburb+postal + ITC ID).
+      if (isQeNetworkSource(source)) {
+        setStarter(SHAREEN_QE_TEST_REQUEST)
+        setDraft(formFromRequest(SHAREEN_QE_TEST_REQUEST))
+      } else {
+        setStarter(SAMPLE_MOTOR_REQUEST)
+        setDraft(formFromRequest(SAMPLE_MOTOR_REQUEST))
+      }
+      setErrors({})
+      setStep('request')
+    }
   }
 
   const persistComparison = async (next: Submission) => {
@@ -134,7 +185,7 @@ export function QuoteFlowPanel({
       document.getElementById(`qe-${Object.keys(found)[0]}`)?.focus()
       return
     }
-    const request = structuredClone(buildMotorRequest(draft))
+    const request = structuredClone(buildMotorRequest(draft, starter))
     setBusy(true)
     setError(null)
     setSavedNote(null)
@@ -151,11 +202,13 @@ export function QuoteFlowPanel({
         if (!health.configured) {
           throw new QeApiError(503, 'QE secrets are not configured (QE_API_URL / QE_API_KEY).')
         }
-        const validation = await qeApi.validate(request)
+        // Upstream generate only accepts the thin External API shape.
+        const externalRequest = toQeExternalGenerateRequest(request)
+        const validation = await qeApi.validate(externalRequest)
         if (!validation.valid) {
           throw new QeApiError(400, validation.errors.join(' '))
         }
-        const idempotencyKey = `qe:${source}:${category}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}:${request.vehicles[0]?.year}`
+        const idempotencyKey = `qe:${source}:${category}:${externalRequest.policyholder.idNumber}:${externalRequest.vehicles[0]?.meadCode}:${externalRequest.vehicles[0]?.year}:v2`
         // Do not re-call generate for the same key — avoids duplicate partner requestIDs.
         let requestID: number | null = null
         let recordId: string | null = null
@@ -175,7 +228,7 @@ export function QuoteFlowPanel({
           const generated = await qeApi.generate({
             environment: source,
             data_category: category,
-            request,
+            request: externalRequest,
             idempotency_key: idempotencyKey,
             customer_quote_request_id: quoteRequestId ?? undefined,
           })
@@ -206,7 +259,7 @@ export function QuoteFlowPanel({
             completed: true,
           })
         }
-        const next: Submission = { request, result, source }
+        const next: Submission = { request: externalRequest, result, source }
         setSubmission(next)
         setOpenQuoteID(null)
         setStep('results')
@@ -234,10 +287,36 @@ export function QuoteFlowPanel({
     } finally {
       setBusy(false)
     }
-  }, [category, draft, quoteRequestId, source])
+  }, [category, draft, quoteRequestId, source, starter])
 
   const badge = quoteSourceBadge(submission?.source ?? source)
   const openQuote = submission?.result.quotes?.find((q) => q.quoteID === openQuoteID)
+
+  const downloadQuotePack = async () => {
+    if (!submission) return
+    setPdfBusy(true)
+    setError(null)
+    try {
+      const logoBytes = await resolveDocumentLogoBytes()
+      const sampleLabel = isQeNetworkSource(submission.source)
+        ? null
+        : 'SAMPLE - not binding cover'
+      const bytes = await buildQeQuoteComparisonPdf({
+        request: submission.request,
+        result: submission.result,
+        logoBytes,
+        sampleLabel,
+        vehicleSummaryOverride:
+          submission.result.requestID === 246927 ? QE246927_VEHICLE_LINE : null,
+      })
+      const name = `QE-Quote-${submission.result.requestID}-${submission.request.policyholder.surname || 'client'}.pdf`
+      downloadBlob(uint8ToBlob(bytes), name)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not build quote pack PDF')
+    } finally {
+      setPdfBusy(false)
+    }
+  }
 
   return (
     <div className={cn('space-y-4', !compact && 'mx-auto max-w-7xl')}>
@@ -286,6 +365,9 @@ export function QuoteFlowPanel({
             <Button variant="accent" onClick={continueFromSource}>
               Continue
             </Button>
+            <Button type="button" variant="outline" onClick={loadReferenceComparison}>
+              Preview QE246927 reference
+            </Button>
             <Button variant="ghost" asChild>
               <Link to="/broker/routes">Or run as a Route</Link>
             </Button>
@@ -301,7 +383,11 @@ export function QuoteFlowPanel({
                 <Sparkles className="mr-1 inline h-3.5 w-3.5" /> Russ will ask fal for a full SAMPLE comparison. Figures are fictional and labelled SAMPLE. Never calls QE.
               </>
             ) : source === 'test' ? (
-              <>QE Test mode submits to the External Quote API via the server proxy. Use QE-approved test customer and M&amp;M codes. Demo book is allowed for Test only.</>
+              <>
+                QE Test submits via the server proxy. Prefills <strong>Shareen Boughan</strong> / M&amp;M <strong>32105040</strong> /
+                Greenstone Hill <strong>1609</strong> (fixes QR037 night-parking suburb/postal mismatch). Do not pair Greenstone Hill with
+                3629. Use <strong>Load Shareen QE test</strong> to reset.
+              </>
             ) : source === 'live' ? (
               <>Live QE sends authorised insurer requests. Requires Live category and QE_LIVE_ENABLED.</>
             ) : (
@@ -311,8 +397,9 @@ export function QuoteFlowPanel({
           <MotorRequestForm
             form={draft}
             errors={errors}
-            starter={SAMPLE_MOTOR_REQUEST}
+            starter={starter}
             onChange={change}
+            onLoadApprovedTest={isQeNetworkSource(source) ? loadApprovedTest : undefined}
             onSubmit={() => void runSample()}
             submitLabel={isQeNetworkSource(source) ? 'Submit to QE' : 'Get quotes'}
           />
@@ -337,7 +424,17 @@ export function QuoteFlowPanel({
             </p>
           )}
           <SubmittedRequestSummary request={submission.request} onEdit={() => setStep('request')} />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              type="button"
+              disabled={pdfBusy}
+              onClick={() => void downloadQuotePack()}
+            >
+              {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Download quote pack
+            </Button>
             <ViewModeToggle view={view} onChange={setView} />
           </div>
           {isFintastic ? (
@@ -352,10 +449,16 @@ export function QuoteFlowPanel({
               onOpen={(id) => setOpenQuoteID(Number(id))}
             />
           ) : (
-            <QeQuoteComparison result={submission.result} request={submission.request} onOpen={setOpenQuoteID} />
+            <QeQuoteComparison
+              result={submission.result}
+              request={submission.request}
+              onOpen={setOpenQuoteID}
+              vehicleSummaryOverride={submission.result.requestID === 246927 ? QE246927_VEHICLE_LINE : null}
+            />
           )}
           <p className="text-xs text-navy-600">
-            Next: create a <strong>manual or sample-linked offer</strong> on the client record (Quotes &amp; decisions → Create offer). Cover is only confirmed after acceptance and sale recording.
+            Choosing a quote expresses preference only — it does not activate cover. Create a manual or sample-linked offer on the client
+            record (Quotes &amp; decisions → Create offer) after the customer confirms.
           </p>
         </div>
       )}

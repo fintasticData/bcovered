@@ -20,6 +20,9 @@ export function MigrationFooter() {
             </div>
           ))}
           <div>
+            <Link to={`${MIGRATION_BASE}/cartrack`}>Cartrack</Link>
+          </div>
+          <div>
             <Link to={`${MIGRATION_BASE}/about-us`}>About Us</Link>
           </div>
           <div>

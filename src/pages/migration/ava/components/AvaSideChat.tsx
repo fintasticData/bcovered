@@ -6,12 +6,13 @@ import { falApi } from '@/lib/fal/api'
 import Logo from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { AvaModeSwitch } from './AvaModeSwitch'
+import { AvaChatQuoteCard } from './AvaChatQuoteCard'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
 import { avaWorkspaceStore } from '../avaWorkspaceStore'
 import { migrationTurn } from '../services/migrationTurn'
-import { isQeIntent, qeViaAva } from '../services/qeViaAva'
+import { isQeIntent, qeViaAva, type AvaQuoteInline } from '../services/qeViaAva'
 import { resolveCapabilities } from '../services/availability'
 import { seedStarters } from '../services/themeCatalogue'
 import { getPoloFixture } from '../services/renewalJourney'
@@ -23,9 +24,26 @@ import type { ViewDomain } from '../services/leadsBook'
 
 type ChatMsg =
   | { id: string; role: 'user'; text: string }
-  | { id: string; role: 'ava'; text: string; pending?: boolean; steps?: StepResult[]; error?: string; kind?: 'chat' | 'work'; actions?: ChipAction[] }
+  | {
+      id: string
+      role: 'ava'
+      text: string
+      pending?: boolean
+      steps?: StepResult[]
+      error?: string
+      kind?: 'chat' | 'work' | 'quotes'
+      actions?: ChipAction[]
+      quote?: AvaQuoteInline | null
+    }
 
 const CHAT_STARTERS = ['What can you do here?', 'Explain basic excess in plain language', 'How much more is that per year?']
+
+const QUOTE_STARTERS = [
+  'Preview QE246927',
+  'Run sample motor quotes',
+  'Is QE connected?',
+  'Get insurer quotes for the Picanto',
+]
 
 function applyTurnObjects(local: {
   context: import('@/copilot/api').TurnContext
@@ -57,8 +75,10 @@ type SendOpts = {
   modelId?: string | null
 }
 
-export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' }) {
+export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' | 'quotes' }) {
   const simple = variant === 'simple'
+  const quotes = variant === 'quotes'
+  const bare = simple || quotes
   const snap = useSyncExternalStore(avaWorkspaceStore.subscribe, avaWorkspaceStore.getSnapshot, avaWorkspaceStore.getSnapshot)
   const category = useDataCategory()
   const auth = useSupabaseAuth()
@@ -151,6 +171,57 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
     })
     avaWorkspaceStore.setPersistIdentity({ tenantId: tenantScope, userId: actorUserId, category })
     try {
+      // Ava Quotes — dedicated mode (separate from Chat/Work); comparison renders in the thread.
+      if (quotes) {
+        const helpOnly =
+          /^(what can|help|how (do|does)|explain quotes?)/i.test(trimmed) && !isQeIntent(trimmed)
+        if (helpOnly) {
+          patchAva(avaId, {
+            pending: false,
+            kind: 'quotes',
+            text: [
+              'This is Ava Quotes — a special mode for motor insurer quotes (QE).',
+              'It stays separate from Chat and Work, but sits next to Chat so you can switch quickly.',
+              'Try “Preview QE246927” for the decision-first pack, “Run sample motor quotes”, or “Is QE connected?”',
+            ].join(' '),
+            actions: [
+              { id: 'preview-246927', label: 'Preview QE246927', tool: 'qe.preview_246927' },
+              { id: 'run-sample-quote', label: 'Run sample QE quote', tool: 'qe.generate_quote' },
+              { id: 'qe-status', label: 'Is QE connected?', tool: 'qe.get_quote_status' },
+            ],
+          })
+          return
+        }
+        const qe = await qeViaAva({
+          text: trimmed,
+          category,
+          context: snap.context,
+          threadId: snap.threadId,
+          actorName,
+          tenantScope,
+          requestedExcess: getPoloFixture().requestedExcess ?? null,
+          force: true,
+        })
+        if (qe) {
+          applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
+          patchAva(avaId, {
+            pending: false,
+            text: qe.reply,
+            steps: qe.steps,
+            kind: 'quotes',
+            actions: qe.actions as ChipAction[],
+            quote: qe.quoteInline ?? null,
+          })
+          return
+        }
+        patchAva(avaId, {
+          pending: false,
+          kind: 'quotes',
+          text: 'I could not start a quote run. Try “Preview QE246927” or “Run sample motor quotes”.',
+        })
+        return
+      }
+
       // Public chat page: plain answers only — no view protocol, chips, or board work.
       if (simple) {
         try {
@@ -318,7 +389,14 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
         })
         if (qe) {
           applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
-          patchAva(avaId, { pending: false, text: qe.reply, steps: qe.steps, kind: 'work' })
+          patchAva(avaId, {
+            pending: false,
+            text: qe.reply,
+            steps: qe.steps,
+            kind: 'quotes',
+            quote: qe.quoteInline ?? null,
+            actions: qe.actions as ChipAction[],
+          })
           return
         }
       }
@@ -417,28 +495,32 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
   return (
     <section
       className={
-        simple
+        bare
           ? 'flex h-full min-h-0 flex-col bg-white'
           : 'flex h-full min-h-0 flex-col border-l border-navy-100 bg-white'
       }
-      aria-label="Ava chat"
+      aria-label={quotes ? 'Ava quotes' : 'Ava chat'}
     >
       <header
         className={
-          simple
+          bare
             ? 'flex flex-col gap-2.5 border-b border-navy-100 px-3 py-3 sm:flex-row sm:items-center sm:gap-3'
             : 'flex items-center gap-2 border-b border-navy-100 px-3 py-2.5'
         }
       >
-        {simple ? (
+        {bare ? (
           <>
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Logo variant="landscape" to="/" className="shrink-0" />
               <div className="hidden min-w-0 sm:block">
                 <h2 className="text-base font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
-                  Ava
+                  {quotes ? 'Ava Quotes' : 'Ava'}
                 </h2>
-                <p className="truncate text-[11px] text-navy-500">Insurance questions, answered plainly</p>
+                <p className="truncate text-[11px] text-navy-500">
+                  {quotes
+                    ? 'Motor insurer quotes via QE · shown in this chat'
+                    : 'Insurance questions, answered plainly'}
+                </p>
               </div>
             </div>
             <div className="flex items-center justify-between gap-2 sm:justify-end">
@@ -480,7 +562,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
         )}
       </header>
 
-      {!simple && snap.state.selected && (
+      {!bare && snap.state.selected && (
         <div className="flex items-center gap-2 border-b border-navy-50 bg-[#f3e9d2]/80 px-3 py-1.5 text-xs text-navy-800">
           <span className="font-semibold">Working on</span>
           <span className="font-medium">{snap.state.selected.label}</span>
@@ -492,8 +574,38 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
         {messages.length === 0 && (
-          <div className={simple ? 'mx-auto flex max-w-md flex-col items-center gap-4 py-6 text-center sm:py-10' : 'space-y-3 text-sm text-navy-700'}>
-            {simple ? (
+          <div
+            className={
+              bare
+                ? 'mx-auto flex max-w-lg flex-col items-center gap-4 py-6 text-center sm:py-10'
+                : 'space-y-3 text-sm text-navy-700'
+            }
+          >
+            {quotes ? (
+              <>
+                <Logo variant="stacked" to="/" className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
+                <div className="space-y-1.5">
+                  <h3 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
+                    Ava Quotes
+                  </h3>
+                  <p className="text-sm text-navy-600">
+                    Special QE mode — separate from Chat and Work. Results appear in this conversation.
+                  </p>
+                </div>
+                <div className="flex w-full flex-col gap-1.5 text-left">
+                  {QUOTE_STARTERS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className="rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-left text-sm font-medium text-navy-800 hover:border-navy-400"
+                      onClick={() => void send(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : simple ? (
               <>
                 <Logo variant="stacked" to="/" className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
                 <div className="space-y-1.5">
@@ -521,6 +633,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
               <>
                 <p>
                   <strong className="font-semibold text-navy-900">Chat</strong> is for questions.
+                  <strong className="ml-1 font-semibold text-navy-900">Quotes</strong> runs QE here.
                   <strong className="ml-1 font-semibold text-navy-900">Work</strong> opens on the board.
                 </p>
                 <div>
@@ -548,26 +661,59 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
               {m.text}
             </div>
           ) : (
-            <div key={m.id} className="mr-4 space-y-1 rounded-2xl rounded-tl-sm border border-navy-100 bg-navy-50/50 px-3 py-2 text-sm text-navy-900">
-              {!simple && m.kind === 'work' && (
+            <div
+              key={m.id}
+              className={
+                m.quote
+                  ? 'mr-1 space-y-1 rounded-2xl rounded-tl-sm border border-navy-100 bg-navy-50/50 px-3 py-2 text-sm text-navy-900'
+                  : 'mr-4 space-y-1 rounded-2xl rounded-tl-sm border border-navy-100 bg-navy-50/50 px-3 py-2 text-sm text-navy-900'
+              }
+            >
+              {!bare && m.kind === 'work' && (
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">Work · see board</p>
               )}
-              {!simple && m.kind === 'chat' && !m.pending && (
+              {(m.kind === 'quotes' || m.quote) && !m.pending && (
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-800">Quotes · in chat</p>
+              )}
+              {!bare && m.kind === 'chat' && !m.pending && (
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-500">Chat</p>
               )}
               {m.pending && (
                 <p className="flex items-center gap-2 text-xs text-navy-600">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {simple ? 'Thinking…' : 'Working…'}
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />{' '}
+                  {quotes ? 'Getting quotes…' : simple ? 'Thinking…' : 'Working…'}
                 </p>
               )}
               {m.error && <p className="text-red-700">{m.error}</p>}
               {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+              {m.quote && (
+                <AvaChatQuoteCard
+                  request={m.quote.request}
+                  result={m.quote.result}
+                  vehicleSummary={m.quote.vehicleSummary}
+                />
+              )}
+              {quotes && m.actions && m.actions.length > 0 && !m.pending && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {m.actions.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      disabled={busy}
+                      className="rounded-lg border border-navy-200 bg-white px-2.5 py-1 text-xs font-medium text-navy-800 hover:border-brand-400 disabled:opacity-50"
+                      onClick={() => onChip(a)}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ),
         )}
       </div>
 
-      {!simple && (
+      {!bare && (
         <div className="border-t border-navy-100 px-3 py-2">
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-navy-500">
             {snap.pendingActivity?.kind === 'build_view' ? 'Build a view' : activeTab?.kind === 'my_day' ? 'My Day' : 'Choices'}
@@ -619,7 +765,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
           void send(text)
         }}
       >
-        {!simple && (
+        {!bare && (
           <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-navy-500">
             <span className="rounded-full bg-navy-100 px-2 py-0.5 text-navy-800">{snap.state.environmentLabel}</span>
             {snap.state.selected ? (
@@ -637,7 +783,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
             id="ava-composer"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask Ava…"
+            placeholder={quotes ? 'Ask Ava for motor quotes…' : 'Ask Ava…'}
             disabled={busy}
             className="min-h-11 min-w-0 flex-1 rounded-xl border border-navy-200 px-3 py-2.5 text-sm outline-none focus:border-brand-400 sm:min-h-0 sm:py-2"
           />

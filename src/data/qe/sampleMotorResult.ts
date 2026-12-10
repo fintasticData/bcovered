@@ -12,7 +12,10 @@ const DEMO_NOTE = {
 
 const basic = (value: number): QeExcess[] => [{ name: 'Basic', description: 'Basic excess', value }]
 
-function vehicleItem(quoteItemID: number, quoted: { premium: number; excess: number } | null): QeQuotedItem {
+function vehicleItem(
+  quoteItemID: number,
+  quoted: { premium: number; excess: number; sasria?: number } | null,
+): QeQuotedItem {
   return {
     quoteItemID,
     name: 'Vehicle',
@@ -21,7 +24,7 @@ function vehicleItem(quoteItemID: number, quoted: { premium: number; excess: num
     // QE documents statusID 1 for No Quote; 2 for Quoted is a demo assumption.
     statusID: quoted ? 2 : 1,
     status: quoted ? 'Quoted' : 'No Quote',
-    breakdown: [],
+    breakdown: quoted?.sasria != null ? [{ name: 'Sasria', value: quoted.sasria }] : [],
     valueAddedProducts: [],
     messages: quoted
       ? []
@@ -86,21 +89,21 @@ export const SAMPLE_MOTOR_RESULT: Readonly<QeResult> = deepFreeze<QeResult>({
       insurerName: 'Demo Insurer A',
       insurerReference: 'DEMO-A-0001',
       quoteID: 700101,
-      item: vehicleItem(800101, { premium: 1250, excess: 5000 }),
+      item: vehicleItem(800101, { premium: 1250, excess: 5000, sasria: 2.62 }),
     }),
     insurerQuote({
       insurerID: 9002,
       insurerName: 'Demo Insurer B',
       insurerReference: 'DEMO-B-0001',
       quoteID: 700102,
-      item: vehicleItem(800102, { premium: 1100, excess: 7500 }),
+      item: vehicleItem(800102, { premium: 1100, excess: 7500, sasria: 2.62 }),
     }),
     insurerQuote({
       insurerID: 9003,
       insurerName: 'Demo Insurer C',
       insurerReference: 'DEMO-C-0001',
       quoteID: 700103,
-      item: vehicleItem(800103, { premium: 1320, excess: 4000 }),
+      item: vehicleItem(800103, { premium: 1320, excess: 4000, sasria: 2.62 }),
     }),
   ],
 })

@@ -26,6 +26,13 @@ export const QE_SAMPLE_SUBURBS: QeSuburbHit[] = [
   { id: 'qe-parkhurst-2193', suburb: 'Parkhurst', postalCode: '2193', city: 'Johannesburg', province: 'Gauteng' },
   { id: 'qe-rosebank-2196', suburb: 'Rosebank', postalCode: '2196', city: 'Johannesburg', province: 'Gauteng' },
   { id: 'qe-bryanston-2191', suburb: 'Bryanston', postalCode: '2191', city: 'Johannesburg', province: 'Gauteng' },
+  {
+    id: 'qe-greenstone-1609',
+    suburb: 'Greenstone Hill',
+    postalCode: '1609',
+    city: 'Johannesburg',
+    province: 'Gauteng',
+  },
   { id: 'qe-midrand-1685', suburb: 'Midrand', postalCode: '1685', city: 'Midrand', province: 'Gauteng' },
   { id: 'qe-benoni-1501', suburb: 'Benoni', postalCode: '1501', city: 'Benoni', province: 'Gauteng' },
   { id: 'qe-kempton-1619', suburb: 'Kempton Park', postalCode: '1619', city: 'Kempton Park', province: 'Gauteng' },

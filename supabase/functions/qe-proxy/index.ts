@@ -102,10 +102,56 @@ async function qeFetch(path: string, init?: RequestInit) {
   return body
 }
 
+/** Keep only fields proven to work on POST …/external/generate (extra keys → ASP.NET 400). */
+function thinExternalRequest(r: Record<string, unknown>): Record<string, unknown> {
+  const ph = (r.policyholder ?? {}) as Record<string, unknown>
+  const addr = (ph.address ?? {}) as Record<string, unknown>
+  const licence = ph.licence && typeof ph.licence === 'object' ? (ph.licence as Record<string, unknown>) : null
+  const noClaim = ph.noClaim && typeof ph.noClaim === 'object' ? (ph.noClaim as Record<string, unknown>) : null
+  const vehiclesIn = Array.isArray(r.vehicles) ? r.vehicles : []
+  const vehicles = vehiclesIn.map((raw) => {
+    const v = (raw ?? {}) as Record<string, unknown>
+    const out: Record<string, unknown> = { meadCode: v.meadCode, year: v.year }
+    if (typeof v.colour === 'string' && v.colour) out.colour = v.colour
+    if (v.cover != null && v.cover !== '') out.cover = v.cover
+    return out
+  })
+  const policyholder: Record<string, unknown> = {
+    name: ph.name,
+    surname: ph.surname,
+    idNumber: ph.idNumber,
+    address: {
+      suburb: addr.suburb,
+      postalCode: addr.postalCode,
+      ...(typeof addr.street === 'string' && addr.street ? { street: addr.street } : {}),
+    },
+  }
+  if (typeof ph.mobile === 'string' && ph.mobile) policyholder.mobile = ph.mobile
+  if (typeof ph.email === 'string' && ph.email) policyholder.email = ph.email
+  if (licence) {
+    const lic: Record<string, unknown> = {}
+    if (typeof licence.code === 'string' && licence.code) lic.code = licence.code
+    if (typeof licence.issueDate === 'string' && licence.issueDate) lic.issueDate = licence.issueDate
+    if (Object.keys(lic).length) policyholder.licence = lic
+  }
+  if (noClaim) {
+    const nc: Record<string, unknown> = {}
+    if (typeof noClaim.noClaimYears === 'number') nc.noClaimYears = noClaim.noClaimYears
+    if (typeof noClaim.insuredYears === 'number') nc.insuredYears = noClaim.insuredYears
+    if (Object.keys(nc).length) policyholder.noClaim = nc
+  }
+  return {
+    hasITCConsent: r.hasITCConsent === true,
+    source: typeof r.source === 'string' && r.source ? r.source : 'ExternalAPI',
+    policyholder,
+    vehicles,
+  }
+}
+
 function validateMotorRequest(request: unknown): { ok: true; request: Record<string, unknown> } | { ok: false; errors: string[] } {
   const errors: string[] = []
   if (!request || typeof request !== 'object') return { ok: false, errors: ['Request body must be a JSON object.'] }
-  const r = request as Record<string, unknown>
+  const r = thinExternalRequest(request as Record<string, unknown>)
   const ph = r.policyholder as Record<string, unknown> | undefined
   if (!ph || typeof ph !== 'object') errors.push('policyholder is required.')
   else {

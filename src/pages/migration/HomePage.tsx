@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Shield } from 'lucide-react'
+import { ArrowRight, Check, Radio, Shield } from 'lucide-react'
 import { migAssets } from './content/assets'
 import {
   about,
   benefits,
+  cartrack,
   faqs,
   howItWorks,
   MIGRATION_BASE,
@@ -68,6 +69,70 @@ export default function MigrationHomePage() {
                 <h3>{p.shortLabel}</h3>
               </Link>
             ))}
+          </div>
+          <p className="mig-fine" style={{ marginTop: '1.35rem' }}>
+            Need a recovery tracker or dashcam for car cover?{' '}
+            <Link to={cartrack.href} style={{ color: 'var(--mig-navy)', fontWeight: 700 }}>
+              Explore Cartrack
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="mig-section mig-section-mist" id="cartrack">
+        <div className="mig-wrap mig-split">
+          <div>
+            <span className="mig-eyebrow">{cartrack.hero.eyebrow}</span>
+            <h2 className="mig-title">{cartrack.hero.title}</h2>
+            <p className="mig-lead" style={{ margin: '0 0 1.25rem', textAlign: 'left', maxWidth: 'none' }}>
+              {cartrack.hero.lead}
+            </p>
+            <div className="mig-cartrack-home-points">
+              {cartrack.capabilities.slice(0, 4).map((item) => (
+                <div key={item.title} className="mig-benefit">
+                  <span className="mig-check">
+                    <Check size={16} strokeWidth={3} />
+                  </span>
+                  {item.title}
+                </div>
+              ))}
+            </div>
+            <div className="mig-form-actions" style={{ marginTop: '1.35rem' }}>
+              <Link className="mig-btn mig-btn-navy" to={cartrack.href}>
+                View Cartrack packages <ArrowRight size={16} />
+              </Link>
+              <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/car-insurance#tracking-device`}>
+                Tracking &amp; car cover <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+          <div className="mig-quote-box">
+            <div
+              className="mig-cover-icon"
+              style={{ marginBottom: '1rem', width: 72, height: 72, borderRadius: 16 }}
+              aria-hidden
+            >
+              <Radio size={32} strokeWidth={1.75} />
+            </div>
+            <h3 style={{ margin: '0 0 0.75rem', color: 'var(--mig-navy)', fontSize: '1.15rem' }}>
+              Trusted vehicle technology
+            </h3>
+            <div className="mig-cartrack-stats" style={{ marginBottom: '1rem' }}>
+              <div>
+                <strong>{cartrack.trust.recoveries}</strong>
+                <span>{cartrack.trust.recoveriesLabel}</span>
+              </div>
+              <div>
+                <strong>{cartrack.trust.subscribers}</strong>
+                <span>{cartrack.trust.subscribersLabel}</span>
+              </div>
+            </div>
+            <p style={{ margin: '0 0 1.15rem', color: 'var(--mig-muted)', lineHeight: 1.55 }}>
+              {cartrack.trust.body}
+            </p>
+            <a className="mig-btn mig-btn-mint" href={cartrack.brochurePdf} download>
+              Download brochure <ArrowRight size={16} />
+            </a>
           </div>
         </div>
       </section>
@@ -163,9 +228,14 @@ export default function MigrationHomePage() {
           <p className="mig-lead" style={{ marginBottom: '1.5rem' }}>
             {about.solutionsBody}
           </p>
-          <Link className="mig-btn mig-btn-mint" to={`${MIGRATION_BASE}/car-insurance#quote`}>
-            Compare quotes in under 3 minutes <ArrowRight size={18} />
-          </Link>
+          <div className="mig-form-actions" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link className="mig-btn mig-btn-mint" to={`${MIGRATION_BASE}/car-insurance#quote`}>
+              Compare quotes in under 3 minutes <ArrowRight size={18} />
+            </Link>
+            <Link className="mig-btn mig-btn-ghost" to={cartrack.href}>
+              Cartrack tracking &amp; dashcams <ArrowRight size={16} />
+            </Link>
+          </div>
         </div>
       </section>
 

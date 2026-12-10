@@ -60,7 +60,9 @@ async function call<T>(path: string, init?: RequestInit, opts: { public?: boolea
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) {
-    throw new QeApiError(res.status, (body?.error ?? `QE proxy failed (${res.status})`) as string, body)
+    const errors = Array.isArray(body?.errors) ? body.errors.filter((e: unknown) => typeof e === 'string').join(' ') : ''
+    const base = (body?.error ?? `QE proxy failed (${res.status})`) as string
+    throw new QeApiError(res.status, errors ? `${base} ${errors}` : base, body)
   }
   return body as T
 }

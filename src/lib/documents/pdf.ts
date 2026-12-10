@@ -1,5 +1,14 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
 import type { ClaimDetail, ClaimRow, PolicyDetail } from '@/copilot/policyClaimsApi'
+import type { QeMotorRequest, QeResult } from '@/lib/qe/types'
+import {
+  DEFAULT_QE_QUOTE_LETTERHEAD,
+  QUOTE_PACK_DISCLAIMERS,
+  STATUTORY_NOTICE_PARAGRAPHS,
+  buildQuotePresentation,
+  formatQuoteRand,
+  type QeQuoteLetterhead,
+} from './qeQuoteMapping'
 import { formatNotRecorded, zarOrNotRecorded } from './types'
 
 const A4 = { width: 595.28, height: 841.89 }
@@ -103,7 +112,7 @@ function drawRow(ctx: DrawCtx, pairs: Array<[string, string]>): DrawCtx {
 function drawParagraph(ctx: DrawCtx, text: string, size = 10): DrawCtx {
   let c = ctx
   const maxWidth = pageSize(c.landscape).width - MARGIN * 2
-  const words = text.split(/\s+/)
+  const words = pdfSafe(text).split(/\s+/)
   let line = ''
   for (const word of words) {
     const next = line ? `${line} ${word}` : word
@@ -467,6 +476,237 @@ export async function mergePolicyPack(schedulePdf: Uint8Array, wordingPdf: Uint8
   const wordingPages = await pack.copyPages(wording, wording.getPageIndices())
   wordingPages.forEach((p) => pack.addPage(p))
   return { pdf: await pack.save(), complete: true }
+}
+
+/** Helvetica (WinAnsi) cannot encode em dashes / NBSP — strip to safe ASCII-ish text. */
+function pdfSafe(text: string): string {
+  return text
+    .replace(/\u00a0/g, ' ')
+    .replace(/[—–]/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '?')
+}
+
+function letterheadLines(letterhead: QeQuoteLetterhead): string[] {
+  const regBits = [
+    letterhead.registration ? `Reg. # ${letterhead.registration}` : null,
+    letterhead.vatNumber ? `Vat# ${letterhead.vatNumber}` : null,
+    `FSP# ${letterhead.fspNumber?.trim() || '-'}`,
+  ].filter(Boolean)
+  const contactBits = [
+    letterhead.telephone ? `Tel ${letterhead.telephone}` : null,
+    letterhead.email ? `Email ${letterhead.email}` : null,
+  ].filter(Boolean)
+  return [
+    letterhead.legalName,
+    regBits.join(' | '),
+    contactBits.join(' | '),
+    letterhead.address ? `Address ${letterhead.address}` : '',
+  ].filter(Boolean)
+}
+
+function formatQuotePackDate(d: Date) {
+  return d.toLocaleString('en-ZA', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+function drawRightText(ctx: DrawCtx, text: string, rightX: number, size: number, bold = false) {
+  const font = bold ? ctx.fontBold : ctx.font
+  const t = pdfSafe(text)
+  const w = font.widthOfTextAtSize(t, size)
+  ctx.page.drawText(t, { x: rightX - w, y: ctx.y, size, font, color: NAVY })
+}
+
+/** Decision-first B-Covered motor quote comparison pack (A4 portrait). */
+export async function buildQeQuoteComparisonPdf(a: {
+  request: Readonly<QeMotorRequest>
+  result: Readonly<QeResult>
+  letterhead?: Partial<QeQuoteLetterhead> | null
+  generatedAt?: Date
+  sampleLabel?: string | null
+  vehicleSummaryOverride?: string | null
+  logoBytes?: Uint8Array | null
+}): Promise<Uint8Array> {
+  const letterhead: QeQuoteLetterhead = { ...DEFAULT_QE_QUOTE_LETTERHEAD, ...a.letterhead }
+  const view = buildQuotePresentation({
+    request: a.request,
+    result: a.result,
+    letterhead,
+    quoteDate: a.generatedAt ?? a.result.quotes?.find((q) => q.quoteDate)?.quoteDate ?? null,
+    vehicleSummaryOverride: a.vehicleSummaryOverride,
+  })
+  const pageW = pageSize(false).width
+  const rightCol = pageW - MARGIN
+
+  let ctx = await baseDoc(false, a.logoBytes)
+  ctx = drawHeader(
+    ctx,
+    'Your motor insurance quotes',
+    pdfSafe(
+      `${view.customerDisplayName} · Ref ${view.reference} · ${view.quoteDateLabel}${a.sampleLabel ? ` · ${a.sampleLabel}` : ''}`,
+    ),
+  )
+
+  ctx = drawParagraph(
+    ctx,
+    'B-Covered is your broker. The companies below are insurers responding to this request.',
+    8,
+  )
+  for (const line of letterheadLines(letterhead)) {
+    ctx = ensureSpace(ctx, 11)
+    ctx.page.drawText(pdfSafe(line).slice(0, 110), { x: MARGIN, y: ctx.y, size: 8, font: ctx.font, color: MUTED })
+    ctx = { ...ctx, y: ctx.y - 10 }
+  }
+  if (view.brokerMissing.length) {
+    ctx = drawParagraph(ctx, `Broker configuration incomplete: ${view.brokerMissing.join('; ')}.`, 8)
+  }
+  ctx = { ...ctx, y: ctx.y - 4 }
+
+  ctx = drawSectionTitle(ctx, 'What you asked us to quote')
+  ctx = drawParagraph(ctx, view.vehicleSummary, 10)
+  if (view.insuredAmount != null) {
+    ctx = drawParagraph(ctx, `Insured amount ${formatQuoteRand(view.insuredAmount)}`, 9)
+  } else {
+    ctx = drawParagraph(ctx, 'Value basis shown above is not a rand valuation. No insured amount was supplied.', 8)
+  }
+
+  ctx = drawSectionTitle(ctx, 'Available quotes')
+  ctx = drawParagraph(ctx, view.excessExplainer, 8)
+  if (view.lowestPremiumLabel) ctx = drawParagraph(ctx, view.lowestPremiumLabel, 8)
+
+  const colInsurer = MARGIN
+  const colPremium = MARGIN + 280
+  const colExcess = MARGIN + 420
+  ctx = ensureSpace(ctx, 14)
+  ctx.page.drawText('Insurer', { x: colInsurer, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
+  ctx.page.drawText('Monthly premium', { x: colPremium, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
+  ctx.page.drawText('Quoted vehicle excess', { x: colExcess, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
+  ctx.page.drawLine({
+    start: { x: MARGIN, y: ctx.y - 3 },
+    end: { x: rightCol, y: ctx.y - 3 },
+    thickness: 0.75,
+    color: ACCENT,
+  })
+  ctx = { ...ctx, y: ctx.y - 14 }
+
+  for (const row of view.priced) {
+    ctx = ensureSpace(ctx, 16)
+    const label = row.lowestPremium ? `${row.displayName} (lowest)` : row.displayName
+    ctx.page.drawText(pdfSafe(label).slice(0, 36), { x: colInsurer, y: ctx.y, size: 10, font: ctx.fontBold, color: NAVY })
+    drawRightText(ctx, formatQuoteRand(row.monthlyPremium), colPremium + 100, 10, true)
+    drawRightText(
+      ctx,
+      row.basicExcess != null ? formatQuoteRand(row.basicExcess) : 'Not supplied',
+      rightCol,
+      10,
+      false,
+    )
+    ctx = { ...ctx, y: ctx.y - 14 }
+  }
+
+  if (!view.priced.length) {
+    ctx = drawParagraph(ctx, 'No available offers for this vehicle.', 9)
+  }
+
+  if (view.comparisonHint) {
+    ctx = { ...ctx, y: ctx.y - 2 }
+    ctx = drawParagraph(ctx, view.comparisonHint, 9)
+  }
+
+  if (view.unquoted.length) {
+    ctx = { ...ctx, y: ctx.y - 4 }
+    ctx = drawSectionTitle(ctx, 'Insurer unable to quote')
+    for (const u of view.unquoted) {
+      ctx = drawParagraph(ctx, `${u.displayName}: ${u.reason} — No quote.`, 9)
+    }
+  }
+
+  ctx = { ...ctx, y: ctx.y - 4 }
+  ctx = drawSectionTitle(ctx, 'Next step')
+  ctx = drawParagraph(ctx, view.nextStep, 9)
+  ctx = drawParagraph(ctx, view.coverStartsNote, 8)
+  for (const para of QUOTE_PACK_DISCLAIMERS.slice(1)) {
+    ctx = drawParagraph(ctx, para, 8)
+  }
+
+  // Details used for your quote (redacted)
+  ctx = { ...ctx, y: ctx.y - 6 }
+  ctx = drawSectionTitle(ctx, 'Details used for your quote')
+  for (const f of view.askedFields) {
+    ctx = ensureSpace(ctx, 12)
+    ctx.page.drawText(pdfSafe(f.label), { x: MARGIN, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
+    ctx.page.drawText(pdfSafe(f.value).slice(0, 70), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
+    ctx = { ...ctx, y: ctx.y - 11 }
+  }
+  ctx = drawSectionTitle(ctx, 'Policyholder')
+  for (const f of view.policyholderPublic) {
+    ctx = ensureSpace(ctx, 12)
+    ctx.page.drawText(pdfSafe(f.label), { x: MARGIN, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
+    ctx.page.drawText(pdfSafe(f.value).slice(0, 70), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
+    ctx = { ...ctx, y: ctx.y - 11 }
+  }
+
+  // Compact insurer offer blocks — keep heading with first content line
+  for (const row of view.priced) {
+    ctx = ensureSpace(ctx, 72)
+    if (ctx.y < MARGIN + 80) ctx = newPage(ctx)
+    ctx = drawSectionTitle(ctx, row.displayName)
+    const lines: Array<[string, string]> = [
+      ['Item', 'Vehicle'],
+      ['Monthly premium', formatQuoteRand(row.monthlyPremium)],
+      ['Quoted vehicle excess', row.basicExcess != null ? formatQuoteRand(row.basicExcess) : 'Not supplied'],
+      ['Sasria (breakdown line)', row.sasria != null ? formatQuoteRand(row.sasria) : 'Not supplied'],
+      ['Fees', row.fees != null ? formatQuoteRand(row.fees) : 'Not supplied'],
+      ['Insurer reference', row.insurerReference || 'Not supplied'],
+      ['Expires', row.quoteExpires ? formatQuotePackDate(new Date(row.quoteExpires)) : 'Not supplied'],
+    ]
+    for (const [k, v] of lines) {
+      ctx = ensureSpace(ctx, 12)
+      ctx.page.drawText(pdfSafe(k), { x: MARGIN, y: ctx.y, size: 8, font: ctx.font, color: MUTED })
+      ctx.page.drawText(pdfSafe(v).slice(0, 55), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
+      ctx = { ...ctx, y: ctx.y - 11 }
+    }
+  }
+
+  for (const u of view.unquoted) {
+    ctx = ensureSpace(ctx, 40)
+    if (ctx.y < MARGIN + 50) ctx = newPage(ctx)
+    ctx = drawSectionTitle(ctx, u.displayName)
+    ctx = drawParagraph(ctx, `Outcome: No quote. ${u.reason}`, 9)
+    ctx = drawParagraph(ctx, `Insurer reference: ${u.insurerReference || 'Not supplied'}`, 8)
+  }
+
+  ctx = newPage(ctx)
+  ctx = drawHeader(ctx, 'Disclosures', `Ref ${view.reference}`)
+  for (const para of STATUTORY_NOTICE_PARAGRAPHS) {
+    const isTitle = para === para.toUpperCase() && para.length < 80
+    if (isTitle) ctx = drawSectionTitle(ctx, para)
+    else {
+      ctx = drawParagraph(ctx, para, 8)
+      ctx = { ...ctx, y: ctx.y - 3 }
+    }
+  }
+
+  // Footer stamp includes page numbers; also stamp quote reference on each page.
+  stampPages(ctx.doc, ctx.font, false)
+  const pages = ctx.doc.getPages()
+  pages.forEach((page) => {
+    page.drawText(pdfSafe(`Quote ${view.reference}`), {
+      x: MARGIN,
+      y: 22,
+      size: 8,
+      font: ctx.font,
+      color: MUTED,
+    })
+  })
+  return ctx.doc.save()
 }
 
 export function uint8ToBlob(bytes: Uint8Array, mime = 'application/pdf'): Blob {

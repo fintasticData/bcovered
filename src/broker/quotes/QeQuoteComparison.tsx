@@ -1,24 +1,26 @@
 import type { ReactNode } from 'react'
-import { ArrowUp, Check, Info, Pencil } from 'lucide-react'
+import { Check, Info, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NO_VALUE, basicExcess, coverLabel, formatQeDate, formatRand, isQuoted, vehicleItem } from '@/lib/qe/sampleQuotes'
+import {
+  buildQuotePresentation,
+  formatQuoteRand,
+  type QuotePresentation,
+  type QuotedOfferView,
+} from '@/lib/documents/qeQuoteMapping'
+import { coverLabel, formatQeDate, isQuoted, vehicleItem } from '@/lib/qe/sampleQuotes'
 import type { QeInsurerQuote, QeMotorRequest, QeResult } from '@/lib/qe/types'
 import { cn } from '@/lib/utils'
 import { Section } from '../shared/ui'
 import { DemoSampleBadge, InsurerMark, OutcomeBadge } from './shared'
 
-export const premiumText = (q: QeInsurerQuote) => (isQuoted(q) ? `${formatRand(q.totalPremium)}/month` : NO_VALUE)
+/** Legacy helpers used by offer dialog / flow panel. */
+export const premiumText = (q: QeInsurerQuote) => (isQuoted(q) ? `${formatQuoteRand(q.totalPremium)}/month` : 'No quote')
 
 export const excessText = (q: QeInsurerQuote) => {
-  const x = isQuoted(q) ? basicExcess(vehicleItem(q)) : undefined
-  return x ? formatRand(x.value) : NO_VALUE
-}
-
-const premiumOf = (q: QeInsurerQuote) => (isQuoted(q) ? q.totalPremium : null)
-const excessOf = (q: QeInsurerQuote) => (isQuoted(q) ? (basicExcess(vehicleItem(q))?.value ?? null) : null)
-const lowest = (values: Array<number | null>) => {
-  const nums = values.filter((n): n is number => n !== null)
-  return nums.length ? Math.min(...nums) : null
+  if (!isQuoted(q)) return 'No quote'
+  const item = vehicleItem(q)
+  const basic = item?.excess.find((x) => x.name.toLowerCase() === 'basic') ?? item?.excess[0]
+  return basic ? formatQuoteRand(basic.value) : 'Not supplied'
 }
 
 export function SubmittedRequestSummary({ request, onEdit }: { request: Readonly<QeMotorRequest>; onEdit: () => void }) {
@@ -26,12 +28,10 @@ export function SubmittedRequestSummary({ request, onEdit }: { request: Readonly
   const v = request.vehicles[0]
   const rows: Array<[string, string]> = [
     ['Client', `${p.name} ${p.surname}`],
-    ['Mobile', p.mobile ?? '–'],
-    ['Email', p.email ?? '–'],
-    ['Address', [p.address.street, p.address.suburb, p.address.postalCode].filter(Boolean).join(', ')],
-    ['Vehicle M&M code', v.meadCode],
-    ['Model year', String(v.year)],
-    ['Cover', coverLabel(v.cover)],
+    ['Suburb', p.address.suburb],
+    ['Vehicle M&M code', v?.meadCode ?? '–'],
+    ['Model year', v ? String(v.year) : '–'],
+    ['Cover', coverLabel(v?.cover)],
   ]
   return (
     <Section
@@ -47,7 +47,7 @@ export function SubmittedRequestSummary({ request, onEdit }: { request: Readonly
     >
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {rows.map(([k, val]) => (
-          <div key={k} className={k === 'Address' || k === 'Email' ? 'sm:col-span-2' : undefined}>
+          <div key={k}>
             <dt className="text-[11px] text-navy-500">{k}</dt>
             <dd className="font-medium break-words text-navy-900">{val}</dd>
           </div>
@@ -57,57 +57,101 @@ export function SubmittedRequestSummary({ request, onEdit }: { request: Readonly
   )
 }
 
-const LABEL_CELL = 'sticky left-0 z-10 bg-white px-3 text-left'
-
-/** best: lowest value among quoted offers; higher: quoted but not lowest; ok: positive outcome; none: not quoted. */
-type Tone = 'best' | 'higher' | 'ok' | 'none'
-
-const TONE_CELL: Record<Tone, string> = {
-  best: 'bg-emerald-50 text-emerald-800',
-  higher: 'bg-amber-50 text-amber-900',
-  ok: 'text-emerald-700 font-semibold',
-  none: 'bg-red-50 text-red-700',
-}
-
-const NOT_QUOTED_CELL = 'bg-red-50/40'
-
-function MessageList({ messages, tone }: { messages: string[]; tone: 'danger' | 'neutral' }) {
-  if (!messages.length) return <span className="text-navy-400">None</span>
+function PricedCard({
+  offer,
+  onOpen,
+}: {
+  offer: QuotedOfferView
+  onOpen: (quoteID: number) => void
+}) {
   return (
-    <ul className={cn('space-y-1', tone === 'danger' && 'text-red-700')}>
-      {messages.map((m) => (
-        <li key={m}>{m}</li>
-      ))}
-    </ul>
+    <article
+      className={cn(
+        'rounded-xl border px-3 py-3',
+        offer.lowestPremium ? 'border-emerald-400 bg-emerald-50/40' : 'border-navy-800/10 bg-white',
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <InsurerMark name={offer.displayName} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-navy-900">{offer.displayName}</p>
+            {offer.lowestPremium && (
+              <p className="text-[11px] font-semibold text-emerald-800">Lowest monthly premium</p>
+            )}
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => onOpen(offer.quoteID)}>
+          Choose this quote
+        </Button>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt className="text-[11px] text-navy-500">Monthly premium</dt>
+          <dd className="text-right font-semibold tabular-nums text-navy-900 sm:text-left">{formatQuoteRand(offer.monthlyPremium)}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-navy-500">Quoted vehicle excess</dt>
+          <dd className="text-right font-semibold tabular-nums text-navy-900 sm:text-left">
+            {offer.basicExcess != null ? formatQuoteRand(offer.basicExcess) : 'Not supplied'}
+          </dd>
+        </div>
+      </dl>
+      {offer.sasria != null && (
+        <p className="mt-1 text-[11px] text-navy-500">Sasria (breakdown): {formatQuoteRand(offer.sasria)}</p>
+      )}
+    </article>
   )
 }
 
-/** A price with its difference from the lowest quoted value. */
-function PriceCell({ text, value, min, quotedCount }: { text: string; value: number | null; min: number | null; quotedCount: number }) {
-  if (value === null || min === null) return <>{text}</>
-  const diff = value - min
+function DesktopTable({ view, onOpen }: { view: QuotePresentation; onOpen: (quoteID: number) => void }) {
   return (
-    <>
-      <span className="block">{text}</span>
-      {diff > 0 ? (
-        <span className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-800">
-          <ArrowUp className="h-3 w-3" /> {formatRand(diff)} more than lowest
-        </span>
-      ) : quotedCount > 1 ? (
-        <span className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700">
-          <Check className="h-3 w-3" /> Lowest
-        </span>
-      ) : null}
-    </>
-  )
-}
-
-function Swatch({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={cn('h-3.5 w-3.5 rounded border', className)} />
-      {label}
-    </span>
+    <div className="scroll-area hidden overflow-x-auto md:block">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr className="border-b border-brand-400/40">
+            <th scope="col" className="px-3 py-2 text-left text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
+              Insurer
+            </th>
+            <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
+              Monthly premium
+            </th>
+            <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
+              Quoted vehicle excess
+            </th>
+            <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-navy-500 uppercase">
+              Action
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.priced.map((o) => (
+            <tr key={o.quoteID} className={cn('border-t border-navy-800/10', o.lowestPremium && 'bg-emerald-50/50')}>
+              <th scope="row" className="px-3 py-3 text-left font-semibold text-navy-900">
+                <span className="inline-flex items-center gap-2">
+                  <InsurerMark name={o.displayName} className="h-8 w-8 text-xs" />
+                  {o.displayName}
+                  {o.lowestPremium && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <Check className="h-3 w-3" /> Lowest
+                    </span>
+                  )}
+                </span>
+              </th>
+              <td className="px-3 py-3 text-right font-semibold tabular-nums text-navy-900">{formatQuoteRand(o.monthlyPremium)}</td>
+              <td className="px-3 py-3 text-right tabular-nums text-navy-800">
+                {o.basicExcess != null ? formatQuoteRand(o.basicExcess) : 'Not supplied'}
+              </td>
+              <td className="px-3 py-3 text-right">
+                <Button variant="outline" size="sm" onClick={() => onOpen(o.quoteID)}>
+                  Choose this quote
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -115,193 +159,133 @@ export function QeQuoteComparison({
   result,
   request,
   onOpen,
+  vehicleSummaryOverride,
 }: {
   result: QeResult
   request: Readonly<QeMotorRequest>
   onOpen: (quoteID: number) => void
+  vehicleSummaryOverride?: string | null
 }) {
-  const quotes = result.quotes ?? []
-  const quotedCount = quotes.filter(isQuoted).length
-  const minPremium = lowest(quotes.map(premiumOf))
-  const minExcess = lowest(quotes.map(excessOf))
-  const v = request.vehicles[0]
-
-  const priceTone = (value: number | null, min: number | null): Tone => (value === null ? 'none' : value === min ? 'best' : 'higher')
-
-  const tags = (q: QeInsurerQuote) =>
-    [
-      quotedCount > 1 && premiumOf(q) !== null && premiumOf(q) === minPremium && 'Lowest premium',
-      quotedCount > 1 && excessOf(q) !== null && excessOf(q) === minExcess && 'Lowest excess',
-    ].filter(Boolean) as string[]
-
-  const group = (label: string) => (
-    <tr>
-      <th colSpan={quotes.length + 1} scope="colgroup" className="bg-mist px-3 py-1.5 text-left text-[10px] font-semibold tracking-[0.14em] text-navy-500 uppercase">
-        {label}
-      </th>
-    </tr>
-  )
-
-  const row = (
-    label: string,
-    cell: (q: QeInsurerQuote) => ReactNode,
-    opts: { emphasis?: boolean; tone?: (q: QeInsurerQuote) => Tone | undefined; compare?: (q: QeInsurerQuote) => string } = {},
-  ) => {
-    const same = opts.compare ? new Set(quotes.map(opts.compare)).size === 1 : false
-    return (
-      <tr>
-        <th scope="row" className={cn(LABEL_CELL, 'py-2.5 align-top text-xs font-semibold text-navy-700')}>
-          {label}
-          {same && <span className="mt-0.5 block text-[10px] font-medium text-navy-400">Same for all</span>}
-        </th>
-        {quotes.map((q) => {
-          const tone = opts.tone?.(q)
-          return (
-            <td
-              key={q.quoteID}
-              className={cn(
-                'px-3 py-2.5 align-top',
-                opts.emphasis ? 'text-base font-semibold text-navy-900' : 'text-sm text-navy-800',
-                same && 'text-navy-500',
-                !tone && !isQuoted(q) && NOT_QUOTED_CELL,
-                tone && TONE_CELL[tone],
-              )}
-            >
-              {cell(q)}
-            </td>
-          )
-        })}
-      </tr>
-    )
-  }
-
-  const insurerMessages = (q: QeInsurerQuote) => [...(q.message ? [q.message] : []), ...q.messages.map((m) => m.message)]
-  const itemMessages = (q: QeInsurerQuote) => vehicleItem(q)?.messages.map((m) => m.message) ?? []
+  const view = buildQuotePresentation({ request, result, vehicleSummaryOverride })
 
   return (
     <Section
-      title={`${quotedCount} of ${quotes.length} insurers quoted`}
+      title="Your motor insurance quotes"
       actions={
         <>
           <span className="text-[11px] text-navy-500">
-            Request #{result.requestID} · {result.completedInsurers} of {result.expectedInsurers} insurers responded
+            Ref {view.reference} · {view.quoteDateLabel}
           </span>
           <span className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
             <Info className="h-3.5 w-3.5 shrink-0" />
-            Sample premiums are fixed and do not change when you edit the request.
+            B-Covered is your broker. Companies below are insurers.
           </span>
         </>
       }
     >
-      <div className="scroll-area relative overflow-x-auto">
-        <table className="w-full min-w-[620px] table-fixed border-separate border-spacing-0 [&_td]:border-t [&_td]:border-navy-800/10 [&_th[scope=row]]:border-t [&_th[scope=row]]:border-navy-800/10">
-          <colgroup>
-            <col className="w-36" />
-            {quotes.map((q) => (
-              <col key={q.quoteID} />
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-xs font-semibold tracking-wide text-navy-500 uppercase">What you asked us to quote</h3>
+          <p className="mt-1 text-sm font-medium text-navy-900">{view.vehicleSummary}</p>
+          <p className="mt-1 text-[11px] text-navy-500">{view.excessExplainer}</p>
+        </div>
+
+        <div>
+          <h3 className="mb-2 text-xs font-semibold tracking-wide text-navy-500 uppercase">Available quotes</h3>
+          <div className="grid gap-2 md:hidden">
+            {view.priced.map((o) => (
+              <PricedCard key={o.quoteID} offer={o} onOpen={onOpen} />
             ))}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" className={LABEL_CELL}>
-                <span className="sr-only">Detail</span>
-              </th>
-              {quotes.map((q) => (
-                <th
-                  key={q.quoteID}
-                  scope="col"
-                  className={cn(
-                    'rounded-t-xl border-t-4 px-3 pt-2 pb-3 text-left align-bottom',
-                    isQuoted(q) ? 'border-emerald-400' : cn('border-red-300', NOT_QUOTED_CELL),
-                  )}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <InsurerMark name={q.insurerName} />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-navy-900">{q.insurerName}</p>
-                      <p className="text-[11px] font-normal text-navy-500">Insurer responded</p>
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    <OutcomeBadge quote={q} />
-                    {tags(q).map((t) => (
-                      <span key={t} className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">
-                        <Check className="h-3 w-3" /> {t}
-                      </span>
-                    ))}
-                  </div>
-                </th>
+            {!view.priced.length && <p className="text-sm text-navy-600">No available offers for this vehicle.</p>}
+          </div>
+          <DesktopTable view={view} onOpen={onOpen} />
+          {view.comparisonHint && <p className="mt-2 text-sm text-navy-700">{view.comparisonHint}</p>}
+          {view.lowestPremiumLabel && <p className="text-[11px] font-medium text-emerald-800">{view.lowestPremiumLabel}</p>}
+        </div>
+
+        {view.unquoted.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-navy-500 uppercase">Insurer unable to quote</h3>
+            <ul className="space-y-2">
+              {view.unquoted.map((u) => (
+                <li key={u.quoteID} className="rounded-xl border border-red-200 bg-red-50/60 px-3 py-2 text-sm text-red-900">
+                  <span className="font-semibold">{u.displayName}</span>
+                  <span className="mx-1.5 text-red-400">·</span>
+                  {u.reason}
+                  <span className="ml-1.5 font-semibold">No quote</span>
+                </li>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {group('Price')}
-            {row(
-              'Monthly premium',
-              (q) => <PriceCell text={premiumText(q)} value={premiumOf(q)} min={minPremium} quotedCount={quotedCount} />,
-              { emphasis: true, tone: (q) => priceTone(premiumOf(q), minPremium) },
-            )}
-            {row(
-              'Basic excess',
-              (q) => <PriceCell text={excessText(q)} value={excessOf(q)} min={minExcess} quotedCount={quotedCount} />,
-              { emphasis: true, tone: (q) => priceTone(excessOf(q), minExcess) },
-            )}
-            {group('Vehicle and cover')}
-            {row(
-              'Vehicle',
-              () => (
-                <>
-                  <span className="block">M&M {v.meadCode}</span>
-                  <span className="block">
-                    {v.year} · {v.colour ?? '–'}
-                  </span>
-                </>
-              ),
-              { compare: () => `${v.meadCode}|${v.year}|${v.colour}` },
-            )}
-            {row('Cover', () => coverLabel(v.cover), { compare: () => v.cover ?? '' })}
-            {row('Vehicle outcome', (q) => vehicleItem(q)?.status ?? 'No Quote', {
-              tone: (q) => (isQuoted(q) ? 'ok' : 'none'),
-              compare: (q) => vehicleItem(q)?.status ?? '',
-            })}
-            {group('Quote')}
-            {row('Insurer reference', (q) => q.insurerReference || '–')}
-            {row('QE quote number', (q) => String(q.quoteID))}
-            {row('Insurer status', (q) => q.status, { compare: (q) => q.status })}
-            {row('Quote date', (q) => (isQuoted(q) ? formatQeDate(q.quoteDate) : 'Not applicable'))}
-            {row('Expires', (q) => (isQuoted(q) ? `${formatQeDate(q.quoteExpires)} (${q.validDays} days)` : 'Not applicable'))}
-            {group('Messages')}
-            {row('Vehicle messages', (q) => <MessageList tone="danger" messages={itemMessages(q)} />, {
-              tone: (q) => (itemMessages(q).length ? 'none' : undefined),
-            })}
-            {row('Insurer messages', (q) => <MessageList tone="neutral" messages={insurerMessages(q)} />, {
-              compare: (q) => insurerMessages(q).join('|'),
-            })}
-            <tr>
-              <th scope="row" className={cn(LABEL_CELL, 'py-3')}>
-                <span className="sr-only">Actions</span>
-              </th>
-              {quotes.map((q) => (
-                <td key={q.quoteID} className={cn('px-3 py-3', !isQuoted(q) && NOT_QUOTED_CELL)}>
-                  <Button variant="outline" size="sm" onClick={() => onOpen(q.quoteID)}>
-                    Open offer
-                  </Button>
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+            </ul>
+          </div>
+        )}
+
+        <div className="rounded-xl border border-navy-800/10 bg-mist/60 px-3 py-3">
+          <h3 className="text-xs font-semibold tracking-wide text-navy-500 uppercase">Next step</h3>
+          <p className="mt-1 text-sm text-navy-800">{view.nextStep}</p>
+          <p className="mt-1 text-[11px] text-navy-600">{view.coverStartsNote}</p>
+        </div>
+
+        <details className="rounded-xl border border-navy-800/10 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-semibold text-navy-700">Details used for your quote</summary>
+          <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {view.askedFields.map((f) => (
+              <div key={`${f.group}-${f.label}`}>
+                <dt className="text-[11px] text-navy-500">{f.label}</dt>
+                <dd className="text-sm text-navy-900">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <h4 className="mt-3 text-[11px] font-semibold tracking-wide text-navy-500 uppercase">Policyholder</h4>
+          <dl className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {view.policyholderPublic.map((f) => (
+              <div key={f.label}>
+                <dt className="text-[11px] text-navy-500">{f.label}</dt>
+                <dd className="text-sm text-navy-900">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+
+        <details className="rounded-xl border border-navy-800/10 px-3 py-2">
+          <summary className="cursor-pointer text-xs font-semibold text-navy-700">Each insurer’s offer (broker trace)</summary>
+          <div className="mt-2 space-y-3">
+            {view.priced.map((o) => (
+              <div key={o.quoteID} className="rounded-lg border border-navy-800/10 p-2 text-xs text-navy-700">
+                <p className="font-semibold text-navy-900">{o.displayName}</p>
+                <p>
+                  Premium {formatQuoteRand(o.monthlyPremium)} · Excess{' '}
+                  {o.basicExcess != null ? formatQuoteRand(o.basicExcess) : 'Not supplied'} · Sasria{' '}
+                  {o.sasria != null ? formatQuoteRand(o.sasria) : 'Not supplied'} · Fees{' '}
+                  {o.fees != null ? formatQuoteRand(o.fees) : 'Not supplied'}
+                </p>
+                <p>
+                  Ref {o.insurerReference || '–'} · QE quote #{o.quoteID}
+                  {o.quoteExpires ? ` · Expires ${formatQeDate(o.quoteExpires)}` : ''}
+                </p>
+              </div>
+            ))}
+            {view.unquoted.map((u) => (
+              <div key={u.quoteID} className="rounded-lg border border-red-200 bg-red-50/40 p-2 text-xs text-red-900">
+                <p className="font-semibold">{u.displayName}</p>
+                <p>
+                  No quote — {u.reason} · QE quote #{u.quoteID}
+                </p>
+              </div>
+            ))}
+          </div>
+        </details>
+
+        {view.brokerMissing.length > 0 && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Before customer issue: {view.brokerMissing.join('; ')}.
+          </p>
+        )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-navy-600">
-        <Swatch className="border-emerald-400 bg-emerald-100" label="Lowest among quoted offers" />
-        <Swatch className="border-amber-400 bg-amber-100" label="Higher than lowest" />
-        <Swatch className="border-red-300 bg-red-100" label="Not quoted" />
-        <span className="text-navy-400">Grey rows: same for all insurers</span>
-      </div>
-      <p className="mt-2 text-[11px] text-navy-500">
-        “Insurer responded” and insurer status “Complete” mean the insurer finished processing. Only a <strong>Quoted</strong> vehicle outcome carries a
-        premium and excess; anything else shows {NO_VALUE}.
-      </p>
     </Section>
   )
+}
+
+/** Keep OutcomeBadge usable for offer dialog. */
+export function QuoteOutcomeBadge({ quote }: { quote: QeInsurerQuote }): ReactNode {
+  return <OutcomeBadge quote={quote} />
 }

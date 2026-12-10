@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Bot, LayoutGrid } from 'lucide-react'
+import { Bot, FileSpreadsheet, LayoutGrid } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/** Ava Chat (bare) ↔ Ava Work (full workspace). */
+/** Ava Chat ↔ Ava Quotes (QE) ↔ Ava Work. Quotes stays separate from Work. */
 export function AvaModeSwitch({ className }: { className?: string }) {
   const { pathname } = useLocation()
   const chat = pathname === '/migration/ava' || pathname === '/migration/ava/'
+  const quotes = pathname.startsWith('/migration/ava/quotes')
   const work = pathname.startsWith('/migration/ava/desk')
 
   return (
@@ -24,7 +25,19 @@ export function AvaModeSwitch({ className }: { className?: string }) {
         )}
       >
         <Bot className="h-3.5 w-3.5" />
-        Ava Chat
+        Chat
+      </Link>
+      <Link
+        to="/migration/ava/quotes"
+        role="tab"
+        aria-selected={quotes}
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+          quotes ? 'bg-white text-navy-900 shadow-sm' : 'text-navy-600 hover:text-navy-900',
+        )}
+      >
+        <FileSpreadsheet className="h-3.5 w-3.5" />
+        Quotes
       </Link>
       <Link
         to="/migration/ava/desk"
@@ -36,7 +49,7 @@ export function AvaModeSwitch({ className }: { className?: string }) {
         )}
       >
         <LayoutGrid className="h-3.5 w-3.5" />
-        Ava Work
+        Work
       </Link>
     </div>
   )

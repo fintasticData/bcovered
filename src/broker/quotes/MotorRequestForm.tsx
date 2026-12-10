@@ -20,6 +20,7 @@ export function MotorRequestForm({
   starter,
   onChange,
   onSubmit,
+  onLoadApprovedTest,
   sections = ALL_SECTIONS,
   submitLabel = 'Get quotes',
   busy = false,
@@ -30,6 +31,8 @@ export function MotorRequestForm({
   starter: Readonly<QeMotorRequest>
   onChange: (field: Field, value: string) => void
   onSubmit: () => void
+  /** Prefills the Shareen / Picanto QE-approved test case (suburb+postal pair + ITC ID). */
+  onLoadApprovedTest?: () => void
   /** Limits the form to some sections, e.g. a Route step that only reviews the vehicle. */
   sections?: MotorFormSection[]
   submitLabel?: string
@@ -60,14 +63,14 @@ export function MotorRequestForm({
   const p = starter.policyholder
   const v = starter.vehicles[0]
   const preserved: Array<[string, string]> = [
-    ['ID number', p.idNumber],
     ['Licence code', p.licence?.code ? `${p.licence.code} (Code B)` : '–'],
     ['Licence issued', p.licence?.issueDate ?? '–'],
     ['No-claim years', String(p.noClaim?.noClaimYears ?? '–')],
     ['Insured years', String(p.noClaim?.insuredYears ?? '–')],
-    ['Vehicle colour', v.colour ?? '–'],
+    ['Night parking address', `${p.address.suburb} ${p.address.postalCode}`],
     ['Source', starter.source ?? '–'],
-    ['ITC consent', starter.hasITCConsent ? 'Yes (fictional sample value)' : 'No'],
+    ['ITC consent', starter.hasITCConsent ? 'Yes' : 'No'],
+    ['External payload', 'Thin shape (mead/year/colour/cover + policyholder)'],
   ]
 
   const errorCount = Object.keys(errors).length
@@ -81,20 +84,36 @@ export function MotorRequestForm({
           </p>
         )}
         {has('policyholder') && (
-          <Section title="Policyholder" actions={<DemoSampleBadge />}>
+          <Section
+            title="Policyholder"
+            actions={
+              <>
+                <DemoSampleBadge />
+                {onLoadApprovedTest && (
+                  <Button type="button" size="sm" variant="outline" onClick={onLoadApprovedTest}>
+                    Load Shareen QE test
+                  </Button>
+                )}
+              </>
+            }
+          >
             <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
               {text('name', 'Name', { autoComplete: 'given-name' })}
               {text('surname', 'Surname', { autoComplete: 'family-name' })}
+              {text('idNumber', 'SA ID number', { inputMode: 'numeric', hint: '13 digits — required for ITC score' })}
               {text('mobile', 'Mobile', { type: 'tel', inputMode: 'tel' })}
               {text('email', 'Email', { type: 'email', inputMode: 'email' })}
             </div>
           </Section>
         )}
         {has('address') && (
-          <Section title="Address">
+          <Section title="Risk / night parking address">
+            <p className="mb-2 text-[11px] text-navy-500">
+              QE validates night-parking suburb + postal together (QR037). Always pick a suburb from the list so the postal code matches — e.g. Greenstone Hill → 1609.
+            </p>
             <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[2fr_1.5fr_1fr]">
               {text('street', 'Street')}
-              <FieldShell label="Suburb" htmlFor="qe-suburb" error={errors.suburb} hint="Shared with Concierge · live QE address API next" required>
+              <FieldShell label="Suburb" htmlFor="qe-suburb" error={errors.suburb} hint="Must match postal code in QE suburb catalog" required>
                 <QeSuburbSelect
                   id="qe-suburb"
                   value={form.suburb}
@@ -114,9 +133,10 @@ export function MotorRequestForm({
         )}
         {(has('vehicle') || has('cover')) && (
           <Section title={has('vehicle') ? 'Private vehicle' : 'Cover'} actions={full ? undefined : <DemoSampleBadge />}>
-            <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2 lg:grid-cols-4">
               {has('vehicle') && text('meadCode', 'M&M code', { inputMode: 'numeric', hint: 'Mead & McGrouther code, 8 digits' })}
               {has('vehicle') && text('year', 'Model year', { inputMode: 'numeric' })}
+              {has('vehicle') && text('colour', 'Colour')}
               {has('cover') && (
                 <FieldShell label="Cover" htmlFor="qe-cover" error={errors.cover} required>
                   <select id="qe-cover" className={input} value={form.cover} aria-invalid={Boolean(errors.cover)} onChange={(e) => onChange('cover', e.target.value)}>
@@ -132,7 +152,12 @@ export function MotorRequestForm({
             </div>
           </Section>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {onLoadApprovedTest && (
+            <Button type="button" variant="outline" size={full ? 'lg' : 'md'} onClick={onLoadApprovedTest} disabled={busy}>
+              Load Shareen QE test
+            </Button>
+          )}
           <Button type="submit" variant="accent" size={full ? 'lg' : 'md'} disabled={busy}>
             {full && <Search />} {submitLabel}
           </Button>
@@ -141,8 +166,10 @@ export function MotorRequestForm({
 
       {full && (
         <aside className="space-y-4">
-          <Section title="Sample data kept in the request">
-            <p className="mb-3 text-[11px] text-navy-500">Supporting QE fields from the sample client. Fictional values, not editable in this demo.</p>
+          <Section title="Supporting fields in the request">
+            <p className="mb-3 text-[11px] text-navy-500">
+              Licence, NCB and parking defaults come from the loaded starter (Shareen QE test or sample). Night/day addresses copy the risk address above.
+            </p>
             <dl className="space-y-1.5 text-xs">
               {preserved.map(([k, val]) => (
                 <div key={k} className="flex justify-between gap-3">

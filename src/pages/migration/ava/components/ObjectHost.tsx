@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, FileText, Plane } from 'lucide-react'
 import { zar, type NeedsCallRow, type QuoteAlternative } from '../fixtures/poloRenewal'
 import type { AppearanceTheme, ObjectDescriptor } from '../types'
 import { avaWorkspaceStore } from '../avaWorkspaceStore'
+import { AvaChatQuoteCard } from './AvaChatQuoteCard'
 
 const AFRICAN_SUNSET = {
   burgundy: '#6D3245',
@@ -426,10 +427,23 @@ function Alternatives({
     highlightExcess?: boolean
     renewalTerms?: { monthlyPremium: number; basicExcess: number; courtesyCarDays: number }
     themeName?: string | null
+    request?: import('@/lib/qe/types').QeMotorRequest
+    result?: import('@/lib/qe/types').QeResult
+    vehicleSummary?: string | null
   }
   onPrepare?: (offerId: string) => void
   onSaveView?: () => void
 }) {
+  if (payload.request && payload.result) {
+    return (
+      <AvaChatQuoteCard
+        request={payload.request}
+        result={payload.result}
+        vehicleSummary={payload.vehicleSummary}
+      />
+    )
+  }
+
   if (payload.mode === 'multi_offer' && payload.renewalTerms) {
     const cols: CompareColumn[] = [
       { id: 'renewal', label: 'Renewal offer', terms: { ...payload.renewalTerms, sourceLabel: 'Renewal offer' } },

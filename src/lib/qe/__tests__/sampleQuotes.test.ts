@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
 import { SAMPLE_MOTOR_RESULT } from '@/data/qe/sampleMotorResult'
+import { SHAREEN_QE_TEST_REQUEST } from '@/data/qe/shareenQeTestRequest'
 import {
   basicExcess,
   buildMotorRequest,
@@ -9,6 +10,7 @@ import {
   formFromRequest,
   getSampleQuotes,
   isQuoted,
+  toQeExternalGenerateRequest,
   validateMotorForm,
   vehicleItem,
 } from '../sampleQuotes'
@@ -18,8 +20,37 @@ const NOW = new Date(2026, 10, 11, 18, 30, 0)
 describe('sample motor request', () => {
   it('prefills a valid form from the starter fixture', () => {
     const form = formFromRequest()
-    expect(form).toMatchObject({ name: 'Lerato', surname: 'Sample', meadCode: '12345678', year: '2020', cover: '0', postalCode: '3629' })
+    expect(form).toMatchObject({
+      name: 'Lerato',
+      surname: 'Sample',
+      idNumber: '8301075073084',
+      meadCode: '12345678',
+      year: '2020',
+      cover: '0',
+      postalCode: '3629',
+      colour: 'White',
+    })
     expect(validateMotorForm(form, NOW)).toEqual({})
+  })
+
+  it('prefills the Shareen QE-approved test case with a valid night suburb/postal pair', () => {
+    const form = formFromRequest(SHAREEN_QE_TEST_REQUEST)
+    expect(form).toMatchObject({
+      name: 'Shareen',
+      surname: 'Boughan',
+      idNumber: '9107160028084',
+      suburb: 'Greenstone Hill',
+      postalCode: '1609',
+      meadCode: '32105040',
+      year: '2013',
+    })
+    expect(validateMotorForm(form, NOW)).toEqual({})
+    const req = buildMotorRequest(form, SHAREEN_QE_TEST_REQUEST)
+    expect(req.policyholder.address).toMatchObject({ suburb: 'Greenstone Hill', postalCode: '1609' })
+    const external = toQeExternalGenerateRequest(req)
+    expect(Object.keys(external.vehicles[0]).sort()).toEqual(['colour', 'cover', 'meadCode', 'year'])
+    expect(external.vehicles[0]).not.toHaveProperty('nightAddress')
+    expect(external.policyholder.licence).not.toHaveProperty('expiryDate')
   })
 
   it('builds a new request from the current form values and leaves the fixture untouched', () => {
@@ -52,6 +83,14 @@ describe('sample motor request', () => {
       NOW,
     )
     expect(Object.keys(errors).sort()).toEqual(['email', 'meadCode', 'mobile', 'postalCode', 'surname', 'year'])
+  })
+
+  it('rejects Greenstone Hill paired with the Westville postal code (QR037)', () => {
+    const errors = validateMotorForm(
+      { ...formFromRequest(SHAREEN_QE_TEST_REQUEST), postalCode: '3629' },
+      NOW,
+    )
+    expect(errors.postalCode).toMatch(/valid QE pair/i)
   })
 
   it('maps cover codes to readable labels', () => {
