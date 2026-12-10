@@ -182,14 +182,35 @@ export function applyChatAnswer(
   return { draft: next, applied }
 }
 
+/** Chrome / chat status only — never echo ID numbers or full personal names (POPI). */
 export function draftSummary(draft: MotorQuoteForm): string {
+  const cover = draft.cover ? COVER_OPTIONS.find((c) => c.code === draft.cover)?.label ?? null : null
   const bits = [
-    [draft.name, draft.surname].filter(Boolean).join(' '),
-    draft.idNumber ? `ID ${draft.idNumber}` : null,
-    draft.suburb && draft.postalCode ? `${draft.suburb} ${draft.postalCode}` : draft.suburb || null,
-    draft.meadCode ? `M&M ${draft.meadCode}` : null,
-    draft.year || null,
-    draft.cover ? COVER_OPTIONS.find((c) => c.code === draft.cover)?.label ?? draft.cover : null,
+    draft.year ? `${draft.year} vehicle` : null,
+    cover,
+    draft.suburb?.trim() || null,
+    draft.meadCode ? 'M&M on file' : null,
+    draft.idNumber?.trim() ? 'ID on file' : null,
+    draft.name?.trim() || draft.surname?.trim() ? 'Client on file' : null,
   ].filter(Boolean)
   return bits.length ? bits.join(' · ') : 'No details yet'
+}
+
+/** Safe labels when listing which fields were captured (no values). */
+export function fieldCaptureLabel(field: QuoteIntakeField): string {
+  const labels: Record<QuoteIntakeField, string> = {
+    name: 'first name',
+    surname: 'surname',
+    idNumber: 'ID number',
+    mobile: 'mobile',
+    email: 'email',
+    street: 'street',
+    suburb: 'suburb',
+    postalCode: 'postal code',
+    meadCode: 'M&M code',
+    year: 'year',
+    colour: 'colour',
+    cover: 'cover',
+  }
+  return labels[field]
 }

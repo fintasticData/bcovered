@@ -99,7 +99,11 @@ export function MotorRequestForm({
             <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
               {text('name', 'Name', { autoComplete: 'given-name' })}
               {text('surname', 'Surname', { autoComplete: 'family-name' })}
-              {text('idNumber', 'SA ID number', { inputMode: 'numeric', hint: '13 digits — required for ITC score' })}
+              {text('idNumber', 'SA ID number', {
+                inputMode: 'numeric',
+                autoComplete: 'off',
+                hint: '13 digits — ITC only. Never shown in chat summaries or quote cards (POPI).',
+              })}
               {text('mobile', 'Mobile', { type: 'tel', inputMode: 'tel' })}
               {text('email', 'Email', { type: 'email', inputMode: 'email' })}
             </div>

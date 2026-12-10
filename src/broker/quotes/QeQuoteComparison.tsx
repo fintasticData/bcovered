@@ -26,8 +26,12 @@ export const excessText = (q: QeInsurerQuote) => {
 export function SubmittedRequestSummary({ request, onEdit }: { request: Readonly<QeMotorRequest>; onEdit: () => void }) {
   const p = request.policyholder
   const v = request.vehicles[0]
+  const initial = p.name?.trim()?.[0]
+  const client =
+    initial && p.surname?.trim() ? `${initial}. ${p.surname.trim()}` : p.surname?.trim() || 'On file'
   const rows: Array<[string, string]> = [
-    ['Client', `${p.name} ${p.surname}`],
+    ['Client', client],
+    ['ID / ITC', p.idNumber?.trim() ? 'On file (not shown)' : '–'],
     ['Suburb', p.address.suburb],
     ['Vehicle M&M code', v?.meadCode ?? '–'],
     ['Model year', v ? String(v.year) : '–'],

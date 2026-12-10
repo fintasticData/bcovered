@@ -40,8 +40,7 @@ export function AvaChatQuoteCard({
         sampleLabel: sampleLabel ?? (result.requestID === 246927 ? 'REFERENCE PACK — figures frozen at quotation time' : 'SAMPLE — not binding cover'),
         vehicleSummaryOverride: resolvedVehicle,
       })
-      const surname = request.policyholder.surname || 'client'
-      downloadBlob(uint8ToBlob(bytes), `QE-Quote-${result.requestID}-${surname}.pdf`)
+      downloadBlob(uint8ToBlob(bytes), `QE-Quote-${result.requestID}.pdf`)
     } catch (e) {
       setPdfError(e instanceof Error ? e.message : 'Could not build quote pack PDF')
     } finally {

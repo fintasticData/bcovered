@@ -16,6 +16,7 @@ import { isQeIntent, qeViaAva, type AvaQuoteInline } from '../services/qeViaAva'
 import {
   applyChatAnswer,
   draftSummary,
+  fieldCaptureLabel,
   intakePromptFor,
   isHideFormIntent,
   isRunDraftQuote,
@@ -311,7 +312,7 @@ export function AvaSideChat({
             patchAva(avaId, {
               pending: false,
               kind: 'quotes',
-              text: `Got it${applied.length ? ` (${applied.join(', ')})` : ''}.\n${draftSummary(draft)}\n\n${intakePromptFor(missing, draft)}`,
+              text: `Got it${applied.length ? ` (${applied.map(fieldCaptureLabel).join(', ')})` : ''}.\n${draftSummary(draft)}\n\n${intakePromptFor(missing, draft)}`,
               actions: [
                 { id: 'show-form', label: 'Show form', tool: 'qe.show_form' },
                 { id: 'run-draft', label: 'Run quote', tool: 'qe.generate_quote' },

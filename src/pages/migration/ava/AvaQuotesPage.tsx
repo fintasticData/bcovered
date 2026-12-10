@@ -14,14 +14,30 @@ import { cn } from '@/lib/utils'
 import { AvaSideChat } from './components/AvaSideChat'
 import { draftSummary } from './services/quoteIntake'
 
+const EMPTY_DRAFT: MotorQuoteForm = {
+  name: '',
+  surname: '',
+  idNumber: '',
+  mobile: '',
+  email: '',
+  street: '',
+  suburb: '',
+  postalCode: '',
+  meadCode: '',
+  year: '',
+  colour: '',
+  cover: '0',
+}
+
 /**
  * Ava Quotes — chat-guided intake by default, optional motor form beside chat.
  * Both paths share one draft and submit to QE (Live when Live book + unlocked).
+ * Header status is POPI-safe (no ID digits / full names).
  */
 export default function AvaQuotesPage() {
   const [showForm, setShowForm] = useState(false)
   const [starter] = useState(() => SHAREEN_QE_TEST_REQUEST)
-  const [draft, setDraft] = useState<MotorQuoteForm>(() => formFromRequest(SHAREEN_QE_TEST_REQUEST))
+  const [draft, setDraft] = useState<MotorQuoteForm>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<MotorFormErrors>({})
   const [formBusy, setFormBusy] = useState(false)
   const [formSubmitTick, setFormSubmitTick] = useState(0)
@@ -95,7 +111,7 @@ export default function AvaQuotesPage() {
         {showForm && (
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <p className="mb-2 text-[11px] text-navy-600">
-              Optional form — edits sync with chat. Submit runs the same QE path Ava uses.
+              Optional form — edits sync with chat. ID is used for ITC only and is not shown in chat summaries.
             </p>
             <MotorRequestForm
               form={draft}

@@ -294,11 +294,14 @@ function askedFields(request: Readonly<QeMotorRequest>): DetailField[] {
 
 function policyholderPublic(request: Readonly<QeMotorRequest>): DetailField[] {
   const p = request.policyholder
-  const id = p.idNumber
-  const masked = id.length >= 6 ? `${id.slice(0, 6)}******${id.slice(-1)}` : '******'
+  // POPI: never show ID digits on customer/broker comparison surfaces. ITC uses ID server-side only.
+  const initial = p.name?.trim()?.[0]
+  const surname = p.surname?.trim()
+  const displayName =
+    initial && surname ? `${initial}. ${surname}` : surname || (initial ? `${initial}.` : 'On file')
   return [
-    { label: 'Name', value: `${p.name} ${p.surname}`, group: 'policyholder' },
-    { label: 'Identifier', value: masked, group: 'policyholder' },
+    { label: 'Client', value: displayName, group: 'policyholder' },
+    { label: 'ID / ITC', value: p.idNumber?.trim() ? 'Verified for quote (not shown)' : 'Not provided', group: 'policyholder' },
     { label: 'Suburb', value: p.address.suburb, group: 'policyholder' },
   ]
 }
