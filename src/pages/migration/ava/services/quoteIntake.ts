@@ -106,7 +106,11 @@ export function applyChatAnswer(
   const cover = coverFromText(trimmed)
 
   const set = (field: QuoteIntakeField, value: string) => {
-    next[field] = value as MotorQuoteForm[typeof field]
+    if (field === 'cover') {
+      next.cover = value as CoverCode
+    } else {
+      next[field] = value
+    }
     applied.push(field)
   }
 
@@ -169,8 +173,6 @@ export function applyChatAnswer(
   if (suburbPostal && !preferred) {
     set('suburb', suburbPostal[1].trim())
     set('postalCode', suburbPostal[2])
-  } else if (postalMatch && preferred === 'suburb') {
-    // suburb answer may include postal
   }
 
   if (!applied.length && preferred && trimmed.length >= 2) {

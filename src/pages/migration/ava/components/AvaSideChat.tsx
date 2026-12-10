@@ -106,7 +106,6 @@ export function AvaSideChat({
   variant = 'rail',
   quoteDraft,
   onQuoteDraftChange,
-  showQuoteForm = false,
   onToggleQuoteForm,
   formSubmitTick = 0,
   onFormSubmitSettled,
