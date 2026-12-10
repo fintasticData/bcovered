@@ -146,20 +146,24 @@ export function QuoteFlowPanel({
 
   const continueFromSource = () => {
     setError(null)
-    if (source === 'manual') setStep('manual')
-    else if (source === 'live') setError('Live QE is locked until QE_LIVE_ENABLED is set on Edge secrets and Live category is active. Use Demo or QE · Test.')
-    else {
-      // QE Test defaults to the approved Shareen / Picanto case (valid night suburb+postal + ITC ID).
-      if (isQeNetworkSource(source)) {
-        setStarter(SHAREEN_QE_TEST_REQUEST)
-        setDraft(formFromRequest(SHAREEN_QE_TEST_REQUEST))
-      } else {
-        setStarter(SAMPLE_MOTOR_REQUEST)
-        setDraft(formFromRequest(SAMPLE_MOTOR_REQUEST))
-      }
-      setErrors({})
-      setStep('request')
+    if (source === 'manual') {
+      setStep('manual')
+      return
     }
+    if (source === 'live' && category === 'sample') {
+      setError('Live QE cannot run against the Demo book. Switch to Production / Live category, or use QE · Test.')
+      return
+    }
+    // QE Test/Live defaults to the approved Shareen / Picanto case (valid night suburb+postal + ITC ID).
+    if (isQeNetworkSource(source)) {
+      setStarter(SHAREEN_QE_TEST_REQUEST)
+      setDraft(formFromRequest(SHAREEN_QE_TEST_REQUEST))
+    } else {
+      setStarter(SAMPLE_MOTOR_REQUEST)
+      setDraft(formFromRequest(SAMPLE_MOTOR_REQUEST))
+    }
+    setErrors({})
+    setStep('request')
   }
 
   const persistComparison = async (next: Submission) => {
@@ -389,7 +393,7 @@ export function QuoteFlowPanel({
                 3629. Use <strong>Load Shareen QE test</strong> to reset.
               </>
             ) : source === 'live' ? (
-              <>Live QE sends authorised insurer requests. Requires Live category and QE_LIVE_ENABLED.</>
+              <>Live QE sends authorised insurer requests. Requires Live category; proxy live unlock is on by default.</>
             ) : (
               <>Fixed SAMPLE premiums do not change when you edit the request — they demonstrate the comparison layout only. Never calls QE.</>
             )}

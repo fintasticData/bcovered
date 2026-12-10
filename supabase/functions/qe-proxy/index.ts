@@ -7,6 +7,8 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const QE_API_URL = (Deno.env.get('QE_API_URL') ?? '').replace(/\/+$/, '')
 const QE_API_KEY = Deno.env.get('QE_API_KEY') ?? ''
 const CONFIGURED = Boolean(QE_API_URL && QE_API_KEY)
+/** Live quoting on by default after QE sign-off; set QE_LIVE_ENABLED=false to lock again. */
+const LIVE_ENABLED = (Deno.env.get('QE_LIVE_ENABLED') ?? 'true') === 'true'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -188,7 +190,12 @@ app.get('/health', (c) =>
   c.json(
     {
       configured: CONFIGURED,
-      secrets: { QE_API_URL: Boolean(QE_API_URL), QE_API_KEY: Boolean(QE_API_KEY) },
+      live_enabled: LIVE_ENABLED,
+      secrets: {
+        QE_API_URL: Boolean(QE_API_URL),
+        QE_API_KEY: Boolean(QE_API_KEY),
+        QE_LIVE_ENABLED: LIVE_ENABLED,
+      },
       // Host only — never the full partner path with partner id if avoidable; still useful for ops
       api_host: QE_API_URL ? (() => {
         try {
@@ -201,7 +208,7 @@ app.get('/health', (c) =>
         generate: `POST ${GENERATE_PATH}`,
         result: `GET ${RESULT_PATH}/{requestID}`,
       },
-      note: 'API key is never returned. Generate is /QE/api/v1/request/external/generate when the partner URL has no /QE suffix.',
+      note: 'API key is never returned. Generate is /QE/api/v1/request/external/generate when the partner URL has no /QE suffix. Live quoting is unlocked unless QE_LIVE_ENABLED=false.',
     },
     200,
     CORS,
@@ -254,11 +261,10 @@ app.post('/generate', async (c) => {
     return c.json({ error: 'Live QE is blocked for the sample book. Switch to Live category or use Test.' }, 403, CORS)
   }
 
-  // Production live quoting stays off until explicitly unlocked via secret
-  const liveUnlocked = Deno.env.get('QE_LIVE_ENABLED') === 'true'
-  if (environment === 'live' && !liveUnlocked) {
+  // Live quoting unlocked by default; set Edge secret QE_LIVE_ENABLED=false to re-lock
+  if (environment === 'live' && !LIVE_ENABLED) {
     return c.json({
-      error: 'Live QE quoting is not enabled. Set Edge secret QE_LIVE_ENABLED=true only after QE sign-off.',
+      error: 'Live QE quoting is locked. Set Edge secret QE_LIVE_ENABLED=true (or remove =false) after QE sign-off.',
     }, 403, CORS)
   }
 

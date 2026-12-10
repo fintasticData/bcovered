@@ -13,6 +13,17 @@ import { useMe } from '@/api/hooks'
 import { avaWorkspaceStore } from '../avaWorkspaceStore'
 import { migrationTurn } from '../services/migrationTurn'
 import { isQeIntent, qeViaAva, type AvaQuoteInline } from '../services/qeViaAva'
+import {
+  applyChatAnswer,
+  draftSummary,
+  intakePromptFor,
+  isHideFormIntent,
+  isRunDraftQuote,
+  isShowFormIntent,
+  isStartQuoteIntake,
+  nextMissingField,
+  type QuoteIntakeField,
+} from '../services/quoteIntake'
 import { resolveCapabilities } from '../services/availability'
 import { seedStarters } from '../services/themeCatalogue'
 import { getPoloFixture } from '../services/renewalJourney'
@@ -21,6 +32,9 @@ import { chipToComposer, contextChips, type ChipAction } from '../services/conte
 import { classifyViewIntent, VIEW_CATALOGUE } from '../services/leadsBook'
 import { viewChoiceFallback } from '../services/openView'
 import type { ViewDomain } from '../services/leadsBook'
+import type { MotorQuoteForm } from '@/lib/qe/types'
+import type { QeMotorRequest } from '@/lib/qe/types'
+import { validateMotorForm } from '@/lib/qe/sampleQuotes'
 
 type ChatMsg =
   | { id: string; role: 'user'; text: string }
@@ -39,11 +53,24 @@ type ChatMsg =
 const CHAT_STARTERS = ['What can you do here?', 'Explain basic excess in plain language', 'How much more is that per year?']
 
 const QUOTE_STARTERS = [
+  'Start a new quote',
+  'Show form',
   'Preview QE246927',
   'Run sample motor quotes',
   'Is QE connected?',
-  'Get insurer quotes for the Picanto',
 ]
+
+type AvaSideChatProps = {
+  variant?: 'rail' | 'simple' | 'quotes'
+  quoteDraft?: MotorQuoteForm
+  onQuoteDraftChange?: (draft: MotorQuoteForm) => void
+  showQuoteForm?: boolean
+  onToggleQuoteForm?: (open: boolean) => void
+  /** Incremented by parent form Submit — triggers the same QE run as “run quote”. */
+  formSubmitTick?: number
+  onFormSubmitSettled?: () => void
+  buildQuoteRequest?: () => QeMotorRequest
+}
 
 function applyTurnObjects(local: {
   context: import('@/copilot/api').TurnContext
@@ -75,7 +102,16 @@ type SendOpts = {
   modelId?: string | null
 }
 
-export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' | 'quotes' }) {
+export function AvaSideChat({
+  variant = 'rail',
+  quoteDraft,
+  onQuoteDraftChange,
+  showQuoteForm = false,
+  onToggleQuoteForm,
+  formSubmitTick = 0,
+  onFormSubmitSettled,
+  buildQuoteRequest,
+}: AvaSideChatProps) {
   const simple = variant === 'simple'
   const quotes = variant === 'quotes'
   const bare = simple || quotes
@@ -88,7 +124,10 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [showMore, setShowMore] = useState(false)
+  const [intakeField, setIntakeField] = useState<QuoteIntakeField | null>(null)
+  const [intakeActive, setIntakeActive] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
+  const lastFormTick = useRef(0)
 
   useEffect(() => {
     seedStarters()
@@ -107,6 +146,14 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages.length])
+
+  useEffect(() => {
+    if (!quotes || !formSubmitTick || formSubmitTick === lastFormTick.current) return
+    lastFormTick.current = formSubmitTick
+    void send('run quote from form', { source: 'chip' }).finally(() => onFormSubmitSettled?.())
+    // intentionally only when parent form submits
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formSubmitTick])
 
   const role = me?.role ?? 'visitor'
   const activeTab = snap.state.tabs.find((t) => t.id === snap.state.activeTabId) ?? null
@@ -171,27 +218,146 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
     })
     avaWorkspaceStore.setPersistIdentity({ tenantId: tenantScope, userId: actorUserId, category })
     try {
-      // Ava Quotes — dedicated mode (separate from Chat/Work); comparison renders in the thread.
+      // Ava Quotes — chat fill and/or form; comparison renders in the thread.
       if (quotes) {
         const helpOnly =
-          /^(what can|help|how (do|does)|explain quotes?)/i.test(trimmed) && !isQeIntent(trimmed)
+          /^(what can|help|how (do|does)|explain quotes?)/i.test(trimmed) &&
+          !isQeIntent(trimmed) &&
+          !isStartQuoteIntake(trimmed) &&
+          !isRunDraftQuote(trimmed) &&
+          !isShowFormIntent(trimmed) &&
+          !isHideFormIntent(trimmed)
+
+        if (isShowFormIntent(trimmed)) {
+          onToggleQuoteForm?.(true)
+          patchAva(avaId, {
+            pending: false,
+            kind: 'quotes',
+            text: 'Form is open beside chat. Edits stay in sync — submit there or keep answering me.',
+            actions: [
+              { id: 'start-intake', label: 'Start chat fill', tool: 'qe.intake_start' },
+              { id: 'run-draft', label: 'Run quote', tool: 'qe.generate_quote' },
+            ],
+          })
+          return
+        }
+
+        if (isHideFormIntent(trimmed)) {
+          onToggleQuoteForm?.(false)
+          patchAva(avaId, {
+            pending: false,
+            kind: 'quotes',
+            text: 'Back to chat fill. Say “start a new quote” and I’ll ask for each detail.',
+          })
+          return
+        }
+
         if (helpOnly) {
           patchAva(avaId, {
             pending: false,
             kind: 'quotes',
             text: [
-              'This is Ava Quotes — a special mode for motor insurer quotes (QE).',
-              'It stays separate from Chat and Work, but sits next to Chat so you can switch quickly.',
-              'Try “Preview QE246927” for the decision-first pack, “Run sample motor quotes”, or “Is QE connected?”',
+              'This is Ava Quotes — motor insurer quotes via QE.',
+              'Chat fill: say “start a new quote” and answer one field at a time.',
+              'Optional form: say “show form” (or use the Form toggle) to edit yourself.',
+              'Live book + unlocked QE → live insurer requests; otherwise Test / sample.',
+              'Also: “Preview QE246927”, “Run sample motor quotes”, or “Is QE connected?”',
             ].join(' '),
             actions: [
+              { id: 'start-intake', label: 'Start chat fill', tool: 'qe.intake_start' },
+              { id: 'show-form', label: 'Show form', tool: 'qe.show_form' },
               { id: 'preview-246927', label: 'Preview QE246927', tool: 'qe.preview_246927' },
-              { id: 'run-sample-quote', label: 'Run sample QE quote', tool: 'qe.generate_quote' },
               { id: 'qe-status', label: 'Is QE connected?', tool: 'qe.get_quote_status' },
             ],
           })
           return
         }
+
+        // Guided chat intake — collect fields before generate
+        if (quoteDraft && onQuoteDraftChange && (isStartQuoteIntake(trimmed) || (intakeActive && !isQeIntent(trimmed) && !isRunDraftQuote(trimmed)))) {
+          let draft = quoteDraft
+          if (isStartQuoteIntake(trimmed)) {
+            setIntakeActive(true)
+            const first = nextMissingField(draft)
+            setIntakeField(first)
+            patchAva(avaId, {
+              pending: false,
+              kind: 'quotes',
+              text: `Let’s fill the quote in chat.\nCurrent: ${draftSummary(draft)}\n\n${intakePromptFor(first, draft)}`,
+              actions: [
+                { id: 'show-form', label: 'Prefer the form?', tool: 'qe.show_form' },
+                { id: 'run-draft', label: 'Run quote now', tool: 'qe.generate_quote' },
+              ],
+            })
+            return
+          }
+
+          const { draft: nextDraft, applied, note } = applyChatAnswer(draft, trimmed, intakeField)
+          if (applied.length) {
+            onQuoteDraftChange(nextDraft)
+            draft = nextDraft
+          }
+          const missing = nextMissingField(draft)
+          setIntakeField(missing)
+          setIntakeActive(true)
+          if (!applied.length && note) {
+            patchAva(avaId, {
+              pending: false,
+              kind: 'quotes',
+              text: `${note}\n\n${intakePromptFor(intakeField ?? missing, draft)}`,
+            })
+            return
+          }
+          if (missing) {
+            patchAva(avaId, {
+              pending: false,
+              kind: 'quotes',
+              text: `Got it${applied.length ? ` (${applied.join(', ')})` : ''}.\n${draftSummary(draft)}\n\n${intakePromptFor(missing, draft)}`,
+              actions: [
+                { id: 'show-form', label: 'Show form', tool: 'qe.show_form' },
+                { id: 'run-draft', label: 'Run quote', tool: 'qe.generate_quote' },
+              ],
+            })
+            return
+          }
+          // Complete — offer run
+          patchAva(avaId, {
+            pending: false,
+            kind: 'quotes',
+            text: intakePromptFor(null, draft),
+            actions: [
+              { id: 'run-draft', label: 'Run quote', tool: 'qe.generate_quote' },
+              { id: 'show-form', label: 'Review on form', tool: 'qe.show_form' },
+            ],
+          })
+          return
+        }
+
+        const runDraft =
+          Boolean(quoteDraft && buildQuoteRequest) &&
+          (isRunDraftQuote(trimmed) || /from form/i.test(trimmed) || (intakeActive && Object.keys(validateMotorForm(quoteDraft!)).length === 0 && /^(yes|go|ok|run)\b/i.test(trimmed)))
+
+        const customRequest =
+          runDraft && quoteDraft && buildQuoteRequest && Object.keys(validateMotorForm(quoteDraft)).length === 0
+            ? buildQuoteRequest()
+            : undefined
+
+        if (runDraft && quoteDraft && !customRequest) {
+          const missing = nextMissingField(quoteDraft)
+          setIntakeActive(true)
+          setIntakeField(missing)
+          patchAva(avaId, {
+            pending: false,
+            kind: 'quotes',
+            text: `Still missing details.\n${draftSummary(quoteDraft)}\n\n${intakePromptFor(missing, quoteDraft)}`,
+            actions: [
+              { id: 'show-form', label: 'Show form', tool: 'qe.show_form' },
+              { id: 'start-intake', label: 'Continue chat fill', tool: 'qe.intake_start' },
+            ],
+          })
+          return
+        }
+
         const qe = await qeViaAva({
           text: trimmed,
           category,
@@ -201,8 +367,11 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
           tenantScope,
           requestedExcess: getPoloFixture().requestedExcess ?? null,
           force: true,
+          request: customRequest,
+          preferLive: category === 'live',
         })
         if (qe) {
+          if (customRequest) setIntakeActive(false)
           applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
           patchAva(avaId, {
             pending: false,
@@ -217,7 +386,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
         patchAva(avaId, {
           pending: false,
           kind: 'quotes',
-          text: 'I could not start a quote run. Try “Preview QE246927” or “Run sample motor quotes”.',
+          text: 'I could not start a quote run. Try “Start a new quote”, “Preview QE246927”, or “Run sample motor quotes”.',
         })
         return
       }
@@ -692,7 +861,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
                   result={m.quote.result}
                   vehicleSummary={m.quote.vehicleSummary}
                   sampleLabel={
-                    m.quote.mode === 'qe_test'
+                    m.quote.mode === 'qe_test' || m.quote.mode === 'qe_live'
                       ? null
                       : m.quote.mode === 'qe_reference'
                         ? 'REFERENCE PACK — figures frozen at quotation time'
@@ -790,7 +959,7 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
             id="ava-composer"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={quotes ? 'Ask Ava for motor quotes…' : 'Ask Ava…'}
+            placeholder={quotes ? (intakeActive ? 'Answer the next detail…' : 'Start a new quote, or ask Ava…') : 'Ask Ava…'}
             disabled={busy}
             className="min-h-11 min-w-0 flex-1 rounded-xl border border-navy-200 px-3 py-2.5 text-sm outline-none focus:border-brand-400 sm:min-h-0 sm:py-2"
           />

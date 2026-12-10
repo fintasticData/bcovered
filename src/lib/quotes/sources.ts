@@ -1,4 +1,4 @@
-/** How a quote comparison was produced. Demo sources never call QE. Test uses QE sandbox; Live needs QE_LIVE_ENABLED. */
+/** How a quote comparison was produced. Demo sources never call QE. Test uses QE sandbox; Live needs live book + unlocked proxy. */
 export type QuoteSource = 'sample_fixed' | 'sample_ai' | 'manual' | 'test' | 'live'
 
 export const QUOTE_SOURCE_LABEL: Record<QuoteSource, string> = {
@@ -14,12 +14,13 @@ export const QUOTE_SOURCE_HELP: Record<QuoteSource, string> = {
   sample_ai: 'Russ asks fal to invent a full SAMPLE comparison. Still not binding cover. Never calls QE.',
   manual: 'You type insurer, product and premium yourself (broker capture).',
   test: 'QE External Quote API using Test mode. Requires Edge secrets QE_API_URL and QE_API_KEY. Use QE-approved test records only.',
-  live: 'Actual authorised insurer requests. Blocked until QE_LIVE_ENABLED is set and Live category is active.',
+  live: 'Actual authorised insurer requests. Requires Live category and unlocked QE proxy (QE_LIVE_ENABLED).',
 }
 
-/** Demo sources always on. Test is available in UI (server still needs secrets). Live stays gated. */
+/** Demo, Manual, Test, and Live are selectable in UI. Server still enforces live book + live unlock. */
 export function isQuoteSourceEnabled(source: QuoteSource): boolean {
-  return source !== 'live'
+  void source
+  return true
 }
 
 export function isQeNetworkSource(source: QuoteSource): source is 'test' | 'live' {

@@ -163,8 +163,10 @@ export function chipToComposer(action: ChipAction): { text: string; domain?: str
   if (action.tool === 'records.overview') return { text: 'What do we know about this client?' }
   if (action.tool === 'ava.workspace.save_template') return { text: 'Save reusable view' }
   if (action.tool === 'ava.workspace.show_templates') return { text: 'Show my templates' }
-  if (action.tool === 'qe.generate_quote') return { text: 'Run sample motor quotes' }
+  if (action.tool === 'qe.generate_quote') return { text: action.id === 'run-draft' ? 'Run quote' : 'Run sample motor quotes' }
   if (action.tool === 'qe.preview_246927') return { text: 'Preview QE246927' }
   if (action.tool === 'qe.get_quote_status') return { text: 'Is QE connected?' }
+  if (action.tool === 'qe.intake_start') return { text: 'Start a new quote' }
+  if (action.tool === 'qe.show_form') return { text: 'Show form' }
   return { text: action.label }
 }

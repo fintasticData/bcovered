@@ -61,6 +61,7 @@ export function QeIntegrationPanel() {
   }
 
   const configured = health?.configured === true
+  const liveOn = health?.live_enabled !== false
   const envLabel = category === 'live' ? 'Live book' : 'Demo / sample book'
 
   return (
@@ -72,7 +73,8 @@ export function QeIntegrationPanel() {
           </h3>
           <p className="mt-0.5 text-xs text-navy-600">
             Credentials live in Supabase Edge secrets (<span className="font-mono">QE_API_URL</span>,{' '}
-            <span className="font-mono">QE_API_KEY</span>). The key is never shown here.
+            <span className="font-mono">QE_API_KEY</span>). Live unlocked unless{' '}
+            <span className="font-mono">QE_LIVE_ENABLED=false</span>. The key is never shown here.
           </p>
         </div>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>
@@ -85,6 +87,7 @@ export function QeIntegrationPanel() {
 
       <dl className="grid gap-2 sm:grid-cols-2 text-xs">
         <Stat label="Credentials configured" value={configured ? 'Yes' : 'No'} ok={configured} />
+        <Stat label="QE Live unlocked" value={liveOn ? 'Yes' : 'No'} ok={liveOn} />
         <Stat label="API host" value={health?.api_host ?? '—'} />
         <Stat label="Workspace book" value={envLabel} />
         <Stat label="QE_API_URL set" value={health?.secrets.QE_API_URL ? 'Yes' : 'No'} ok={health?.secrets.QE_API_URL} />

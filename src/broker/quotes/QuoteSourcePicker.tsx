@@ -1,4 +1,4 @@
-import { Lock, Sparkles, ClipboardList, Database, FlaskConical } from 'lucide-react'
+import { Radio, Sparkles, ClipboardList, Database, FlaskConical } from 'lucide-react'
 import {
   isQuoteSourceEnabled,
   QUOTE_SOURCE_HELP,
@@ -12,7 +12,7 @@ const ICONS: Record<QuoteSource, typeof Sparkles> = {
   sample_fixed: Database,
   manual: ClipboardList,
   test: FlaskConical,
-  live: Lock,
+  live: Radio,
 }
 
 const ORDER: QuoteSource[] = ['sample_ai', 'sample_fixed', 'manual', 'test', 'live']

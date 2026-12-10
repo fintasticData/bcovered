@@ -17,7 +17,9 @@ export class QeApiError extends Error {
 
 export interface QeHealth {
   configured: boolean
-  secrets: { QE_API_URL: boolean; QE_API_KEY: boolean }
+  /** True when Edge allows environment=live (default on; false only if QE_LIVE_ENABLED=false). */
+  live_enabled?: boolean
+  secrets: { QE_API_URL: boolean; QE_API_KEY: boolean; QE_LIVE_ENABLED?: boolean }
   api_host: string | null
   endpoints: { generate: string; result: string }
   note?: string

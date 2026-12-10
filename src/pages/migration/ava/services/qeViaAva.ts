@@ -26,7 +26,7 @@ export type AvaQuoteInline = {
   request: QeMotorRequest
   result: QeResult
   vehicleSummary?: string | null
-  mode: 'qe_test' | 'qe_sample' | 'qe_reference'
+  mode: 'qe_test' | 'qe_live' | 'qe_sample' | 'qe_reference'
   requestID: number | null
   sourceLabel: string
 }
@@ -109,7 +109,7 @@ function buildQuoteObject(args: {
     instanceId: crypto.randomUUID(),
     component: 'quote_alternatives',
     dataRef: `qe-${args.requestID}`,
-    freshness: args.mode === 'qe_test' ? 'live' : 'snapshot',
+    freshness: args.mode === 'qe_test' || args.mode === 'qe_live' ? 'live' : 'snapshot',
     payload: {
       ...args.mapped,
       requestedExcess: args.requestedExcess ?? null,
@@ -136,6 +136,10 @@ export async function qeViaAva(input: {
   requestedExcess?: number | null
   /** Ava Quotes mode — run quotes even without explicit QE wording. */
   force?: boolean
+  /** Custom motor request (chat/form intake). Defaults to Shareen test / sample fixtures. */
+  request?: QeMotorRequest
+  /** Prefer live when book is live and proxy unlocks it; otherwise test. */
+  preferLive?: boolean
 }): Promise<
   | (TurnResult & {
       objects: ObjectDescriptor[]
@@ -145,7 +149,7 @@ export async function qeViaAva(input: {
     })
   | null
 > {
-  if (!input.force && !isQeIntent(input.text)) return null
+  if (!input.force && !isQeIntent(input.text) && !input.request) return null
 
   const correlation_id = crypto.randomUUID()
   const run = startRun({
@@ -165,8 +169,12 @@ export async function qeViaAva(input: {
     if (STATUS_RE.test(input.text)) {
       const health = await qeApi.health()
       finishRun(run.id, { status: 'completed', result_count: 1, steps: [{ label: 'qe.health', status: 'completed' }] })
+      const liveBit =
+        health.live_enabled === false
+          ? ' Live quoting is locked (QE_LIVE_ENABLED=false).'
+          : ' Live quoting is unlocked for the Live book.'
       const reply = health.configured
-        ? `QE is configured (${health.api_host ?? 'host set'}). Generate → ${health.endpoints.generate}; result → ${health.endpoints.result}. Secrets present: URL=${health.secrets.QE_API_URL}, KEY=${health.secrets.QE_API_KEY}.${health.note ? ` ${health.note}` : ''}`
+        ? `QE is configured (${health.api_host ?? 'host set'}). Generate → ${health.endpoints.generate}; result → ${health.endpoints.result}. Secrets present: URL=${health.secrets.QE_API_URL}, KEY=${health.secrets.QE_API_KEY}.${liveBit}${health.note ? ` ${health.note}` : ''}`
         : `QE secrets are not configured yet (QE_API_URL / QE_API_KEY). I can still run a labelled sample quote comparison here, or open Preview QE246927 for the decision-first pack.`
       return {
         copilot: 'ava',
@@ -185,7 +193,7 @@ export async function qeViaAva(input: {
     }
 
     // Frozen DoD pack — same figures as the broker sample motor comparison.
-    if (PREVIEW_246927_RE.test(input.text)) {
+    if (!input.request && PREVIEW_246927_RE.test(input.text)) {
       const request = structuredClone(QE246927_REQUEST) as QeMotorRequest
       const result = structuredClone(QE246927_RESULT) as QeResult
       const mapped = mapQuotes(result, input.requestedExcess ?? undefined)
@@ -247,15 +255,24 @@ export async function qeViaAva(input: {
     let mode: AvaQuoteInline['mode'] = 'qe_sample'
     let result: QeResult
     let requestID: number | null = null
-    // QE Test uses the approved Shareen / Picanto case (valid night suburb+postal + ITC ID).
-    // Demo/sample fallback keeps the fictional Lerato fixture.
-    let request = structuredClone(SAMPLE_MOTOR_REQUEST) as QeMotorRequest
+    // Custom intake → caller request; else Shareen test fixture; sample fallback → Lerato.
+    let request = structuredClone(
+      input.request ?? (input.preferLive || input.category === 'live' ? SHAREEN_QE_TEST_REQUEST : SAMPLE_MOTOR_REQUEST),
+    ) as QeMotorRequest
 
     try {
       const health = await qeApi.health()
       if (health.configured) {
-        request = toQeExternalGenerateRequest(SHAREEN_QE_TEST_REQUEST) as QeMotorRequest
-        const environment: QeCallEnvironment = 'test'
+        if (!input.request) {
+          request = toQeExternalGenerateRequest(SHAREEN_QE_TEST_REQUEST) as QeMotorRequest
+        } else {
+          request = toQeExternalGenerateRequest(request) as QeMotorRequest
+        }
+        const wantLive =
+          (input.preferLive === true || input.category === 'live') &&
+          input.category === 'live' &&
+          health.live_enabled !== false
+        const environment: QeCallEnvironment = wantLive ? 'live' : 'test'
         const validation = await qeApi.validate(request)
         if (!validation.valid) {
           throw new Error(validation.errors.join(' ') || 'QE validation failed')
@@ -264,17 +281,19 @@ export async function qeViaAva(input: {
           environment,
           data_category: input.category,
           request,
-          idempotency_key: `ava-mig:${input.threadId}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}:v2`,
+          idempotency_key: `ava-mig:${environment}:${input.threadId}:${request.policyholder.idNumber}:${request.vehicles[0]?.meadCode}:v3`,
         })
         requestID = generated.requestID
         result = await pollQeResult(requestID, { timeoutMs: 90_000, intervalMs: 2500 })
-        mode = 'qe_test'
+        mode = environment === 'live' ? 'qe_live' : 'qe_test'
       } else {
+        if (!input.request) request = structuredClone(SAMPLE_MOTOR_REQUEST) as QeMotorRequest
         result = getSampleQuotes(request)
         requestID = result.requestID
       }
     } catch {
       // Auth or network — still deliver sample so Ava stays useful for visitors
+      if (!input.request) request = structuredClone(SAMPLE_MOTOR_REQUEST) as QeMotorRequest
       result = getSampleQuotes(request)
       requestID = result.requestID
       mode = 'qe_sample'
@@ -282,12 +301,14 @@ export async function qeViaAva(input: {
 
     const mapped = mapQuotes(result, input.requestedExcess ?? undefined)
     const label =
-      mode === 'qe_test'
-        ? `QE test request #${requestID}`
-        : `Demo sample quotes (QE request #${requestID}) — not live insurer binding`
+      mode === 'qe_live'
+        ? `QE live request #${requestID}`
+        : mode === 'qe_test'
+          ? `QE test request #${requestID}`
+          : `Demo sample quotes (QE request #${requestID}) — not live insurer binding`
     const reply =
-      mode === 'qe_test'
-        ? `Ran QE (${result.completedInsurers}/${result.expectedInsurers} insurers, status ${result.status}). ${mapped.matches.length} match(es), ${mapped.alternatives.length} alternative(s), ${mapped.unknown.length} unknown/pending.`
+      mode === 'qe_live' || mode === 'qe_test'
+        ? `Ran QE ${mode === 'qe_live' ? 'Live' : 'Test'} (${result.completedInsurers}/${result.expectedInsurers} insurers, status ${result.status}). ${mapped.matches.length} match(es), ${mapped.alternatives.length} alternative(s), ${mapped.unknown.length} unknown/pending.`
         : `QE live/test was unavailable or not configured, so I ran the labelled sample motor quote set (${mapped.all.length} insurer rows). Say “is QE connected?” to check secrets, or “Preview QE246927” for the decision-first pack. ${mapped.matches.length ? `${mapped.matches.length} match the requested excess.` : ''}`.trim()
 
     const quoteInline: AvaQuoteInline = {
@@ -301,7 +322,13 @@ export async function qeViaAva(input: {
     finishRun(run.id, {
       status: 'completed',
       result_count: mapped.all.length,
-      steps: [{ label: mode === 'qe_test' ? 'qe.generate+poll' : 'qe.sample', status: 'completed', detail: label }],
+      steps: [
+        {
+          label: mode === 'qe_live' || mode === 'qe_test' ? 'qe.generate+poll' : 'qe.sample',
+          status: 'completed',
+          detail: label,
+        },
+      ],
     })
 
     return {
@@ -313,9 +340,9 @@ export async function qeViaAva(input: {
           {
             clause: input.text,
             status: 'retrieved',
-            title: mode === 'qe_test' ? 'QE quotes' : 'Sample QE quotes',
+            title: mode === 'qe_live' ? 'QE live quotes' : mode === 'qe_test' ? 'QE quotes' : 'Sample QE quotes',
             summary: reply,
-            job: mode === 'qe_test' ? 'qe.generate_quote' : 'qe.compare_quotes',
+            job: mode === 'qe_live' || mode === 'qe_test' ? 'qe.generate_quote' : 'qe.compare_quotes',
             data: { requestID, mode, mapped },
           },
           input.category,

@@ -116,7 +116,16 @@
 }
 
 .ava-mig-shell.ava-quotes-bare .ava-chat-bare-main {
-  max-width: 56rem;
+  max-width: 72rem;
+}
+
+.ava-quotes-dual {
+  width: 100%;
+  min-height: 0;
+}
+
+.ava-quotes-dual.with-form .ava-quotes-dual-body {
+  min-height: 0;
 }
 
 .ava-chat-bare-main > * {
