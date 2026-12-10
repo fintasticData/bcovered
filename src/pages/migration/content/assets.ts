@@ -13,6 +13,8 @@ export const migAssets = {
     'car-insurance': '/migration/images/cover-car.png',
     'home-contents-insurance': '/migration/images/cover-home-contents.png',
     'building-insurance': '/migration/images/cover-building.png',
+    'pets-insurance': '/migration/images/cover-pets.png',
+    'vehicle-tracking': '/migration/images/cover-vehicle-tracking.png',
   },
   productFeature: {
     'car-insurance': '/migration/images/product-car.jpg',

@@ -16,6 +16,11 @@ export const brand = {
 
 export type ProductSlug = 'car-insurance' | 'home-contents-insurance' | 'building-insurance'
 
+export type CoverChoiceSlug =
+  | ProductSlug
+  | 'pets-insurance'
+  | 'vehicle-tracking'
+
 export const products: {
   slug: ProductSlug
   label: string
@@ -54,6 +59,26 @@ export const products: {
     body:
       'Your property is one of your most valuable assets, and it deserves strong, reliable protection. BCovered gives you access to building insurance options that cover the physical structure of your home against life’s unexpected events, from storms and floods to fire or accidental damage.',
     href: `${MIGRATION_BASE}/building-insurance`,
+  },
+]
+
+/** Home “Choose Your Cover” tiles — includes quote products plus partner / coming-soon options. */
+export const coverChoices: {
+  slug: CoverChoiceSlug
+  shortLabel: string
+  href?: string
+  comingSoon?: boolean
+}[] = [
+  ...products.map((p) => ({ slug: p.slug as CoverChoiceSlug, shortLabel: p.shortLabel, href: p.href })),
+  {
+    slug: 'pets-insurance',
+    shortLabel: 'Pets',
+    comingSoon: true,
+  },
+  {
+    slug: 'vehicle-tracking',
+    shortLabel: 'Vehicle Tracking',
+    href: `${MIGRATION_BASE}/cartrack`,
   },
 ]
 

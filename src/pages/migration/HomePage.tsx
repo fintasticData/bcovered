@@ -5,12 +5,12 @@ import {
   about,
   benefits,
   cartrack,
+  coverChoices,
   faqs,
   howItWorks,
   MIGRATION_BASE,
   newsItems,
   partners,
-  products,
   reviews,
 } from './content/site'
 
@@ -61,14 +61,35 @@ export default function MigrationHomePage() {
           <h2 className="mig-title">Choose Your Cover</h2>
           <p className="mig-lead">What type of insurance do you want to compare?</p>
           <div className="mig-cover-grid">
-            {products.map((p) => (
-              <Link key={p.slug} to={p.href} className="mig-cover-card">
-                <div className="mig-cover-art">
-                  <img src={migAssets.covers[p.slug]} alt="" />
-                </div>
-                <h3>{p.shortLabel}</h3>
-              </Link>
-            ))}
+            {coverChoices.map((p) => {
+              const art = (
+                <>
+                  <div className="mig-cover-art">
+                    <img src={migAssets.covers[p.slug]} alt="" />
+                  </div>
+                  <h3>{p.shortLabel}</h3>
+                  {p.comingSoon ? <span className="mig-cover-soon">Coming soon</span> : null}
+                </>
+              )
+
+              if (p.comingSoon || !p.href) {
+                return (
+                  <div
+                    key={p.slug}
+                    className="mig-cover-card mig-cover-card-soon"
+                    aria-disabled="true"
+                  >
+                    {art}
+                  </div>
+                )
+              }
+
+              return (
+                <Link key={p.slug} to={p.href} className="mig-cover-card">
+                  {art}
+                </Link>
+              )
+            })}
           </div>
           <p className="mig-fine" style={{ marginTop: '1.35rem' }}>
             Need a recovery tracker or dashcam for car cover?{' '}
