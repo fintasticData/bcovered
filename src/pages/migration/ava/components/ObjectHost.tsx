@@ -440,6 +440,15 @@ function Alternatives({
         request={payload.request}
         result={payload.result}
         vehicleSummary={payload.vehicleSummary}
+        sampleLabel={
+          payload.mode === 'qe_test'
+            ? null
+            : payload.mode === 'qe_reference'
+              ? 'REFERENCE PACK — figures frozen at quotation time'
+              : payload.demo
+                ? 'SAMPLE — not binding cover'
+                : null
+        }
       />
     )
   }

@@ -691,6 +691,13 @@ export function AvaSideChat({ variant = 'rail' }: { variant?: 'rail' | 'simple' 
                   request={m.quote.request}
                   result={m.quote.result}
                   vehicleSummary={m.quote.vehicleSummary}
+                  sampleLabel={
+                    m.quote.mode === 'qe_test'
+                      ? null
+                      : m.quote.mode === 'qe_reference'
+                        ? 'REFERENCE PACK — figures frozen at quotation time'
+                        : 'SAMPLE — not binding cover'
+                  }
                 />
               )}
               {quotes && m.actions && m.actions.length > 0 && !m.pending && (
