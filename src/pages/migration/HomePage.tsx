@@ -120,7 +120,7 @@ export default function MigrationHomePage() {
             </div>
             <div className="mig-form-actions" style={{ marginTop: '1.35rem' }}>
               <Link className="mig-btn mig-btn-navy" to={cartrack.href}>
-                View Cartrack packages <ArrowRight size={16} />
+                Explore Trackers packages <ArrowRight size={16} />
               </Link>
               <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/car-insurance#tracking-device`}>
                 Tracking &amp; car cover <ArrowRight size={16} />
@@ -172,8 +172,8 @@ export default function MigrationHomePage() {
             })}
           </div>
           <p className="mig-fine">
-            Every insurance partner we work with holds a valid FSP license and undergoes a thorough internal vetting
-            process to ensure they align with our compliance requirements and quality benchmarks.
+            Insurance partners on our panel hold valid FSP licences and are vetted for compliance. Cartrack is our
+            tracking partner featured under Trackers.
           </p>
         </div>
       </section>
@@ -254,7 +254,7 @@ export default function MigrationHomePage() {
               Compare quotes in under 3 minutes <ArrowRight size={18} />
             </Link>
             <Link className="mig-btn mig-btn-ghost" to={cartrack.href}>
-              Cartrack tracking &amp; dashcams <ArrowRight size={16} />
+              Trackers — Cartrack packages <ArrowRight size={16} />
             </Link>
           </div>
         </div>

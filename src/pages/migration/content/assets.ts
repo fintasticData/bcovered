@@ -1,5 +1,12 @@
 /** Local asset paths for the /migration public clone (sourced from www.bcovered.co.za). */
 
+const CARTRACK_MEDIA_BASE =
+  'https://cgwgmzpcrvimoqaxgoop.supabase.co/storage/v1/object/public/media-images/CarTrack'
+
+function cartrackMedia(...segments: string[]) {
+  return `${CARTRACK_MEDIA_BASE}/${segments.map(encodeURIComponent).join('/')}`
+}
+
 export const migAssets = {
   logoLight: '/migration/logo-light.png',
   logoDark: '/migration/logo-dark.png',
@@ -32,6 +39,16 @@ export const migAssets = {
     Dialdirect: '/migration/partners/dialdirect.png',
     Virseker: '/migration/partners/virseker.png',
     'Auto & General': '/migration/partners/auto-general.png',
+    Cartrack: cartrackMedia('Logo + Guidelines', 'Copy of logo_main_horiz.svg'),
+  },
+  cartrack: {
+    logoHoriz: cartrackMedia('Logo + Guidelines', 'Copy of logo_main_horiz.svg'),
+    logoVert: cartrackMedia('Logo + Guidelines', 'Copy of logo_main_vert.svg'),
+    logoWhiteHoriz: cartrackMedia('Logo + Guidelines', 'Copy of logo_white_horiz.svg'),
+    roadVision: cartrackMedia('Photos', 'BC-Road Camera_Small.png'),
+    dualVision: cartrackMedia('Photos', 'Road Vision - Dual Camera_Front_Small.png'),
+    app: cartrackMedia('Photos', 'Cartrack App.png'),
+    lifestyle: cartrackMedia('Photos', 'Dual Vision Lifestyle_2 - Copy.jpg'),
   },
   benefitIcons: [
     '/migration/icons/save-money.png',

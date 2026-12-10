@@ -77,7 +77,7 @@ export const coverChoices: {
   },
   {
     slug: 'vehicle-tracking',
-    shortLabel: 'Vehicle Tracking',
+    shortLabel: 'Trackers',
     href: `${MIGRATION_BASE}/cartrack`,
   },
 ]
@@ -88,6 +88,7 @@ export const partners = [
   { name: 'Dialdirect', color: '#e65100' },
   { name: 'Virseker', color: '#00897b' },
   { name: 'Auto & General', color: '#c62828' },
+  { name: 'Cartrack', color: '#F47735' },
 ]
 
 export const benefits = [
@@ -250,10 +251,15 @@ export const carTrackingDevice = {
   partnerHref: `${MIGRATION_BASE}/cartrack`,
 }
 
-/** Cartrack partner brochure content for /migration/cartrack — prices Incl. VAT; T&Cs apply. */
+/**
+ * Cartrack Trackers page — BCovered Page Copy (4 Dec 2026).
+ * Prices Incl. VAT; 36-month rental + 10% annual increase. T&Cs apply.
+ * Outbound landing has no linked API — a click is a referral handoff only.
+ */
 export const cartrack = {
   href: `${MIGRATION_BASE}/cartrack`,
   brochurePdf: '/migration/docs/BCovered_Cartrack_Brochure.pdf',
+  landingUrl: 'https://landing.cartrack.co.za/cartrack-x-bcovered/',
   partner: {
     name: 'Cartrack',
     phone: '011 250 3000',
@@ -262,10 +268,10 @@ export const cartrack = {
     address: '13 Keyes Ave, Rosebank, Johannesburg',
   },
   hero: {
-    eyebrow: 'Cartrack partner',
-    title: 'World-class technology that puts you in control',
+    eyebrow: 'Trackers',
+    title: 'Tracking and dashcams from Cartrack',
     lead:
-      'All your vehicles’ information in one place. The Cartrack app and next-level dashcams protect you, your drivers, and vehicles with tracking, alerts, and clear video evidence.',
+      'Protect your vehicle with wireless tags, live GPS tracking, and Vision cameras. Explore the packages below, download the brochure, or continue to Cartrack to get started.',
   },
   trust: {
     recoveries: '100,000+',
@@ -273,226 +279,80 @@ export const cartrack = {
     subscribers: '3,000,000+',
     subscribersLabel: 'subscribers worldwide',
     body:
-      'Cartrack is a global leader and South Africa’s most trusted technology company. Rely on a strong track record of experience, innovation and success for peace of mind.',
+      'Cartrack is a global leader and South Africa\u2019s most trusted technology company. Rely on a strong track record of experience, innovation and success for peace of mind.',
   },
-  appAccess: [
-    {
-      title: 'Live location, trip history and driver insights',
-      body:
-        'Know where your vehicle is at any time, share live locations with loved ones or drivers, and review past trips. Gain driving behaviour reports to improve safety and efficiency, helping lower fuel and maintenance costs. Stay informed with a detailed activity feed showing your average speed and any recent alerts.',
-    },
-    {
-      title: 'Prove your innocence in an accident',
-      body:
-        'Easily download video footage via the Cartrack App, based on date and time, to back up your case and exonerate yourself in the event of an accident.',
-    },
-    {
-      title: 'Fight insurance scams and speed up claims',
-      body:
-        'Ensure you have the evidence you need. Dashcam footage eliminates long-winded insurance investigations, proving your innocence and speeding up the claims process.',
-    },
-    {
-      title: 'Gain unmatched visibility with live streaming',
-      body:
-        'Keep an eye on the people you care about. Livestream video and audio in real time through the Cartrack App, offering peace of mind wherever they are.',
-    },
-    {
-      title: 'Capture life’s priceless on-the-road moments',
-      body:
-        'Record your most memorable drives. Whether it’s scenic routes or unforgettable moments, your dashcam will ensure you never miss a beat of your journey.',
-    },
-  ],
   capabilities: [
     {
-      title: 'TAG Wireless device',
-      body:
-        'A wireless asset tag with anti-jamming technology for enhanced visibility in low or no-network areas. Discreetly installed on assets of any size for an extra layer of protection.',
+      title: 'Cartrack Tag',
+      body: 'Wireless device with anti-jamming technology and 24/7 stolen vehicle recovery.',
     },
     {
-      title: 'Vehicle Recovery',
-      body:
-        'More than 100,000 stolen vehicles recovered in the past decade — a proven legacy of trust, innovation, and relentless success.',
+      title: 'Quick Silver',
+      body: 'Live GPS tracking, trip history, mobile app access, and 24/7 recovery support.',
     },
     {
-      title: 'Crash Detection',
-      body:
-        'If your car is in an accident, Cartrack can immediately dispatch emergency response services and inform your emergency contacts.',
+      title: 'Road Vision',
+      body: 'Road-facing camera with live streaming and remote footage requests.',
     },
     {
-      title: 'CarWatch',
-      body:
-        'An early warning system that alerts Cartrack when your vehicle moves or is tampered with without your knowledge — so they can contact you and proactively improve recovery chances.',
-    },
-    {
-      title: 'Protector',
-      body:
-        'Top-class medical and roadside assistance at the touch of a button in the Cartrack App — ambulance or fuel assistance when you need help.',
-    },
-    {
-      title: 'Vision Dashcams',
-      body:
-        'Road and cabin facing, cloud-powered dashcams for unmatched safety and protection for you, your family, and your vehicles.',
-    },
-    {
-      title: 'Logbook',
-      body:
-        'Manage SARS paperwork with ease. Distinguish professional and personal trips and automate monthly reports.',
+      title: 'Dual Vision',
+      body: 'Road-facing and in-cabin cameras with live streaming and remote footage requests.',
     },
   ],
-  dashcamPlans: [
+  packages: [
     {
-      name: 'Quick Silver Vision 1',
-      monthly: 'R299',
-      data: '500 MB',
-      highlights: ['Front facing camera', 'Stolen vehicle recovery', 'Mobile app', 'Logbook'],
-    },
-    {
-      name: 'Quick Silver Vision 1 + Panic',
-      monthly: 'R320',
-      data: '500 MB',
-      highlights: ['Front facing camera', 'Event button', 'Recovery', 'Mobile app'],
-    },
-    {
-      name: 'Quick Silver Vision 2',
-      monthly: 'R399',
-      data: '2 GB',
-      highlights: ['Front + driver camera', 'Live stream with audio', 'Platform download'],
-    },
-    {
-      name: 'Quick Silver Vision 2 + Panic',
-      monthly: 'R420',
-      data: '2 GB',
-      highlights: ['Dual cameras', 'Panic / event button', 'Live stream', 'Platform download'],
-    },
-    {
-      name: 'Quick Gold Vision 1',
-      monthly: 'R309',
-      data: '500 MB',
-      highlights: ['Front facing camera', 'Recovery', 'Mobile app', 'Logbook'],
-    },
-    {
-      name: 'Quick Gold Vision 1 + Panic',
-      monthly: 'R330',
-      data: '500 MB',
-      highlights: ['Front facing camera', 'Event button', 'Recovery', 'Mobile app'],
-    },
-    {
-      name: 'Quick Gold Vision 2',
-      monthly: 'R409',
-      data: '2 GB',
-      highlights: ['Front + driver camera', 'Live stream with audio', 'Platform download'],
-    },
-    {
-      name: 'Quick Gold Vision 2 + Panic',
-      monthly: 'R430',
-      data: '2 GB',
-      highlights: ['Dual cameras', 'Panic / event button', 'Live stream', 'Platform download'],
-    },
-    {
-      name: 'Road Vision Dual · Vision 1 + TAG',
-      monthly: 'R229',
-      data: '500 MB',
-      cash: { upfront: 'R1 699', monthly: 'R199' },
-      highlights: ['Front facing camera', 'TAG wireless unit', 'Recovery', 'Mobile app'],
-    },
-    {
-      name: 'Quick Management Vision 1 + TAG + Panic',
-      monthly: 'R359',
-      data: '2 GB',
-      cash: { upfront: 'R2 999', monthly: 'R279' },
-      highlights: ['Front camera', 'TAG', 'Event button', 'Live stream'],
-    },
-    {
-      name: 'Quick Management Vision 2 + TAG',
-      monthly: 'R389',
-      data: '500 MB',
-      cash: { upfront: 'R3 199', monthly: 'R259' },
-      highlights: ['Dual cameras', 'TAG wireless unit', 'Platform download'],
-    },
-    {
-      name: 'Quick Management Vision 2 + TAG + Panic',
-      monthly: 'R410',
-      data: '500 MB',
-      highlights: ['Dual cameras', 'TAG', 'Event button', 'Platform download'],
-    },
-    {
-      name: 'Quick Management Vision 2 + TAG (higher data)',
-      monthly: 'R499',
-      data: '2 GB',
-      cash: { upfront: 'R3 499', monthly: 'R329' },
-      highlights: ['Dual cameras', 'TAG', 'Live stream', '2 GB data'],
-    },
-    {
-      name: 'Quick Management Vision 2 + TAG + Panic (higher data)',
-      monthly: 'R520',
-      data: '2 GB',
-      highlights: ['Dual cameras', 'TAG', 'Event button', '2 GB data'],
-    },
-  ],
-  trackingPlans: [
-    {
-      name: 'TAG',
+      id: 'cartrack-tag',
+      name: 'Cartrack Tag',
       monthly: 'R89',
-      cash: { hardware: 'R799', monthly: 'R79' },
-      highlights: ['Wireless anti-jamming', 'Stolen vehicle recovery', 'Call-centre location'],
+      kind: 'tracking' as const,
+      imageKey: null,
+      highlights: [
+        'Wireless device',
+        'Anti-jamming technology',
+        '24/7 stolen vehicle recovery',
+      ],
     },
     {
+      id: 'quick-silver',
       name: 'Quick Silver',
       monthly: 'R179',
-      cash: { hardware: 'R1 699', monthly: 'R149' },
-      highlights: ['Live GPS', 'Telematics', 'Crash detection', 'Mobile app', 'Logbook'],
+      kind: 'tracking' as const,
+      imageKey: null,
+      highlights: [
+        'Live GPS tracking',
+        'Trip history',
+        'Mobile app',
+        '24/7 stolen vehicle recovery',
+      ],
     },
     {
-      name: 'Quick Silver + TAG',
+      id: 'road-vision',
+      name: 'Road Vision',
       monthly: 'R229',
-      cash: { hardware: 'R2 199', monthly: 'R219' },
-      highlights: ['Quick Silver features', 'TAG wireless unit', 'Anti-jamming'],
+      kind: 'camera' as const,
+      imageKey: 'roadVision' as const,
+      highlights: [
+        'Road-facing camera',
+        'Live streaming',
+        'Remote footage requests',
+      ],
     },
     {
-      name: 'Quick Silver + Panic Button',
-      monthly: 'R200',
-      highlights: ['Quick Silver features', 'Panic / event support'],
-    },
-    {
-      name: 'Quick Gold',
-      monthly: 'R189',
-      cash: { hardware: 'R1 999', monthly: 'R179' },
-      highlights: ['Live GPS', 'Telematics', 'Crash detection', 'Mobile app', 'Logbook'],
-    },
-    {
-      name: 'Quick Gold + TAG',
-      monthly: 'R239',
-      cash: { hardware: 'R2 399', monthly: 'R229' },
-      highlights: ['Quick Gold features', 'TAG wireless unit', 'Anti-jamming'],
-    },
-    {
-      name: 'Quick Gold + Panic Button',
-      monthly: 'R210',
-      highlights: ['Quick Gold features', 'Panic / event support'],
+      id: 'dual-vision',
+      name: 'Dual Vision',
+      monthly: 'R359',
+      kind: 'camera' as const,
+      imageKey: 'dualVision' as const,
+      highlights: [
+        'Road-facing and in-cabin cameras',
+        'Live streaming',
+        'Remote footage requests',
+      ],
     },
   ],
-  valueAdds: {
-    dashcam: [
-      { name: 'Lifetime Maintenance Warranty', price: 'R60' },
-      { name: 'Top-Up Data (500MB)', price: 'R30' },
-      { name: 'CarWatch', price: 'Value-add' },
-      { name: 'Protector (Roadside Assistance and Legal)', price: 'Value-add' },
-    ],
-    tracking: [
-      { name: 'Protector (Roadside Assistance and Legal)', price: 'R75' },
-      { name: 'Lifetime Maintenance Warranty', price: 'R30' },
-      { name: 'CarWatch', price: 'Value-add' },
-    ],
-  },
+  contractNote: '36-month rental agreement. Prices increase by 10% annually.',
   pricingNote:
-    'Monthly service and rental fees are for a minimum of 36 months where shown. Terms & Conditions apply. All prices quoted include VAT at 15%.',
-  sharedFeatures: [
-    'Stolen vehicle recovery',
-    'Vehicle location through call centre',
-    'Power event notification',
-    'Mobile app',
-    'Logbook',
-  ],
+    'Monthly rental shown Incl. VAT at 15%. Subject to a minimum 36-month rental agreement with a 10% annual increase. Terms & Conditions apply. Continuing to Cartrack opens their landing page — it is not a submitted application, booked installation, or earned commission.',
 }
 
 export type NavLinkItem = { label: string; to: string; children?: undefined }
@@ -507,7 +367,7 @@ export const nav: NavItem[] = [
     label: 'Our Solutions',
     children: [
       ...products.map((p) => ({ label: p.label, to: p.href })),
-      { label: 'Cartrack', to: `${MIGRATION_BASE}/cartrack` },
+      { label: 'Trackers', to: `${MIGRATION_BASE}/cartrack` },
     ],
   },
   { label: 'News', to: `${MIGRATION_BASE}/news` },

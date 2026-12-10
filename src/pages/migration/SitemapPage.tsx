@@ -6,7 +6,7 @@ const links = [
   { to: MIGRATION_BASE, label: 'Home' },
   { to: `${MIGRATION_BASE}/about-us`, label: 'About Us' },
   ...products.map((p) => ({ to: p.href, label: p.label })),
-  { to: `${MIGRATION_BASE}/cartrack`, label: 'Cartrack' },
+  { to: `${MIGRATION_BASE}/cartrack`, label: 'Trackers' },
   { to: `${MIGRATION_BASE}/news`, label: 'News' },
   { to: `${MIGRATION_BASE}/contact-us`, label: 'Contact Us' },
   { to: `${MIGRATION_BASE}/pi`, label: 'Personal Information' },
