@@ -19,7 +19,7 @@ function BCoveredMark({ onDark }: { onDark?: boolean }) {
     />
   )
   if (!onDark) return mark
-  return <span className="inline-flex rounded-md bg-white px-2 py-1 shadow-sm">{mark}</span>
+  return <span className="bcovered-mark-chip inline-flex rounded-md bg-white px-2 py-1 shadow-sm">{mark}</span>
 }
 
 export function ReportHeader({
@@ -60,15 +60,15 @@ export function ReportHeader({
 
   return (
     <header className="summary-block overflow-hidden rounded-xl bg-[var(--brand-primary,#243665)] px-5 py-5 text-white">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="sq-header-top flex flex-wrap items-start justify-between gap-2">
         <BCoveredMark onDark />
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-[var(--brand-accent,#8BD8BD)] uppercase">
+        <p className="sq-eyebrow text-[10px] font-semibold tracking-[0.14em] text-[var(--brand-accent,#8BD8BD)] uppercase">
           Personal insurance
         </p>
       </div>
       <h1 className="[font-family:var(--font-heading)] mt-4 text-2xl font-bold leading-tight sm:text-3xl">{view.headline}</h1>
-      <p className="mt-1 text-sm text-white/80">{view.subheadline}</p>
-      <p className="mt-3 text-xs text-[var(--brand-accent,#8BD8BD)]">
+      <p className="sq-sub mt-1 text-sm text-white/80">{view.subheadline}</p>
+      <p className="sq-meta mt-3 text-xs text-[var(--brand-accent,#8BD8BD)]">
         Quote reference {view.reference} · {view.quoteDateLabel}
         {sampleLabel ? ` · ${sampleLabel}` : ''}
       </p>
@@ -79,7 +79,7 @@ export function ReportHeader({
 export function ExecutiveSummary({ view }: { view: QuotePresentation }) {
   const m = view.metrics
   return (
-    <section className="summary-block grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Summary metrics">
+    <section className="sq-metrics summary-block grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Summary metrics">
       <Metric
         label="Lowest monthly premium"
         value={m.lowestMonthlyPremium != null ? formatQuoteRand(m.lowestMonthlyPremium) : '—'}
@@ -97,15 +97,15 @@ export function ExecutiveSummary({ view }: { view: QuotePresentation }) {
 function Metric({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="metric-card rounded-xl border border-navy-800/10 bg-white px-3 py-3">
-      <p className="text-[11px] tracking-wide text-navy-500 uppercase">{label}</p>
-      <p
+      <span className="sq-label text-[11px] tracking-wide text-navy-500 uppercase">{label}</span>
+      <span
         className={cn(
-          '[font-family:var(--font-heading)] mt-1 text-xl font-bold tabular-nums',
-          accent ? 'text-emerald-700' : 'text-[var(--brand-primary,#243665)]',
+          'sq-value [font-family:var(--font-heading)] mt-1 block text-xl font-bold tabular-nums',
+          accent ? 'is-accent text-emerald-700' : 'text-[var(--brand-primary,#243665)]',
         )}
       >
         {value}
-      </p>
+      </span>
     </div>
   )
 }
@@ -113,8 +113,8 @@ function Metric({ label, value, accent }: { label: string; value: string; accent
 export function AssetProfile({ view }: { view: QuotePresentation }) {
   return (
     <section className="asset-profile rounded-xl border border-navy-800/10 bg-mist/40 px-4 py-3">
-      <p className="section-heading text-[11px] font-semibold tracking-wide text-navy-500 uppercase">Your vehicle</p>
-      <p className="mt-1 text-base font-semibold text-navy-900">{view.vehicleSummary}</p>
+      <p className="sq-kicker section-heading text-[11px] font-semibold tracking-wide text-navy-500 uppercase">Your vehicle</p>
+      <p className="sq-vehicle mt-1 text-base font-semibold text-navy-900">{view.vehicleSummary}</p>
       {view.insuredAmount != null ? (
         <p className="mt-1 text-xs text-navy-600">Insured amount {formatQuoteRand(view.insuredAmount)}</p>
       ) : (
@@ -127,41 +127,47 @@ export function AssetProfile({ view }: { view: QuotePresentation }) {
 export function PremiumChart({ view }: { view: QuotePresentation }) {
   if (!view.priced.length) return null
   return (
-    <section aria-label="Premium comparison">
+    <section className="sq-offers" aria-label="Premium comparison">
       <h2 className="section-heading text-sm font-semibold text-navy-900">Your insurance options</h2>
-      <ul className="mt-3 space-y-3">
-        {view.priced.map((o) => (
-          <li key={o.quoteID} className="insurer-card">
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-                <InsurerLogoMark name={o.displayName} imageUrl={o.insurerImage} size="sm" />
-                {o.displayName}
-                {o.lowestPremium && (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                    Lowest premium
-                  </span>
-                )}
-              </span>
-              <span className="tabular-nums">
-                <span className="text-base font-bold text-navy-900">{formatQuoteRand(o.monthlyPremium)}</span>
-                <span className="ml-1 text-[11px] text-navy-500">per month</span>
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-navy-100">
-              <div
-                className={cn(
-                  'h-full rounded-full',
-                  o.lowestPremium ? 'bg-[var(--brand-accent,#8BD8BD)]' : 'bg-[var(--brand-primary,#243665)]',
-                )}
-                style={{ width: `${Math.max(o.premiumBarPct, 8)}%` }}
-              />
-            </div>
-            <p className="mt-1 text-right text-xs text-navy-600">
-              Excess {o.basicExcess != null ? formatQuoteRand(o.basicExcess) : 'Not supplied'}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <table className="sq-offer-table mt-3 w-full border-collapse text-sm">
+        <thead>
+          <tr>
+            <th scope="col">Insurer</th>
+            <th scope="col" className="text-right">
+              Monthly premium
+            </th>
+            <th scope="col" className="text-right">
+              Vehicle excess
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.priced.map((o) => (
+            <tr key={o.quoteID} className="sq-offer-row insurer-card border-b border-navy-800/10">
+              <td className="py-2.5 pr-2 align-middle">
+                <div className="sq-offer-insurer flex items-center gap-2 font-semibold text-navy-900">
+                  <InsurerLogoMark name={o.displayName} imageUrl={o.insurerImage} size="sm" />
+                  <span>{o.displayName}</span>
+                  {o.lowestPremium ? <span className="sq-badge">Lowest premium</span> : null}
+                </div>
+                <div className="sq-bar mt-1.5 hidden h-1.5 overflow-hidden rounded-full bg-navy-100 sm:block" aria-hidden>
+                  <span
+                    className={cn('block h-full rounded-full', o.lowestPremium ? 'is-lowest bg-[var(--brand-accent,#8BD8BD)]' : 'bg-[var(--brand-primary,#243665)]')}
+                    style={{ width: `${Math.max(o.premiumBarPct, 8)}%` }}
+                  />
+                </div>
+              </td>
+              <td className="sq-offer-premium py-2.5 px-2 text-right align-middle font-bold tabular-nums text-navy-900">
+                {formatQuoteRand(o.monthlyPremium)}
+                <span className="sq-unit ml-1 text-[11px] font-normal text-navy-500">per month</span>
+              </td>
+              <td className="sq-offer-excess py-2.5 pl-2 text-right align-middle tabular-nums text-navy-700">
+                {o.basicExcess != null ? formatQuoteRand(o.basicExcess) : 'Not supplied'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   )
 }
@@ -230,7 +236,7 @@ export function ComparisonMatrix({ view }: { view: QuotePresentation }) {
 
 export function UnquotedBanner({ offer }: { offer: UnquotedOfferView }) {
   return (
-    <div className="mt-3 flex gap-2 rounded-xl border border-navy-800/10 bg-navy-50/80 px-3 py-2 text-sm text-navy-800">
+    <div className="unquoted-banner mt-3 flex gap-2 rounded-xl border border-navy-800/10 bg-navy-50/80 px-3 py-2 text-sm text-navy-800">
       <InsurerLogoMark name={offer.displayName} imageUrl={offer.insurerImage} size="sm" />
       <div>
         <p className="font-semibold">
@@ -245,7 +251,7 @@ export function UnquotedBanner({ offer }: { offer: UnquotedOfferView }) {
 export function InsightPanel({ view }: { view: QuotePresentation }) {
   if (!view.comparisonHint && !view.unquoted.length) return null
   return (
-    <section className="rounded-xl border border-navy-800/10 bg-mist/50 px-4 py-3">
+    <section className="sq-insight rounded-xl border border-navy-800/10 bg-mist/50 px-4 py-3">
       <h2 className="section-heading text-sm font-semibold text-navy-900">Worth considering</h2>
       {view.comparisonHint && <p className="mt-1 text-sm text-navy-800">{view.comparisonHint}</p>}
       {view.unquoted.length > 0 && (
@@ -328,7 +334,7 @@ export function QuickLeadOffer({ view }: { view: QuotePresentation }) {
 
 export function AssetDetailsList({ view }: { view: QuotePresentation }) {
   return (
-    <section>
+    <section className="sq-details">
       <h2 className="section-heading text-sm font-semibold text-navy-900">Details used for your quote</h2>
       <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {view.askedFields.map((f) => (
@@ -353,7 +359,7 @@ export function AssetDetailsList({ view }: { view: QuotePresentation }) {
 
 export function BrokerContact({ view }: { view: QuotePresentation }) {
   return (
-    <section className="rounded-xl border border-navy-800/10 px-4 py-3">
+    <section className="sq-broker rounded-xl border border-navy-800/10 px-4 py-3">
       <h2 className="section-heading text-sm font-semibold text-navy-900">Your B-Covered broker</h2>
       <p className="mt-1 text-sm text-navy-700">Personal assistance with your insurance selection.</p>
       <p className="mt-2 text-sm text-navy-800">{view.nextStep}</p>
