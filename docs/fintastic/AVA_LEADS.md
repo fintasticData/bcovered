@@ -63,7 +63,7 @@ ALTER TABLE lead_prospects ALTER COLUMN email DROP NOT NULL;
 | Secret | Role |
 | --- | --- |
 | `BCOVERED_FAL_API_KEY` | Required for live fal OpenRouter calls (fallback name `FAL_KEY`) |
-| `BCOVERED_FAL_LLM_MODEL` | Optional reader override (retired `google/gemini-2.5-flash` is ignored) |
+| `BCOVERED_FAL_LLM_MODEL` | Optional reader override — set to `google/gemini-3.8-flash`. Retired `google/gemini-2.5-flash` is ignored by `pickModel` in `fal-ai`, `ava-leads-worker`, and `lead-research` |
 | `AVA_LEADS_CRON_SECRET` / `GROWTH_CRON_SECRET` | Cron ticks without a user JWT |
 | Or DB | `ava_leads_platform_secrets.secret_key = AVA_LEADS_CRON_SECRET` |
 
