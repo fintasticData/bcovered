@@ -74,6 +74,7 @@ When parity is reached, `/migration/app` becomes the primary live entry. Legacy 
 
 ## Related
 
+- Fintastic Switchboard Hub: [`SWITCHBOARD.md`](SWITCHBOARD.md) · `/migration/app/switchboard`
 - Capability inventory: [`CAPABILITY_INVENTORY.md`](CAPABILITY_INVENTORY.md)
 - Connections contract: [`CONNECTIONS_LAYER.md`](CONNECTIONS_LAYER.md)
 - Ava Leads (first E2E bulk path): [`AVA_LEADS.md`](AVA_LEADS.md)

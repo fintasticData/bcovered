@@ -107,6 +107,7 @@ Capability Progress:
 - **Live broker work** → `copilot-agent` + `authorizeCapabilityLocal` + `bcovered-mcp` + RPC (`x-data-category`).
 - **Migration proof** → `migrationTurn` + `runTool` + runLog until Edge job exists; keep `mcp_status: demo-only`.
 - **Surface** → `capabilityGate` → `SurfaceSpec`; refuse demo tools when `environment === 'live'`.
+- **Switchboard** (`/migration/app/switchboard` Hub / future modes) → navigate or initiate only via registered destinations and MCP capabilities; never invent tile actions. See `docs/fintastic/SWITCHBOARD.md`.
 
 ## Chat contracts
 
@@ -135,6 +136,7 @@ Run RAP when any of these appear:
 | Ava Surface | `/ava/surface` | Inspect → Capabilities / Gaps; live refuse demo |
 | Broker desk | `/broker/ava-desk` | Same Migration desk inside shell |
 | Shell Ava | Broker left panel → Ava | Chat / Findings / Approvals / Results / Jobs |
+| Switchboard Hub | `/migration/app/switchboard` · Hub tab | Dense icon grid; honest collection/job/DEMO badges |
 | Toggles | `/broker/systems/agents` | Connections enable/disable vs runtime gate |
 
 ## SQL reporting rule

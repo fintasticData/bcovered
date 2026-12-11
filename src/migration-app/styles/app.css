@@ -222,6 +222,110 @@
   color: var(--brand-primary, #243665);
 }
 
+/* Fintastic Switchboard Hub — dense icon grid */
+.mig-switchboard {
+  margin: 0 0 1rem;
+}
+
+.mig-switchboard-head {
+  margin-bottom: 0.85rem;
+}
+
+.mig-switchboard-head .eyebrow {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-primary, #243665);
+  font-family: var(--font-heading, 'Arial Narrow', Arial, Helvetica, sans-serif);
+}
+
+.mig-switchboard-head h2 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-heading, 'Arial Narrow', Arial, Helvetica, sans-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--brand-primary, #243665);
+}
+
+.mig-switchboard-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 380px) {
+  .mig-switchboard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mig-switchboard-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-height: 4.25rem;
+  padding: 0.65rem 0.55rem;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--surface-border, #e2e5e9);
+  text-decoration: none;
+  color: var(--brand-primary, #243665);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mig-switchboard-tile:hover,
+.mig-switchboard-tile.active {
+  border-color: color-mix(in srgb, var(--brand-accent, #8bd8bd) 70%, var(--brand-primary, #243665));
+  box-shadow: 0 4px 12px rgba(36, 54, 101, 0.08);
+}
+
+.mig-switchboard-tile.active {
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 18%, #fff);
+}
+
+.mig-switchboard-tile .tile-top {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.mig-switchboard-tile .ico-wrap {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 35%, #fff);
+  color: var(--brand-primary, #243665);
+}
+
+.mig-switchboard-tile .tile-badge {
+  min-width: 1.15rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 999px;
+  background: var(--status-error, #b91c1c);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.mig-switchboard-tile .tile-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
 .mig-quick-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

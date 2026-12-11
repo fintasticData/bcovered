@@ -18,7 +18,13 @@
 | 5 Portfolio renewals | P0-5 renewal foundation |
 | 6 Monday brokerage review | Workboard sources + renewals + commissions |
 
-Also deferred: unified Bulk preview framework, live insurer quotes, full switchboard UI, Level-5 restricted execution.
+Also deferred: unified Bulk preview framework, live insurer quotes, Level-5 restricted execution.
+
+## Switchboard (Phase 0 + 1)
+
+- [x] Terminology: Compact Adaptive Surfaces = Switchboard layout modes — [`SWITCHBOARD.md`](./SWITCHBOARD.md)
+- [x] Dense Icon Grid host in **`/migration/app`** (`src/migration-app/switchboard/`) — not `/broker` (Universal Ops freeze)
+- [ ] Follow-on: Overview / Matrix / Select modes, contextual drill, Ava-generated response boards
 
 ## Align with insurance backlog
 
@@ -28,9 +34,11 @@ See [`../insurance/IMPLEMENTATION_BACKLOG.md`](../insurance/IMPLEMENTATION_BACKL
 
 | What | Path |
 | --- | --- |
-| Ava panel | Broker shell → Ava → Chat / Findings / Approvals / Results |
+| Switchboard Hub | `/migration/app/switchboard` · bottom tab **Hub** |
+| Ava panel | Broker shell → Ava · Migration App → `/migration/app/ava` |
 | Customer Area | `/broker/customers` → select person → ask Ava |
 | Workboard | `/broker/workboard` |
 | Admin Trix | `/broker/admin` |
 | Capabilities | `/broker/systems/agents` |
 | Sample motor (unchanged) | `/broker/quotes/sample-motor` |
+| Architecture note | [`SWITCHBOARD.md`](./SWITCHBOARD.md) |

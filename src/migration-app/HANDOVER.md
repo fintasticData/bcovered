@@ -6,6 +6,7 @@
 | --- | --- |
 | `/migration/app` | Redirect → My Day (mobile Home) |
 | `/migration/app/my-day` | Mobile Home: greeting, AI Helpers strip, quick tiles, Ask Ava, exception KPIs |
+| `/migration/app/switchboard` | **Fintastic Switchboard Hub** — dense icon grid (see · select · initiate) |
 | `/migration/app/ai-helpers` | AI Helpers Club — Meet your team (Ava, Russ, JBhai, Dino, Tino) |
 | `/migration/app/ai-helpers/:characterKey` | Character detail — jobs, capabilities, deep links |
 | `/migration/app/ava` | Full-screen Ask Ava (bottom-tab centre) |
@@ -23,7 +24,9 @@
 | `/migration/app/process-board` | Trix-style client process at a glance |
 | `/migration/mcp` | MCP Capabilities / Activity / Coverage (unchanged) |
 
-**Mobile chrome:** bottom tabs Home · Lists · Ava · Process · More. Role chips on Home (`Try as`). Always **DEMO** / sample until live cutover. Item/process overlays are full-screen on phone; Ava is a dedicated route.
+**Mobile chrome:** bottom tabs Home · **Hub** (Switchboard) · Ava · Lists · Process. Role chips on Home (`Try as`). Always **DEMO** / sample until live cutover. Item/process overlays are full-screen on phone; Ava is a dedicated route.
+
+**Switchboard:** `src/migration-app/switchboard/` — Compact Adaptive Surfaces are layout modes of this Hub. Architecture: [`docs/fintastic/SWITCHBOARD.md`](../../docs/fintastic/SWITCHBOARD.md).
 
 **DEMO persistence:** `src/migration-app/services/demoRecordStore.ts` (localStorage, `data_category: sample`). Call me back writes quote requests + reusable packs. Ava in-chat CRUD: say “add a vehicle…” → thin form (`InlineItemForm`) → `demo.vehicle.upsert` (demo-only). Quote counts by status on Home, Jobs, and Ava (“quote counts”). MCP keys `demo.call_me_back.request` / `demo.vehicle.upsert` are **demo-only** — no Edge jobs invented.
 

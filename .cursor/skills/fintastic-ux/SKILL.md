@@ -19,6 +19,16 @@ description: >-
 
 Start with the acting role, focused record, decision and next action. Use the accepted [fleet screen](assets/fleet.png) as the visual reference. Reuse the host product’s branding, permissions, data model and components.
 
+## Switchboard vs Surface vs Trix
+
+| Layer | Use for | Not for |
+| --- | --- | --- |
+| **Switchboard** | Intention and capability access in `/migration/app/switchboard` (Hub / Overview / Matrix / Select modes) | Replacing Trix journey stops, Ava Surface, or production `/broker` Menu |
+| **Surface** | How records and results are presented (`/ava/surface` experimental engine) | A second navigation tree |
+| **Trix** | Concurrent work instances with small circular route stops | Compact status Matrix mode on the Switchboard |
+
+Compact Adaptive Surfaces are Switchboard **layout modes**, not a separate product. Architecture: `docs/fintastic/SWITCHBOARD.md`.
+
 ## Compose the star view
 
 Treat the star as a visual arrangement of record relationships. Use existing links and IDs. Place the record title, workflow-specific status, dominant photo or evidence, primary action and compact copilot prompt down one central axis. Flank it with small related cards for people, values, documents or activities. Use the outer right edge for a selected preview or work panel. Keep the centre identifiable while the panel is open. Use factual amounts or a document preview when those are the subject. Choose statuses from the current workflow.

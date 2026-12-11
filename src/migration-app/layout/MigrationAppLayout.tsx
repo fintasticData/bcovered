@@ -1,18 +1,12 @@
-import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bot,
-  Briefcase,
-  ClipboardList,
+  Grid2X2,
   HelpCircle,
   Home,
   Layers,
-  MoreHorizontal,
-  Network,
   Route,
   Sparkles,
-  Users,
-  UserRound,
 } from 'lucide-react'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { cn } from '@/lib/utils'
@@ -24,40 +18,39 @@ import { useLockDemoCategory } from '../hooks/useLockDemoCategory'
 import '../styles/app.css'
 
 const TABS = [
-  { to: '/migration/app/my-day', label: 'Home', icon: Home, match: (p: string) => p.includes('/my-day') || p.endsWith('/app') || p.endsWith('/app/') },
-  { to: '/migration/app/collections', label: 'Lists', icon: Layers, match: (p: string) => p.includes('/collections') || p.includes('/items') },
+  {
+    to: '/migration/app/my-day',
+    label: 'Home',
+    icon: Home,
+    match: (p: string) => p.includes('/my-day') || p.endsWith('/app') || p.endsWith('/app/'),
+  },
+  {
+    to: '/migration/app/switchboard',
+    label: 'Hub',
+    icon: Grid2X2,
+    match: (p: string) => p.includes('/switchboard'),
+  },
   { to: '/migration/app/ava', label: 'Ava', icon: Bot, ava: true, match: (p: string) => p.includes('/ava') },
-  { to: '/migration/app/process-board', label: 'Process', icon: Route, match: (p: string) => p.includes('/process-board') || p.includes('/processes') },
+  {
+    to: '/migration/app/collections',
+    label: 'Lists',
+    icon: Layers,
+    match: (p: string) => p.includes('/collections') || p.includes('/items'),
+  },
+  {
+    to: '/migration/app/process-board',
+    label: 'Process',
+    icon: Route,
+    match: (p: string) => p.includes('/process-board') || p.includes('/processes'),
+  },
 ] as const
-
-const MORE_LINKS = [
-  { to: '/migration/app/ai-helpers', label: 'AI Helpers Club', icon: Users },
-  { to: '/migration/app/help', label: 'Help & guide', icon: HelpCircle },
-  { to: '/migration/app/process-board', label: 'Process at a glance', icon: Route },
-  { to: '/migration/app/demos', label: 'Demo processes', icon: ClipboardList },
-  { to: '/migration/app/demos/call-me-back', label: 'Call me back quote', icon: Sparkles },
-  { to: '/migration/app/processes', label: 'Job monitor', icon: ClipboardList },
-  { to: '/migration/app/concierge', label: 'Concierge', icon: UserRound },
-  { to: '/migration/app/journeys', label: 'Journeys', icon: Briefcase },
-  { to: '/migration/mcp', label: 'MCP console', icon: Network },
-  { to: '/migration/ava', label: 'Legacy Ava desk', icon: Bot },
-  { to: '/migration', label: 'Marketing site', icon: Sparkles },
-]
 
 function Shell() {
   useLockDemoCategory()
   const working = useWorkingOn()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const [moreOpen, setMoreOpen] = useState(false)
   const avaRoute = pathname.includes('/migration/app/ava')
-  const moreActive =
-    pathname.includes('/concierge') ||
-    pathname.includes('/journeys') ||
-    pathname.includes('/help') ||
-    pathname.includes('/demos') ||
-    pathname.includes('/ai-helpers') ||
-    moreOpen
   const showRoleBar = !avaRoute
 
   return (
@@ -129,15 +122,6 @@ function Shell() {
               </NavLink>
             )
           })}
-          <button
-            type="button"
-            className={cn('mig-tab', moreActive && 'active')}
-            onClick={() => setMoreOpen(true)}
-            aria-label="More"
-          >
-            <MoreHorizontal className="ico" />
-            More
-          </button>
         </nav>
       ) : (
         <nav className="mig-tabbar" aria-label="Ava close bar">
@@ -146,38 +130,6 @@ function Shell() {
           </button>
         </nav>
       )}
-
-      {moreOpen ? (
-        <div
-          className="mig-sheet-backdrop"
-          role="presentation"
-          onClick={() => setMoreOpen(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setMoreOpen(false)}
-        >
-          <div
-            className="mig-sheet"
-            role="dialog"
-            aria-label="More destinations"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mig-sheet-handle" />
-            <p className="mig-muted" style={{ marginBottom: 4 }}>
-              More · DEMO area
-            </p>
-            {MORE_LINKS.map((l) => (
-              <Link
-                key={l.to}
-                to={l.to}
-                className="mig-sheet-link"
-                onClick={() => setMoreOpen(false)}
-              >
-                <l.icon className="h-4 w-4" />
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

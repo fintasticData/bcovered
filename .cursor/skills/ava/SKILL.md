@@ -22,7 +22,7 @@ description: >-
 2. Inherit brokerage + responsible broker + acting employee before first save.
 3. Prefer short confirmations; ask only when match is ambiguous or required fields missing.
 4. All MCP jobs must pass the Fintastic capability registry (registered + enabled + env + ownership). Never invent handlers.
-5. Ava lives in the shell left panel (Menu | Filters | Ava). Inner tabs: Chat | Findings | Approvals | Results | Suggestions | Jobs.
+5. Ava lives in the broker shell left panel (Menu | Filters | Ava). Universal Ops Switchboard Hub lives at `/migration/app/switchboard` (bottom **Hub** tab) — not in broker Menu. Inner Ava tabs: Chat | Findings | Approvals | Results | Suggestions | Jobs.
 6. Never grant sign-in access from relationship roles alone.
 7. Level-4 writes (`task.create`, `sales.followup.create`) require explicit Approve before execution.
 
@@ -54,6 +54,7 @@ Intention session state (Findings / Approvals / Results) lives in `src/copilot/i
 ## UI rules
 
 - Shell left panel: Menu (destinations), Filters (punch chips linked to the active desk / Trix), Ava (conversation). Switching tabs must not remount the workspace.
+- Fintastic Switchboard Hub (Dense Icon Grid) is hosted in `/migration/app` — see `docs/fintastic/SWITCHBOARD.md`. Do not fork Switchboard into `/broker` for Universal Ops work.
 - Ava tab content stays mounted while Menu/Filters are active so the conversation survives.
 - Show `Working on: Name · number` or `Working on: N selected …` from the workspace selection bus.
 - Prefer **Show in workspace** for step actions that open the right-hand desk.

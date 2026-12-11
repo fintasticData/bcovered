@@ -169,6 +169,7 @@ const MigrationAppMyVehicles = lazy(() => import('./migration-app/demos/MyVehicl
 const MigrationAppHelp = lazy(() => import('./migration-app/pages/HelpGuidePage'))
 const MigrationAppProcessBoard = lazy(() => import('./migration-app/pages/ClientProcessBoardPage'))
 const MigrationAppAiHelpers = lazy(() => import('./migration-app/pages/AiHelpersClubPage'))
+const MigrationAppSwitchboard = lazy(() => import('./migration-app/switchboard/SwitchboardPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
 const AvaSurfacePage = lazy(() => import('./ava/surface/SurfacePage'))
 const AmazengaLayout = lazy(() => import('./ava/amazenga/AmazengaLayout'))
@@ -338,6 +339,7 @@ export default function App() {
         <Route path="/migration/app" element={<MigrationAppLayout />}>
           <Route index element={<MigrationAppHome />} />
           <Route path="my-day" element={<MigrationAppMyDay />} />
+          <Route path="switchboard" element={<MigrationAppSwitchboard />} />
           <Route path="ava" element={<MigrationAppAva />} />
           <Route path="collections" element={<MigrationAppCollections />} />
           <Route path="collections/:id" element={<MigrationAppCollectionDetail />} />
