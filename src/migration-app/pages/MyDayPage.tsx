@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Car, FileText, Phone } from 'lucide-react'
+import { Car, FileText, HelpCircle, Phone, Route } from 'lucide-react'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
 import { loadMyDay } from '../services/myDay'
 import { DEMO_VEHICLES } from '../demos/callMeBack/data'
+import { useDemoRecords } from '../services/demoRecordStore'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -24,6 +25,7 @@ export default function MyDayPage() {
     (me as { name?: string } | undefined)?.name?.split?.(' ')?.[0] ||
     'James'
 
+  const demoRecords = useDemoRecords()
   const q = useQuery({
     queryKey: ['migration-app', 'my-day', auth.userId, category, role],
     queryFn: () => loadMyDay({ category, role }),
@@ -37,8 +39,14 @@ export default function MyDayPage() {
         <p className="mig-greeting" style={{ marginBottom: 0 }}>
           {greeting()}, {name}
         </p>
+        <span className="mig-demo-pill">DEMO</span>
       </div>
-      <p className="mig-muted">Your cover and vehicles — start a quote process in a few taps.</p>
+      <p className="mig-muted">
+        Switch roles above · records save as DEMO ·{' '}
+        <Link to="/migration/app/help" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
+          help guide
+        </Link>
+      </p>
 
       <div className="mig-quick-grid">
         <Link to="/migration/app/demos/my-vehicles" className="mig-quick">
@@ -52,6 +60,18 @@ export default function MyDayPage() {
             <FileText className="h-4 w-4" />
           </span>
           My Cover
+        </Link>
+        <Link to="/migration/app/process-board" className="mig-quick">
+          <span className="ico-wrap">
+            <Route className="h-4 w-4" />
+          </span>
+          Process ({demoRecords.length})
+        </Link>
+        <Link to="/migration/app/help" className="mig-quick">
+          <span className="ico-wrap">
+            <HelpCircle className="h-4 w-4" />
+          </span>
+          Help guide
         </Link>
       </div>
 
@@ -78,6 +98,7 @@ export default function MyDayPage() {
       <div className="mig-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 14 }}>
         {[
           { to: '/migration/app/ava', label: 'Chat with Ava' },
+          { to: '/migration/app/process-board', label: 'Client process at a glance' },
           { to: '/migration/app/demos', label: 'All demo processes' },
           { to: '/migration/app/collections', label: 'Collections & bulk jobs' },
           { to: '/migration/app/concierge?tab=for-you', label: 'Compare / optimise cover' },

@@ -4,30 +4,37 @@ import {
   Bot,
   Briefcase,
   ClipboardList,
+  HelpCircle,
   Home,
   Layers,
   MoreHorizontal,
   Network,
+  Route,
   Sparkles,
   UserRound,
 } from 'lucide-react'
-import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { cn } from '@/lib/utils'
 import { WorkingOnProvider, useWorkingOn } from '../context/WorkingOnContext'
 import { AvaRail } from '../components/AvaRail'
+import { DemoLockBadge } from '../components/DemoLockBadge'
+import { DemoRoleBar } from '../components/DemoRoleBar'
+import { useLockDemoCategory } from '../hooks/useLockDemoCategory'
 import '../styles/app.css'
 
 const TABS = [
   { to: '/migration/app/my-day', label: 'Home', icon: Home, match: (p: string) => p.includes('/my-day') || p.endsWith('/app') || p.endsWith('/app/') },
   { to: '/migration/app/collections', label: 'Lists', icon: Layers, match: (p: string) => p.includes('/collections') || p.includes('/items') },
   { to: '/migration/app/ava', label: 'Ava', icon: Bot, ava: true, match: (p: string) => p.includes('/ava') },
-  { to: '/migration/app/processes', label: 'Jobs', icon: ClipboardList, match: (p: string) => p.includes('/processes') },
+  { to: '/migration/app/process-board', label: 'Process', icon: Route, match: (p: string) => p.includes('/process-board') || p.includes('/processes') },
 ] as const
 
 const MORE_LINKS = [
+  { to: '/migration/app/help', label: 'Help & guide', icon: HelpCircle },
+  { to: '/migration/app/process-board', label: 'Process at a glance', icon: Route },
   { to: '/migration/app/demos', label: 'Demo processes', icon: ClipboardList },
   { to: '/migration/app/demos/call-me-back', label: 'Call me back quote', icon: Sparkles },
+  { to: '/migration/app/processes', label: 'Job monitor', icon: ClipboardList },
   { to: '/migration/app/concierge', label: 'Concierge', icon: UserRound },
   { to: '/migration/app/journeys', label: 'Journeys', icon: Briefcase },
   { to: '/migration/mcp', label: 'MCP console', icon: Network },
@@ -36,13 +43,19 @@ const MORE_LINKS = [
 ]
 
 function Shell() {
+  useLockDemoCategory()
   const working = useWorkingOn()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [moreOpen, setMoreOpen] = useState(false)
   const avaRoute = pathname.includes('/migration/app/ava')
   const moreActive =
-    pathname.includes('/concierge') || pathname.includes('/journeys') || moreOpen
+    pathname.includes('/concierge') ||
+    pathname.includes('/journeys') ||
+    pathname.includes('/help') ||
+    pathname.includes('/demos') ||
+    moreOpen
+  const showRoleBar = !avaRoute
 
   return (
     <div className={cn('mig-app-shell', avaRoute && 'has-ava-route')}>
@@ -56,15 +69,20 @@ function Shell() {
           </span>
           <div style={{ minWidth: 0 }}>
             <h1>B-Covered</h1>
-            <p>Mobile · Universal Ops</p>
+            <p>Demo · Universal Ops</p>
           </div>
         </div>
         <span className="working-on">{working.banner}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <DataSourceBadge />
-          <RoleSwitcher />
+          <DemoLockBadge />
+          <Link to="/migration/app/help" className="mig-top-help" aria-label="Help guide" title="Help guide">
+            <HelpCircle className="h-4 w-4" />
+          </Link>
+          <RoleSwitcher dark compact />
         </div>
       </header>
+
+      {showRoleBar ? <DemoRoleBar /> : null}
 
       <main className={cn('mig-app-canvas', avaRoute && 'ava-route')}>
         {avaRoute ? (
@@ -141,7 +159,7 @@ function Shell() {
           >
             <div className="mig-sheet-handle" />
             <p className="mig-muted" style={{ marginBottom: 4 }}>
-              More
+              More · DEMO area
             </p>
             {MORE_LINKS.map((l) => (
               <Link

@@ -134,9 +134,15 @@ Kit docs: [`docs/fintastic/GROWTH_RADAR.md`](GROWTH_RADAR.md)
 
 `business_capabilities` now carries `bulk_support`, `processing_mode`, `initiation_channels`, `side_effects`, `reversibility`, `execution_limits` (see [`UNIVERSAL_OPERATIONS_FRAMEWORK.md`](UNIVERSAL_OPERATIONS_FRAMEWORK.md)). Ava Leads keys are seeded. App shell: `/migration/app`. Coverage: [`UNIVERSAL_OPERATIONS_COVERAGE.md`](UNIVERSAL_OPERATIONS_COVERAGE.md).
 
+## Migration App browser demos (not Edge MCP)
+
+| Key | mcp_status | implementation | Notes |
+| --- | --- | --- | --- |
+| demo.call_me_back.request | demo-only | browser_demo | Wizard + DEMO store under `/migration/app`; refuse in live; no invented Edge handler |
+
 ## Review
 
-- Migration App (new): `/migration/app`
+- Migration App (new): `/migration/app` · Help `/migration/app/help` · Process board `/migration/app/process-board`
 - Systems → Agents & copilots: `/broker/systems/agents` (Connections table + enable toggles for managers)
 - Migration Ava MCP page: `/migration/mcp`
 - Ava Surface: `/ava/surface`

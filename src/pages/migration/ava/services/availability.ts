@@ -23,6 +23,22 @@ export const MIGRATION_INVENTORY: Array<{
   gap_next_step?: string
 }> = [
   {
+    capability_key: 'demo.call_me_back.request',
+    handler_name: 'demo.call_me_back.request',
+    business_name: 'Call me back — targeted quote',
+    family: 'quotes',
+    io_class: 'write',
+    owned_by_copilot: 'ava',
+    audiences: ['customer', 'broker', 'manager', 'admin'],
+    example_utterance: 'Call me back for a quote on my Hilux and Polo',
+    source_screen: '/migration/app/demos/call-me-back',
+    mcp_status: 'demo-only',
+    implementation_coverage: 'browser_demo',
+    provider_availability: 'demo',
+    gap_next_step:
+      'Keep browser demo + local DEMO store until a real bcovered-mcp quote/callback job exists; refuse in live.',
+  },
+  {
     capability_key: 'ava.renewals.compare_motor',
     handler_name: 'ava.renewals.compare_motor',
     business_name: 'Compare motor renewal',

@@ -166,6 +166,8 @@ const MigrationAppAva = lazy(() => import('./migration-app/pages/AvaPage'))
 const MigrationAppDemos = lazy(() => import('./migration-app/demos/DemoHubPage'))
 const MigrationAppCallMeBack = lazy(() => import('./migration-app/demos/callMeBack/CallMeBackWizard'))
 const MigrationAppMyVehicles = lazy(() => import('./migration-app/demos/MyVehiclesPage'))
+const MigrationAppHelp = lazy(() => import('./migration-app/pages/HelpGuidePage'))
+const MigrationAppProcessBoard = lazy(() => import('./migration-app/pages/ClientProcessBoardPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
 const AvaSurfacePage = lazy(() => import('./ava/surface/SurfacePage'))
 const AmazengaLayout = lazy(() => import('./ava/amazenga/AmazengaLayout'))
@@ -346,6 +348,8 @@ export default function App() {
           <Route path="demos" element={<MigrationAppDemos />} />
           <Route path="demos/call-me-back" element={<MigrationAppCallMeBack />} />
           <Route path="demos/my-vehicles" element={<MigrationAppMyVehicles />} />
+          <Route path="help" element={<MigrationAppHelp />} />
+          <Route path="process-board" element={<MigrationAppProcessBoard />} />
         </Route>
         {/* Ava Surface — independent experimental adaptive workspace (does not replace Migration Ava) */}
         <Route path="/ava/surface" element={<AvaSurfaceLayout />}>

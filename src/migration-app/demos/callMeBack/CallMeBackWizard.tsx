@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useMe } from '@/api/hooks'
 import {
   CALL_WINDOWS,
   DEMO_INSURERS,
@@ -10,6 +11,9 @@ import {
   saveDraft,
   type CallMeBackDraft,
 } from './data'
+import { saveCallMeBackDemoRecord, saveReusableQuotePack } from '../../services/demoRecordStore'
+import { assertDemoAllowed } from '../../services/demoLiveGate'
+import { useDataCategory } from '@/lib/supabase/category'
 
 const STEPS = [
   { n: 1, key: 'insurer', label: 'Insurer' },
@@ -75,16 +79,20 @@ function Stepper({ step }: { step: number }) {
 
 export default function CallMeBackWizard() {
   const navigate = useNavigate()
+  const category = useDataCategory()
+  const { data: me } = useMe()
   const [params] = useSearchParams()
   const step = Math.min(3, Math.max(1, Number(params.get('step') || 1)))
   const [draft, setDraft] = useState<CallMeBackDraft>(() => loadDraft())
   const [done, setDone] = useState(Boolean(draft.submittedAt))
+  const [savedPackId, setSavedPackId] = useState<string | null>(null)
 
   const selectedInsurer = DEMO_INSURERS.find((i) => i.id === draft.insurerId)
   const selectedVehicles = useMemo(
     () => DEMO_VEHICLES.filter((v) => draft.vehicleIds.includes(v.id)),
     [draft.vehicleIds],
   )
+  const roleLabel = (me as { role?: string } | undefined)?.role ?? 'customer'
 
   function patch(p: Partial<CallMeBackDraft>) {
     setDraft((d) => {
@@ -99,27 +107,23 @@ export default function CallMeBackWizard() {
   }
 
   function submit() {
+    assertDemoAllowed(category, 'browser_demo')
     const requestId = `CMB-${Date.now().toString(36).toUpperCase()}`
     const submittedAt = new Date().toISOString()
     const next = { ...draft, requestId, submittedAt }
     saveDraft(next)
     setDraft(next)
     setDone(true)
-    // Persist last demo process run for Processes page
-    try {
-      const payload = buildInsurerPayload(next)
-      const runs = JSON.parse(localStorage.getItem('mig-app-demo-process-runs') || '[]') as unknown[]
-      runs.unshift({
-        id: requestId,
-        title: 'Call me back · targeted quote',
-        status: 'completed',
-        at: submittedAt,
-        payload,
-      })
-      localStorage.setItem('mig-app-demo-process-runs', JSON.stringify(runs.slice(0, 20)))
-    } catch {
-      /* ignore */
-    }
+    const payload = buildInsurerPayload(next)
+    const insurerName = selectedInsurer?.name ?? 'Insurer'
+    saveCallMeBackDemoRecord({
+      requestId,
+      title: `Call me back · ${insurerName}`,
+      summary: `${selectedVehicles.map((v) => v.makeModel).join(', ')} · ${next.callWindow}`,
+      roleAtSave: roleLabel,
+      payload: { ...payload, data_category: 'sample', demo_label: 'DEMO' },
+      currentStop: 3,
+    })
   }
 
   if (done && draft.submittedAt) {
@@ -128,6 +132,9 @@ export default function CallMeBackWizard() {
       <div>
         <div className="mig-success">
           <div className="mig-success-check">✓</div>
+          <p className="mig-demo-pill" style={{ margin: '0 auto 8px', width: 'fit-content' }}>
+            DEMO · saved
+          </p>
           <h2 className="mig-heading" style={{ fontSize: '1.45rem' }}>
             Request sent
           </h2>
@@ -143,15 +150,15 @@ export default function CallMeBackWizard() {
             What&apos;s next?
           </h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5 }}>
-            <li>We packaged your vehicle details for the insurer.</li>
-            <li>They already have year, value and key cover information.</li>
-            <li>You&apos;ll get a personalised quote on the call — no repeating basics.</li>
+            <li>Vehicle pack saved as a DEMO record you can reuse.</li>
+            <li>Watch progress on the Process board (Trix stops).</li>
+            <li>Live MCP stays off until cutover — this is browser demo only.</li>
           </ul>
         </div>
 
         <div className="mig-card" style={{ marginBottom: 12 }}>
           <p className="mig-muted" style={{ margin: 0, textTransform: 'uppercase', fontSize: 11, letterSpacing: '0.05em' }}>
-            Prepared for insurer · demo
+            Prepared for insurer · DEMO sample
           </p>
           <h3 className="mig-heading" style={{ fontSize: '1.05rem' }}>
             {payload.insurer}
@@ -175,27 +182,46 @@ export default function CallMeBackWizard() {
             </tbody>
           </table>
           <p className="mig-muted" style={{ marginTop: 8, fontSize: 11 }}>
-            Process <code>{payload.capability_key}</code> · {payload.processing_mode} · {draft.requestId}
+            <code>{payload.capability_key}</code> · mcp_status demo-only · {draft.requestId}
           </p>
         </div>
 
         <button
           type="button"
-          className="mig-btn block"
+          className="mig-btn secondary block"
+          style={{ marginBottom: 8 }}
+          disabled={Boolean(savedPackId)}
           onClick={() => {
-            clearDraft()
-            navigate('/migration/app/my-day')
+            if (!draft.requestId) return
+            const pack = saveReusableQuotePack({
+              fromRequestId: draft.requestId,
+              roleAtSave: roleLabel,
+              payload: { ...payload, data_category: 'sample', demo_label: 'DEMO' },
+              title: `Saved quote pack · ${payload.insurer}`,
+            })
+            setSavedPackId(pack.id)
           }}
         >
-          Done
+          {savedPackId ? `Saved pack ${savedPackId}` : 'Save quote pack to reuse'}
+        </button>
+
+        <button
+          type="button"
+          className="mig-btn block"
+          onClick={() => navigate('/migration/app/process-board')}
+        >
+          See process at a glance
         </button>
         <button
           type="button"
           className="mig-btn secondary block"
           style={{ marginTop: 8 }}
-          onClick={() => navigate('/migration/app/demos')}
+          onClick={() => {
+            clearDraft()
+            navigate('/migration/app/my-day')
+          }}
         >
-          All demo processes
+          Done · Home
         </button>
       </div>
     )

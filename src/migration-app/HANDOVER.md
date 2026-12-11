@@ -17,9 +17,13 @@
 | `/migration/app/demos` | Runnable demo process hub |
 | `/migration/app/demos/call-me-back` | Call me back — targeted quote (3-step wizard) |
 | `/migration/app/demos/my-vehicles` | Demo My Vehicles collection |
+| `/migration/app/help` | Help & process guide |
+| `/migration/app/process-board` | Trix-style client process at a glance |
 | `/migration/mcp` | MCP Capabilities / Activity / Coverage (unchanged) |
 
-**Mobile chrome:** bottom tabs Home · Lists · Ava · Jobs · More. Item/process overlays are full-screen on phone; Ava is a dedicated route.
+**Mobile chrome:** bottom tabs Home · Lists · Ava · Process · More. Role chips on Home (`Try as`). Always **DEMO** / sample until live cutover. Item/process overlays are full-screen on phone; Ava is a dedicated route.
+
+**DEMO persistence:** `src/migration-app/services/demoRecordStore.ts` (localStorage, `data_category: sample`). Call me back writes quote requests + reusable packs. MCP key `demo.call_me_back.request` is **demo-only** (Migration inventory) — no Edge job invented.
 
 **Frozen (do not modify for this programme):** `/migration` marketing, `/migration/ava` desk, `/broker/*`, `/my/*`.
 

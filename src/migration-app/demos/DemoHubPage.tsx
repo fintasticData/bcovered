@@ -1,13 +1,9 @@
 import { Link } from 'react-router-dom'
 import { DEMO_PROCESSES } from './registry'
+import { useDemoRecords } from '../services/demoRecordStore'
 
 export default function DemoHubPage() {
-  let recent: Array<{ id: string; title: string; status: string; at: string }> = []
-  try {
-    recent = JSON.parse(localStorage.getItem('mig-app-demo-process-runs') || '[]') as typeof recent
-  } catch {
-    recent = []
-  }
+  const recent = useDemoRecords()
 
   return (
     <div>
@@ -15,8 +11,17 @@ export default function DemoHubPage() {
         Demo processes
       </h2>
       <p className="mig-muted" style={{ marginBottom: 14 }}>
-        Simple runnable demos — no live insurer API required. Uses Universal Ops patterns (item · collection · process).
+        Runnable DEMO area — records save as sample. Switch roles anytime; open Process board for Trix stops.
       </p>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <Link to="/migration/app/process-board" className="mig-chip">
+          Process at a glance
+        </Link>
+        <Link to="/migration/app/help" className="mig-chip">
+          Help guide
+        </Link>
+      </div>
 
       <div className="mig-list">
         {DEMO_PROCESSES.map((p) => (
@@ -37,18 +42,23 @@ export default function DemoHubPage() {
 
       {recent.length > 0 ? (
         <>
-          <p className="mig-section-label">Recent demo runs</p>
+          <p className="mig-section-label">Saved DEMO records</p>
           <div className="mig-list">
-            {recent.slice(0, 5).map((r) => (
-              <div key={r.id} className="mig-list-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto', cursor: 'default' }}>
+            {recent.slice(0, 8).map((r) => (
+              <Link
+                key={r.id}
+                to="/migration/app/process-board"
+                className="mig-list-row"
+                style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr) auto' }}
+              >
                 <div>
                   <div className="title">{r.title}</div>
                   <div className="sub">
-                    {r.id} · {new Date(r.at).toLocaleString()}
+                    {r.id} · {new Date(r.created_at).toLocaleString()} · {r.kind}
                   </div>
                 </div>
-                <span className="mig-badge">{r.status}</span>
-              </div>
+                <span className="mig-badge">DEMO</span>
+              </Link>
             ))}
           </div>
         </>

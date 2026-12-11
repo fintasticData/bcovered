@@ -36,6 +36,36 @@ describe('Universal Operations framework config', () => {
     expect(DEMO_PROCESSES.find((p) => p.key === 'call_me_back')?.to).toContain('call-me-back')
   })
 
+  it('keeps Call me back as demo-only in Migration inventory', async () => {
+    const { MIGRATION_INVENTORY } = await import('@/pages/migration/ava/services/availability')
+    const row = MIGRATION_INVENTORY.find((r) => r.capability_key === 'demo.call_me_back.request')
+    expect(row?.mcp_status).toBe('demo-only')
+    expect(row?.provider_availability).toBe('demo')
+    expect(row?.implementation_coverage).toBe('browser_demo')
+  })
+
+  it('tags demo records as sample only', async () => {
+    const { demoRecordStore } = await import('../services/demoRecordStore')
+    const row = demoRecordStore.upsert({
+      id: 'TEST-DEMO-1',
+      kind: 'quote_request',
+      title: 'Test',
+      summary: 'unit',
+      created_at: new Date().toISOString(),
+      role_at_save: 'customer',
+      payload: {},
+      reusable: true,
+    })
+    expect(row.data_category).toBe('sample')
+    expect(row.demo_label).toBe('DEMO')
+    demoRecordStore.remove('TEST-DEMO-1')
+  })
+
+  it('exposes demo role presets for easy switch', async () => {
+    const { DEMO_ROLE_PRESETS } = await import('../config/demoRoles')
+    expect(DEMO_ROLE_PRESETS.map((p) => p.key)).toEqual(['customer', 'broker', 'concierge', 'manager'])
+  })
+
   it('maps continuous events to processes', () => {
     expect(EVENT_PROCESS_MAP.length).toBeGreaterThan(5)
   })

@@ -4,10 +4,12 @@ import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { listRecentJobs } from '../services/jobsApi'
 import { JobMonitor } from '../components/JobMonitor'
+import { useDemoRecords } from '../services/demoRecordStore'
 
 export default function ProcessesPage() {
   const category = useDataCategory()
   const auth = useSupabaseAuth()
+  const demoRecords = useDemoRecords()
   const q = useQuery({
     queryKey: ['migration-app', 'jobs', auth.userId, category],
     queryFn: () => listRecentJobs(category, 30),
@@ -17,11 +19,53 @@ export default function ProcessesPage() {
   return (
     <div>
       <h2 className="mig-heading" style={{ fontSize: '1.5rem' }}>
-        Processes
+        Jobs & DEMO saves
       </h2>
       <p className="mig-muted" style={{ marginBottom: 14 }}>
-        Parent jobs from <code>automation_jobs</code> — continue server-side when you leave this screen.
+        Browser DEMO records always tagged sample. Server jobs come from <code>automation_jobs</code> when signed in.
       </p>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        <Link to="/migration/app/process-board" className="mig-chip">
+          Process at a glance
+        </Link>
+        <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+          New Call me back
+        </Link>
+      </div>
+
+      {demoRecords.length > 0 ? (
+        <>
+          <p className="mig-section-label">Saved DEMO records</p>
+          <div style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
+            {demoRecords.slice(0, 12).map((r) => (
+              <div key={r.id} className="mig-card" style={{ padding: '0.85rem 1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <span className="mig-demo-pill">DEMO</span>
+                  <strong style={{ fontSize: 14, color: 'var(--brand-primary,#243665)' }}>{r.title}</strong>
+                </div>
+                <p className="mig-muted" style={{ margin: 0 }}>
+                  {r.summary}
+                </p>
+                <p className="mig-muted" style={{ margin: '6px 0 0', fontSize: 11 }}>
+                  {r.kind} · {r.id} · {r.created_at.slice(0, 16).replace('T', ' ')}
+                  {r.reusable ? ' · reusable' : ''}
+                </p>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="mig-card mig-muted" style={{ marginBottom: 14 }}>
+          No DEMO quote packs yet. Run{' '}
+          <Link to="/migration/app/demos/call-me-back" style={{ fontWeight: 600 }}>
+            Call me back
+          </Link>{' '}
+          to save one.
+        </div>
+      )}
+
+      <p className="mig-section-label">Server automation jobs</p>
       {q.isLoading ? <p className="mig-muted">Loading jobs…</p> : null}
       {q.error ? (
         <p role="alert" style={{ color: 'var(--status-error,#b91c1c)', fontSize: 13 }}>
@@ -45,7 +89,7 @@ export default function ProcessesPage() {
         ))}
       </div>
       {!q.isLoading && (q.data?.length ?? 0) === 0 ? (
-        <div className="mig-card mig-muted">No jobs yet. Qualify a collection or run Fleet Hunter from Ava.</div>
+        <div className="mig-card mig-muted">No server jobs yet. Qualify a collection or run Fleet Hunter from Ava.</div>
       ) : null}
     </div>
   )
