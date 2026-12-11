@@ -1,3 +1,4 @@
+import type { Json } from '@/server/db/schema'
 import { businessKeyOf, registerRoute, type RouteAction } from './definitions'
 
 export const A = {
@@ -304,7 +305,7 @@ const cvConvert: RouteAction = {
       p_product_category: 'Commercial motor',
     })
     if (error) throw new Error(error.message)
-    return data as Record<string, unknown>
+    return (data ?? null) as Json
   },
   apply: (_s, _input, result) => {
     const openPath = result && typeof result === 'object' && 'open_path' in result ? String((result as { open_path?: string }).open_path ?? '') : ''

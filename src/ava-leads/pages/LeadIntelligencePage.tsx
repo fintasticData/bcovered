@@ -6,7 +6,7 @@ import { PageHeader, LoadingState, ErrorState } from '@/broker/PageHeader'
 import { RightSlideout } from '@/broker/shared/RightSlideout'
 import { Button } from '@/components/ui/button'
 import { useDataCategory } from '@/lib/supabase/category'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { formatDateTime } from '@/lib/utils'
 import { avaLeadsApi, PIPELINE_STAGES, type AvaLeadsCategory } from '../api'
 import { IntelligenceNewsCards } from '../components/IntelligenceNewsCards'
 import { SortableTh, useTableSort } from '../components/SortableTh'
@@ -204,11 +204,6 @@ export default function LeadIntelligencePage() {
     queryFn: () => avaLeadsApi.briefing(cat),
     refetchInterval: () => ((status.data?.recent_jobs ?? []).some((j) => ACTIVE_STATUSES.has(String(j.status))) ? 5000 : false),
   })
-  const costs = useQuery({
-    queryKey: ['ava-leads-costs', cat],
-    queryFn: () => avaLeadsApi.costs(cat),
-  })
-
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['ava-leads-status', cat] })
     void qc.invalidateQueries({ queryKey: ['ava-leads-prospects', cat] })
@@ -247,14 +242,6 @@ export default function LeadIntelligencePage() {
       invalidate()
     },
     onError: (err) => setDrainNote((err as Error).message || 'Worker tick failed'),
-  })
-  const cancelJob = useMutation({
-    mutationFn: (id: string) => avaLeadsApi.cancelJob(cat, id),
-    onSuccess: invalidate,
-  })
-  const pauseJob = useMutation({
-    mutationFn: (id: string) => avaLeadsApi.pauseJob(cat, id),
-    onSuccess: invalidate,
   })
   const convert = useMutation({
     mutationFn: (prospectId: string) => avaLeadsApi.convertToLead(cat, prospectId),
@@ -657,15 +644,17 @@ export default function LeadIntelligencePage() {
             <section className="panel space-y-2 p-3">
               <h3 className="text-sm font-semibold text-navy-900">Today (SAST)</h3>
               <div className="grid grid-cols-2 gap-1.5 text-center text-sm sm:grid-cols-4">
-                {[
-                  ['Signals', briefing.data?.new_signals ?? 0],
-                  ['Prospects', briefing.data?.new_prospects ?? 0],
-                  ['Qualified', briefing.data?.qualified ?? 0],
-                  ['Props', briefing.data?.propositions_prepared ?? 0],
-                ].map(([k, v]) => (
-                  <div key={String(k)} className="rounded bg-navy-50 px-1 py-2">
+                {(
+                  [
+                    ['Signals', Number(briefing.data?.new_signals ?? 0)],
+                    ['Prospects', Number(briefing.data?.new_prospects ?? 0)],
+                    ['Qualified', Number(briefing.data?.qualified ?? 0)],
+                    ['Props', Number(briefing.data?.propositions_prepared ?? 0)],
+                  ] as Array<[string, number]>
+                ).map(([k, v]) => (
+                  <div key={k} className="rounded bg-navy-50 px-1 py-2">
                     <div className="text-[10px] text-navy-600">{k}</div>
-                    <div className="text-lg font-semibold text-navy-900">{String(v)}</div>
+                    <div className="text-lg font-semibold text-navy-900">{v}</div>
                   </div>
                 ))}
               </div>
