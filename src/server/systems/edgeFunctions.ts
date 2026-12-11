@@ -82,6 +82,44 @@ const FRANCHISE_RPCS = [
 
 export const EDGE_FUNCTIONS: EdgeFunctionInfo[] = [
   {
+    slug: 'ava-leads-worker',
+    status: 'active',
+    version: 1,
+    verify_jwt: false,
+    source: 'supabase/functions/ava-leads-worker',
+    summary:
+      'Ava Lead Intelligence (/ava-leads) server worker: claims queued automation jobs, runs bounded Fleet Hunter / research / enrich / score steps without a browser session. Cron via x-cron-secret or staff JWT.',
+    routes: [
+      { method: 'POST', path: '/', access: 'signed_in', summary: 'tick | run_job | health — process one queued automation job (also accepts x-cron-secret)' },
+    ],
+    secrets: ['AVA_LEADS_CRON_SECRET', 'GROWTH_CRON_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'],
+    calls: [],
+    db_functions: [
+      'ava_leads_claim_job',
+      'ava_leads_update_job',
+      'ava_leads_create_job',
+      'ava_leads_upsert_prospect',
+      'ava_leads_score_prospect',
+      'ava_leads_ensure_engine',
+      'ava_leads_seed_strategies',
+    ],
+    tables: [
+      'automation_jobs',
+      'automation_job_steps',
+      'ava_leads_engine',
+      'research_sources',
+      'market_signals',
+      'lead_prospects',
+      'prospect_observations',
+      'prospect_propositions',
+    ],
+    external: ['Configured research source URLs (read only)'],
+    callers: [
+      { label: 'Ava Lead Intelligence Control Centre', route: '/broker/lead-intelligence' },
+      { label: 'Scheduled cron (x-cron-secret)', route: 'edge' },
+    ],
+  },
+  {
     slug: 'lead-research',
     status: 'active',
     version: 4,

@@ -204,6 +204,37 @@ body {
   }
 }
 
+@keyframes ft-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Stock-ticker strip: one thin line, continuous scroll, never wrap. */
+.ft-ticker-track {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  width: max-content;
+  white-space: nowrap;
+  animation: ft-ticker 55s linear infinite;
+  will-change: transform;
+}
+
+.ft-ticker-track > li {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-ticker-track {
+    animation: none;
+    transform: none;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;

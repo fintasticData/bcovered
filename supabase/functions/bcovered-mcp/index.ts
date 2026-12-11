@@ -7,13 +7,15 @@ import { franchiseJobs } from './franchise.ts'
 import { type Category, type Job, JobError, call, key, copilot, ALL_LINES } from './shared.ts'
 import { coreJobs } from './core-jobs.ts'
 import { salesJobs } from './sales-jobs.ts'
+import { avaLeadsJobs } from './ava-leads-jobs.ts'
 
-const VERSION = '1.2.0'
+const VERSION = '1.3.0'
 
 const JOBS: Job[] = [
   ...coreJobs(),
   ...salesJobs(),
   ...franchiseJobs(call, key, copilot, ALL_LINES),
+  ...avaLeadsJobs(),
 ]
 
 function serverFor(db: SupabaseClient, category: Category) {

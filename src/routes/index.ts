@@ -7,6 +7,7 @@ import './policyCancel'
 import './claimRegister'
 import './claimProgress'
 import './claimResolve'
+import './prospectIntelligence'
 
 export * from './definitions'
 export * from './engine'

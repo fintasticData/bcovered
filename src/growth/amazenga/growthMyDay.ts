@@ -4,6 +4,7 @@
  */
 import type { SurfaceObjectSpec, SurfaceSpec } from '@/ava/surface/types/surfaceSpec'
 import { attentionKpis, overinsuredItems, zar } from '@/ava/surface/services/demoData'
+import { avaLeadsMyDayObjects } from '@/ava-leads/amazenga/leadsMyDay'
 
 export type GrowthInboundDemoRow = {
   id: string
@@ -197,18 +198,22 @@ export function buildBrokerGrowthMyDay(role = 'broker'): SurfaceSpec {
         })),
       },
     },
+    ...avaLeadsMyDayObjects(),
   ]
 
   return {
     version: 1,
     correlationId: corr(),
     title: 'My Day',
-    summary: 'Broker attention + Ava Growth Radar — inbound digital enquiries become customers.',
+    summary: 'Broker attention + Growth Radar + Ava Lead Intelligence briefing.',
     objects,
     suggestedQuestions: [
       'Show inbound Growth customers',
       'Open Growth Radar',
       'Show Growth recommendations',
+      'Morning briefing',
+      'Open Lead Intelligence',
+      'Run Fleet Hunter now',
       'Show my customers',
       'Retrieve upcoming renewals',
       'Identify vehicles insured for more than market value',

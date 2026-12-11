@@ -11,11 +11,12 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '../PageHeader'
 import { dateTime, ErrorText } from '../book/bits'
 
 const STATUS_LABEL = { active: 'In progress', completed: 'Complete', abandoned: 'Closed' } as const
-const GROUP_ORDER = ['policies', 'claims', 'quotes', 'financials'] as const
+const GROUP_ORDER = ['policies', 'claims', 'quotes', 'leads', 'financials'] as const
 const GROUP_LABEL: Record<(typeof GROUP_ORDER)[number], string> = {
   policies: 'Policies',
   claims: 'Claims',
   quotes: 'Quotes',
+  leads: 'Ava Leads',
   financials: 'Broker financials',
 }
 

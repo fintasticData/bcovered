@@ -104,6 +104,12 @@ export const NAV: NavSection[] = [
       { to: '/broker/overview', label: 'Overview', icon: LayoutDashboard },
       { to: '/broker/workspace', label: 'Ava · records', icon: Bot },
       { to: '/broker/leads', label: 'Leads', icon: Users },
+      {
+        to: '/broker/lead-intelligence',
+        label: 'Lead Intelligence',
+        icon: Sparkles,
+        match: ['/broker/lead-intelligence'],
+      },
       { to: '/broker/approvals', label: 'Approvals', icon: CheckSquare, badge: true },
       { to: '/broker/jobs', label: 'Tasks & Jobs', icon: ListChecks },
       {

@@ -9,20 +9,28 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const KEY_NAMES = ['BCOVERED_FAL_API_KEY', 'FAL_KEY'] as const
 const KEY_NAME = KEY_NAMES.find((n) => Deno.env.get(n)) ?? null
 const FAL_KEY = KEY_NAME ? Deno.env.get(KEY_NAME)! : null
+/** Retired OpenRouter ids still present in Edge secrets must never be sent (they 404 and clutter fal history). */
+function pickOpenRouterModel(envName: string, fallback: string) {
+  const v = Deno.env.get(envName)?.trim()
+  if (!v) return fallback
+  if (/gemini-2\.5-flash(?!-lite|-image)|gemini-2\.0-flash/i.test(v)) return fallback
+  return v
+}
+
 /**
  * OpenRouter model ids via fal chat/completions (intake, interpret, authenticated chat).
  * Prefer newer flash ids when available; any-llm covers short public Ava answers.
  */
-const LLM_MODEL = Deno.env.get('BCOVERED_FAL_LLM_MODEL') ?? 'google/gemini-3.8-flash'
+const LLM_MODEL = pickOpenRouterModel('BCOVERED_FAL_LLM_MODEL', 'google/gemini-3.8-flash')
 /** Used when the primary model id fails or is retired on OpenRouter. */
-const LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_LLM_FALLBACK') ?? 'google/gemini-3.5-flash'
+const LLM_FALLBACK = pickOpenRouterModel('BCOVERED_FAL_LLM_FALLBACK', 'google/gemini-3.5-flash')
 /**
  * Flat $0.001/request catalogue for short public Q&A (`/answer`).
- * Schema default is google/gemini-2.5-flash-lite — verified on fal-ai/any-llm enum.
+ * Schema default is google/gemini-2.5-flash-lite — still on fal-ai/any-llm enum.
  * Newest Gemini 3.x / GPT-6 / Claude 5.5 are not on this enum.
  */
-const ANY_LLM_MODEL = Deno.env.get('BCOVERED_FAL_ANY_LLM_MODEL') ?? 'google/gemini-2.5-flash-lite'
-const ANY_LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_ANY_LLM_FALLBACK') ?? 'google/gemini-2.0-flash-001'
+const ANY_LLM_MODEL = Deno.env.get('BCOVERED_FAL_ANY_LLM_MODEL')?.trim() || 'google/gemini-2.5-flash-lite'
+const ANY_LLM_FALLBACK = Deno.env.get('BCOVERED_FAL_ANY_LLM_FALLBACK')?.trim() || 'google/gemini-2.5-flash-lite'
 const CHAT_URL = 'https://fal.run/openrouter/router/openai/v1/chat/completions'
 const ANY_LLM_URL = 'https://fal.run/fal-ai/any-llm'
 
@@ -118,6 +126,7 @@ async function chatCompletions(model: string, messages: ChatMessage[], opts: { m
       messages,
       max_tokens: opts.maxTokens,
       temperature: opts.temperature,
+      // Sonar rejects json_object; Gemini accepts it. fal-ai gateway uses Gemini-class models.
       ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
     }),
   })

@@ -34,6 +34,31 @@ Strict approval handlers refuse until the broker types Approve (or uses Ava Appr
 
 Sales, franchise, life application, claim create, renewal confirm, and remaining core jobs are registered in the seed mirror so the planner does not invent handlers. See `CAPABILITY_SEED` for the full list.
 
+## Ava Lead Intelligence (`/ava-leads`, 2026-12-11)
+
+Owner: **ava**. Control Centre: `/broker/lead-intelligence`. Docs: [`AVA_LEADS.md`](AVA_LEADS.md).
+
+| Key | Handler | IO | Approval |
+| --- | --- | --- | --- |
+| ava.leads.get_status | ava.leads.get_status | read | 1 |
+| ava.leads.configure_automation | ava.leads.configure_automation | write | 3 |
+| ava.leads.pause_automation | ava.leads.pause_automation | write | 3 |
+| ava.leads.run_now | ava.leads.run_now | write | 3 |
+| ava.leads.get_morning_briefing | ava.leads.get_morning_briefing | read | 1 |
+| ava.leads.get_costs | ava.leads.get_costs | read | 1 |
+| ava.leads.list_prospects | ava.leads.list_prospects | read | 1 |
+| ava.leads.score_prospect | ava.leads.score_prospect | write | 1 |
+| ava.leads.contact_eligible | ava.leads.contact_eligible | read | 1 |
+| ava.leads.get_analytics | ava.leads.get_analytics | read | 1 |
+| ava.leads.research_market_trends | ava.leads.research_market_trends | write | 2 |
+| ava.leads.identify_opportunities | ava.leads.identify_opportunities | write | 2 |
+| ava.leads.discover_businesses | ava.leads.discover_businesses | write | 2 |
+| ava.leads.research_business | ava.leads.research_business | write | 2 |
+| ava.leads.enrich_profile | ava.leads.enrich_profile | write | 2 |
+| ava.leads.prepare_proposition | ava.leads.prepare_proposition | write | 2 |
+| ava.leads.assign_prospect | ava.leads.assign_prospect | write | 3 |
+| ava.leads.convert_to_lead | ava.leads.convert_to_lead | write | 3 |
+
 ## Migration Ava workspace (2026-12-08)
 
 Shared availability resolver: `src/pages/migration/ava/services/availability.ts`  

@@ -82,6 +82,10 @@ const set = (next: Partial<SyncState>) => {
 
 const active = () => Boolean(supabase) && supabaseAuth.get().status === 'signed_in' && syncedTables.size > 0
 
+/** Rows that RLS rejected: skip further pushes until hydrate clears the set (stops 403 hammer loops). */
+const blockedSync = new Set<string>()
+const syncKey = (table: string, id: unknown) => `${table}:${String(id ?? '')}`
+
 async function loadTable(table: string, category: DataCategory) {
   const rows: Record<string, unknown>[] = []
   for (let from = 0; ; from += 1000) {
@@ -99,6 +103,8 @@ async function hydrate() {
   const me = await signedInWhoami(true)
   // Portal customers always hydrate Live (their ensure_client_profile rows); staff keep Sample/Live.
   const category: DataCategory = me && !me.isStaff && me.customerId ? 'live' : dataCategory.get()
+  // Fresh hydrate = new category/session view; allow previously blocked ids to try once more.
+  blockedSync.clear()
   set({ status: 'hydrating', category, lastError: null })
   const own = me?.tenantId ?? null
   const tablesToLoad = me && !me.isStaff ? [...CLIENT_SYNC_TABLES].filter((t) => syncedTables.has(t)) : [...syncedTables]
@@ -173,21 +179,45 @@ function clientMaySync(change: RowChange, me: Whoami): boolean {
   return false
 }
 
+function isRlsOrForbidden(message: string) {
+  return /row-level security|permission denied|42501|PGRST301|\b403\b|JWT/i.test(message)
+}
+
+/**
+ * Sample/Live rows must match the workspace header. Local seed/demo rows often have no data_category (or are synthetic
+ * Sample IDs); pushing them while Production is active trips category_scope and used to spam the network until the tab
+ * burned several GB of RAM.
+ */
+function maySyncCategory(change: RowChange, category: DataCategory): boolean {
+  if (!CATEGORY_TABLES.includes(change.table)) return true
+  const rowCat = change.row.data_category
+  if (rowCat === 'sample' || rowCat === 'live') return rowCat === category
+  // Untagged local seed/demo: only mirror into Sample — never invent Production rows from synthetic browser seed.
+  if (change.row.is_synthetic === true && category === 'live') return false
+  return true
+}
+
 function payloadFor(change: RowChange, category: DataCategory) {
   const cols = SUPABASE_COLUMNS[change.table] ?? []
   const out: Record<string, unknown> = {}
   for (const c of cols) if (c in change.row) out[c] = change.row[c]
-  if (CATEGORY_TABLES.includes(change.table)) out.data_category = (change.row.data_category as string) ?? category
+  // Always stamp the active workspace category so WITH CHECK matches x-data-category.
+  if (CATEGORY_TABLES.includes(change.table)) out.data_category = category
   return out
 }
 
 async function drain() {
   if (draining) return
   draining = true
+  let lastError: string | null = null
   try {
     while (queue.length) {
       const change = queue.shift()!
-      set({ pending: queue.length })
+      // Avoid a React re-render per row — that amplified Cursor browser RAM when hundreds of upserts failed.
+      if (queue.length === 0 || queue.length % 25 === 0) set({ pending: queue.length })
+      const rowId = change.row.id
+      const key = syncKey(change.table, rowId)
+      if (rowId != null && blockedSync.has(key)) continue
       // Rows of another tenant (such as the public site's customer chat while a broker is signed in) stay in browser
       // storage: row-level security only accepts the signed-in brokerage's rows.
       const rowTenant = typeof change.row.tenant_id === 'string' ? change.row.tenant_id : null
@@ -202,6 +232,7 @@ async function drain() {
       }
       // Portal customer rows are Live; staff keep the Sample/Live toggle.
       const category: DataCategory = me.isStaff ? dataCategory.get() : 'live'
+      if (!maySyncCategory(change, category)) continue
       const t = change.table as string
       const req =
         change.op === 'delete'
@@ -209,14 +240,17 @@ async function drain() {
           : supabase!.from(t).upsert(payloadFor(change, category), { onConflict: 'id' }).select().setHeader('x-data-category', category)
       const { data, error } = await req
       if (error) {
-        set({ status: 'error', lastError: `${t}: ${error.message}` })
+        lastError = `${t}: ${error.message}`
+        if (rowId != null && isRlsOrForbidden(error.message)) blockedSync.add(key)
         continue
       }
+      if (rowId != null) blockedSync.delete(key)
       if (change.op === 'upsert' && Array.isArray(data)) db.mergeRows(change.table, data as Record<string, unknown>[])
     }
   } finally {
     draining = false
-    set({ pending: 0 })
+    if (lastError) set({ status: 'error', lastError, pending: 0 })
+    else set({ pending: 0 })
   }
 }
 
@@ -226,7 +260,15 @@ export function startSupabaseSync() {
   started = true
   db.subscribeRows((changes) => {
     if (!active()) return
-    const mine = changes.filter((c) => syncedTables.has(c.table) && !READ_ONLY_TABLES.has(c.table))
+    // Prefer whoami cache so portal clients (always Live) are not filtered by the staff Demo/Production toggle.
+    const categoryGuess: DataCategory =
+      sessionWhoami && !sessionWhoami.isStaff && sessionWhoami.customerId ? 'live' : dataCategory.get()
+    const mine = changes.filter((c) => {
+      if (!syncedTables.has(c.table) || READ_ONLY_TABLES.has(c.table)) return false
+      // Drop RLS-blocked ids immediately so a local writer cannot re-fill the queue.
+      if (c.row.id != null && blockedSync.has(syncKey(c.table, c.row.id))) return false
+      return maySyncCategory(c, categoryGuess)
+    })
     if (!mine.length) return
     queue.push(...mine)
     set({ pending: queue.length })

@@ -3,7 +3,7 @@
 import type { Json } from '@/server/db/schema'
 
 export type ActionKind = 'select' | 'review' | 'form' | 'run' | 'decision'
-export type RouteGroup = 'policies' | 'claims' | 'quotes'
+export type RouteGroup = 'policies' | 'claims' | 'quotes' | 'leads'
 export type RouteEligible = 'client' | 'policy' | 'claim' | 'quote'
 export type RouteCategoryScope = 'sample' | 'live' | 'both'
 

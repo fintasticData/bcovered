@@ -25,6 +25,7 @@ import {
   GROWTH_INBOUND_DEMO,
   growthRadarDeskSpec,
 } from '@/growth/amazenga/growthMyDay'
+import { LEADS_BRIEFING_DEMO, avaLeadsMyDayObjects } from '@/ava-leads/amazenga/leadsMyDay'
 
 function corr() {
   return `az-${Date.now().toString(36)}`
@@ -1251,15 +1252,114 @@ export async function runAmazengaTurn(input: {
     })
   }
 
-  if (/awakening|morning briefing|we think you should know/.test(lower)) {
-    const k = attentionKpis()
+  if (/open lead intelligence|lead intelligence|ava leads control|fleet hunter status/i.test(lower)) {
+    if (audience === 'customer') {
+      return finish({
+        reply: 'Lead Intelligence is a broker workspace. Switch to Broker view.',
+        provenanceNotes: ['verified · audience gate'],
+        spec: wrap({
+          title: 'Lead Intelligence',
+          objects: [
+            {
+              instanceId: 'leads-deny',
+              component: 'permission_denied',
+              dataRef: 'audience',
+              payload: { reason: 'Switch to Broker view to use Ava Lead Intelligence.' },
+            },
+          ],
+        }),
+      })
+    }
     return finish({
-      reply: 'Eight matters could use attention today. Two are urgent. Would you like to start with those?',
-      provenanceNotes: ['recommendation · progressive intelligence'],
+      reply: 'Opening Ava Lead Intelligence Control Centre — configure, switch on, monitor and improve. Server-side jobs keep running when you close the browser. Go to /broker/lead-intelligence.',
+      provenanceNotes: ['verified · /ava-leads'],
+      spec: wrap({
+        title: 'Ava Lead Intelligence',
+        summary: '/ava-leads automation control',
+        objects: [
+          ...avaLeadsMyDayObjects(),
+          {
+            instanceId: 'ava-leads-nav',
+            component: 'recommendation',
+            dataRef: 'ava-leads-nav',
+            provenance: 'verified',
+            payload: {
+              title: 'Where to work',
+              body: 'Control Centre for ON/OFF and Run now. Routes for prospect intelligence journeys. Lead Hunter for the sales pipeline.',
+              actions: [
+                { label: 'Control Centre', path: '/broker/lead-intelligence' },
+                { label: 'Prospect routes', path: '/broker/routes?group=leads' },
+                { label: 'Lead Hunter', path: '/broker/leads' },
+              ],
+            },
+          },
+        ],
+        suggestedQuestions: [
+          'Morning briefing',
+          'Run Fleet Hunter now',
+          'Why logistics this week?',
+          'Show research costs',
+        ],
+      }),
+    })
+  }
+
+  if (/run fleet hunter|fleet hunter now|start fleet hunter/i.test(lower)) {
+    if (audience === 'customer') {
+      return finish({
+        reply: 'Fleet Hunter is broker-only. Switch to Broker view.',
+        provenanceNotes: ['verified · audience gate'],
+        spec: wrap({
+          title: 'Fleet Hunter',
+          objects: [
+            {
+              instanceId: 'fleet-deny',
+              component: 'permission_denied',
+              dataRef: 'audience',
+              payload: { reason: 'Broker view required for Fleet Hunter.' },
+            },
+          ],
+        }),
+      })
+    }
+    return finish({
+      reply: 'Queue Fleet Hunter from the Control Centre with Run now — jobs execute server-side via /ava-leads workers (no browser tab required). Open /broker/lead-intelligence.',
+      provenanceNotes: ['verified · ava.leads.run_now'],
+      spec: wrap({
+        title: 'Fleet Hunter',
+        objects: avaLeadsMyDayObjects(),
+        suggestedQuestions: ['Open Lead Intelligence', 'Morning briefing'],
+      }),
+    })
+  }
+
+  if (/why logistics|logistics this week|targeting logistics/i.test(lower)) {
+    return finish({
+      reply: 'Fleet Hunter prioritises logistics and last-mile delivery because expanding fleets create commercial motor, Cartrack and goods-in-transit opportunities. Open /broker/lead-intelligence to see the linked market signals.',
+      provenanceNotes: ['recommendation · /ava-leads strategy'],
+      spec: wrap({ title: 'Why logistics', objects: avaLeadsMyDayObjects() }),
+    })
+  }
+
+  if (/research costs|lead intelligence costs|ava leads costs/i.test(lower)) {
+    return finish({
+      reply: 'Research costs and budgets are tracked on the Ava Leads engine (daily and monthly ceilings). Open /broker/lead-intelligence to review spend.',
+      provenanceNotes: ['verified · ava.leads.get_costs'],
+      spec: wrap({ title: 'Ava Leads costs', objects: avaLeadsMyDayObjects() }),
+    })
+  }
+
+  if (/awakening|morning briefing|we think you should know|ava leads briefing/i.test(lower)) {
+    const k = attentionKpis()
+    const b = LEADS_BRIEFING_DEMO
+    return finish({
+      reply: `Good morning. Ava Leads briefing: ${b.new_signals} signals, ${b.new_prospects} new prospects, ${b.qualified} qualified. Focus on logistics fleet expansion first. Control Centre: /broker/lead-intelligence.`,
+      provenanceNotes: ['recommendation · /ava-leads morning briefing'],
       prefsPatch: { layout: 'zen', density: 'zen', theme: 'amazenga_zen' },
       spec: wrap({
-        title: 'Awakening',
+        title: 'Awakening · Ava Leads',
         objects: [
+          ...avaLeadsMyDayObjects(b),
           {
             instanceId: 'brief',
             component: 'insight_briefing',

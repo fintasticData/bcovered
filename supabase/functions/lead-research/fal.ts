@@ -2,10 +2,16 @@
 const KEY_NAMES = ['BCOVERED_FAL_API_KEY', 'FAL_KEY'] as const
 const KEY_NAME = KEY_NAMES.find((n) => Deno.env.get(n)) ?? null
 export const FAL_KEY = KEY_NAME ? Deno.env.get(KEY_NAME)! : null
+function pickModel(envName: string, fallback: string) {
+  const v = Deno.env.get(envName)?.trim()
+  if (!v || /gemini-2\.5-flash(?!-lite|-image)|gemini-2\.0-flash/i.test(v)) return fallback
+  return v
+}
+
 export const MODELS = {
-  reader: Deno.env.get('BCOVERED_FAL_LLM_MODEL') ?? 'google/gemini-2.5-flash',
-  area: Deno.env.get('BCOVERED_FAL_AREA_MODEL') ?? 'perplexity/sonar',
-  search: Deno.env.get('BCOVERED_FAL_SEARCH_MODEL') ?? 'perplexity/sonar-pro',
+  reader: pickModel('BCOVERED_FAL_LLM_MODEL', 'google/gemini-3.8-flash'),
+  area: pickModel('BCOVERED_FAL_AREA_MODEL', 'perplexity/sonar'),
+  search: pickModel('BCOVERED_FAL_SEARCH_MODEL', 'perplexity/sonar-pro'),
 }
 const CHAT_URL = 'https://fal.run/openrouter/router/openai/v1/chat/completions'
 
@@ -37,7 +43,12 @@ export async function chat(opts: {
     max_tokens: opts.maxTokens,
     temperature: 0.1,
   }
-  if (opts.json) body.response_format = { type: 'json_object' }
+  // Perplexity Sonar via OpenRouter rejects response_format.type "json_object"
+  // (only "json_schema" | "text"). Gemini still accepts json_object.
+  if (opts.json) {
+    const sonar = /perplexity|sonar/i.test(opts.model)
+    body.response_format = { type: sonar ? 'text' : 'json_object' }
+  }
   if (opts.search) body.web_search_options = { search_context_size: 'medium' }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 55_000)

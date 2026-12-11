@@ -37,6 +37,7 @@ const GrowthLandingPage = lazy(() => import('./growth/pages/LandingPage'))
 const GrowthToolPage = lazy(() => import('./growth/pages/ToolPage'))
 const GrowthRadarPage = lazy(() => import('./growth/pages/GrowthRadarPage'))
 const GrowthConnectionsPage = lazy(() => import('./growth/pages/GrowthConnectionsPage'))
+const LeadIntelligencePage = lazy(() => import('./ava-leads/pages/LeadIntelligencePage'))
 const FranchisePage = lazy(() => import('./broker/franchise/FranchisePage'))
 const OutletPortalPage = lazy(() => import('./pages/outlet/OutletPortalPage'))
 const OutletJoinPage = lazy(() => import('./pages/outlet/OutletJoinPage'))
@@ -474,6 +475,7 @@ export default function App() {
           <Route path="leads/:leadId" element={<LeadsPage />} />
           <Route path="growth-radar" element={<GrowthRadarPage />} />
           <Route path="growth-connections" element={<GrowthConnectionsPage />} />
+          <Route path="lead-intelligence" element={<LeadIntelligencePage />} />
           <Route path="quotes/sample-motor" element={<SampleMotorQuotePage />} />
           <Route path="quotes/:quoteId" element={<BrokerQuotePage />} />
           <Route path="approvals" element={<ApprovalsPage />} />

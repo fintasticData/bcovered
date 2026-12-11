@@ -450,7 +450,16 @@ export default function LeadsPage() {
         accessorFn: (l) => l.open_tasks,
         cell: ({ row: { original: l } }) => <span className="text-xs text-navy-700">{l.open_tasks || '–'}</span>,
       },
-      { id: 'source', header: 'Source', accessorFn: (l) => l.source, cell: ({ row: { original: l } }) => <span className="text-xs text-navy-700">{l.source === 'russ_research' ? 'Russ research' : humanise(l.source)}</span> },
+      {
+        id: 'source',
+        header: 'Source',
+        accessorFn: (l) => l.source,
+        cell: ({ row: { original: l } }) => (
+          <span className="text-xs text-navy-700">
+            {l.source === 'russ_research' ? 'Russ research' : l.source === 'ava_leads' ? 'Ava Lead Intelligence' : humanise(l.source)}
+          </span>
+        ),
+      },
       {
         id: 'run',
         header: 'Run',
@@ -529,6 +538,12 @@ export default function LeadsPage() {
                 </button>
               ))}
             <Button size="sm" variant="outline" asChild>
+              <Link to="/broker/lead-intelligence">Lead Intelligence</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/broker/leads?source=ava_leads">Ava leads</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
               <Link to="/broker/growth-radar">Growth Radar</Link>
             </Button>
             <Button size="sm" variant="outline" asChild>
@@ -600,7 +615,21 @@ export default function LeadsPage() {
           minWidth={1100}
           rowClassName={(l) => (l.id === leadId ? 'bg-brand-50/80' : undefined)}
           csv={{ filename: runId ? `russ-leads-${runId.slice(0, 8)}` : 'leads', columns: csv }}
-          empty={<EmptyState title="No leads in this view">Add a lead, change the filters, or ask Russ to find businesses in an area.</EmptyState>}
+          empty={
+            <EmptyState title={f.source === 'ava_leads' ? 'No Ava leads in CRM yet' : 'No leads in this view'}>
+              {f.source === 'ava_leads' ? (
+                <>
+                  Fleet Hunter stores research in the prospect pool first. Open a prospect on{' '}
+                  <Link to="/broker/lead-intelligence?tab=prospects" className="font-semibold text-brand-800 underline-offset-2 hover:underline">
+                    Lead Intelligence → Prospects
+                  </Link>{' '}
+                  and use <strong>Convert to CRM lead</strong> — then they appear here with source Ava Lead Intelligence.
+                </>
+              ) : (
+                'Add a lead, change the filters, or ask Russ to find businesses in an area.'
+              )}
+            </EmptyState>
+          }
           toolbar={
             <>
               <select value={typeFilter.id} onChange={(e) => setParam('type', e.target.value === 'all' ? null : e.target.value)} aria-label="Lead type" className="field max-w-[11rem] py-1.5 text-xs">
