@@ -68,6 +68,14 @@ export function QuoteReportPreview({
   if (!open) return null
 
   const printReport = () => {
+    document.body.classList.add('smart-quote-printing')
+    const cleanup = () => {
+      document.body.classList.remove('smart-quote-printing')
+      window.removeEventListener('afterprint', cleanup)
+    }
+    window.addEventListener('afterprint', cleanup)
+    // Fallback if afterprint never fires (some embedded WebViews)
+    window.setTimeout(cleanup, 60_000)
     window.print()
   }
 
@@ -93,14 +101,20 @@ export function QuoteReportPreview({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-center bg-navy-900/55 p-2 sm:p-4"
+      className="smart-quote-print-host fixed inset-0 z-50 flex items-stretch justify-center bg-navy-900/55 p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quote-report-preview-title"
     >
-      <button type="button" className="absolute inset-0 cursor-default" aria-label="Close preview" tabIndex={-1} onClick={onClose} />
-      <div className="panel relative flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden shadow-2xl">
-        <div className="screen-only flex flex-wrap items-center justify-between gap-2 border-b border-navy-800/10 px-4 py-3">
+      <button
+        type="button"
+        className="smart-quote-print-chrome absolute inset-0 cursor-default"
+        aria-label="Close preview"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <div className="smart-quote-print-host panel relative flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden shadow-2xl">
+        <div className="smart-quote-print-chrome screen-only flex flex-wrap items-center justify-between gap-2 border-b border-navy-800/10 px-4 py-3">
           <div>
             <h2 id="quote-report-preview-title" className="text-base font-semibold text-navy-900">
               Quote pack preview
@@ -122,12 +136,16 @@ export function QuoteReportPreview({
             </Button>
           </div>
         </div>
-        {error && <p className="screen-only border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-800">{error}</p>}
-        <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[280px_1fr]">
-          <aside className="screen-only scroll-area border-b border-navy-800/10 p-3 lg:border-r lg:border-b-0">
+        {error && (
+          <p className="smart-quote-print-chrome screen-only border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-800">
+            {error}
+          </p>
+        )}
+        <div className="smart-quote-print-host grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[280px_1fr]">
+          <aside className="smart-quote-print-chrome screen-only scroll-area border-b border-navy-800/10 p-3 lg:border-r lg:border-b-0">
             <PrepareQuotePackPanel view={view} config={config} onChange={setConfig} />
           </aside>
-          <div className="scroll-area bg-navy-50/40 p-2 sm:p-4">
+          <div className="smart-quote-print-host scroll-area bg-navy-50/40 p-2 sm:p-4">
             <QuoteReportDocument
               view={view}
               style={config.style}
