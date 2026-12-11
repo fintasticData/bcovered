@@ -21,11 +21,19 @@ describe('Universal Operations framework config', () => {
     }
   })
 
-  it('registers six validation journeys with honest coverage', () => {
-    expect(JOURNEY_REGISTRY).toHaveLength(6)
+  it('registers validation journeys with honest coverage', () => {
+    expect(JOURNEY_REGISTRY.length).toBeGreaterThanOrEqual(6)
     const lead = JOURNEY_REGISTRY.find((j) => j.key === 'lead_discovery')
     expect(lead?.coverage).toBe('implemented')
     expect(lead?.steps.some((s) => s.capabilityKeys.includes('ava.leads.discover_businesses'))).toBe(true)
+    const cmb = JOURNEY_REGISTRY.find((j) => j.key === 'call_me_back')
+    expect(cmb?.coverage).toBe('implemented')
+  })
+
+  it('exposes runnable demo process routes', async () => {
+    const { DEMO_PROCESSES } = await import('../demos/registry')
+    expect(DEMO_PROCESSES.some((p) => p.key === 'call_me_back')).toBe(true)
+    expect(DEMO_PROCESSES.find((p) => p.key === 'call_me_back')?.to).toContain('call-me-back')
   })
 
   it('maps continuous events to processes', () => {

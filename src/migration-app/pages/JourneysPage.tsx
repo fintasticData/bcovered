@@ -50,6 +50,11 @@ export default function JourneysPage() {
                   Open collections
                 </Link>
               ) : null}
+              {j.key === 'call_me_back' ? (
+                <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+                  Run demo
+                </Link>
+              ) : null}
               {j.key === 'concierge_onboarding' || j.key === 'claim_concierge' ? (
                 <Link to="/migration/app/concierge" className="mig-chip">
                   Concierge

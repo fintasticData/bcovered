@@ -52,6 +52,18 @@ export const JOURNEY_REGISTRY: JourneyDef[] = [
     ],
   },
   {
+    key: 'call_me_back',
+    title: 'Call me back — targeted quote',
+    description: 'Demo: insurer → vehicles → callback with packaged vehicle info.',
+    coverage: 'implemented',
+    chips: ['Run demo', 'My Vehicles'],
+    steps: [
+      { key: 'insurer', label: 'Choose insurer', capabilityKeys: ['demo.call_me_back.request'] },
+      { key: 'vehicles', label: 'Select vehicles (collection)', capabilityKeys: [] },
+      { key: 'confirm', label: 'Request call back', capabilityKeys: ['demo.call_me_back.request'] },
+    ],
+  },
+  {
     key: 'lead_discovery',
     title: 'Ava-driven lead discovery and allocation',
     description: 'Discover → collection → qualify → assign.',

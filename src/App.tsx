@@ -163,6 +163,9 @@ const MigrationAppItem = lazy(() => import('./migration-app/pages/ItemPage'))
 const MigrationAppConcierge = lazy(() => import('./migration-app/pages/ConciergePage'))
 const MigrationAppJourneys = lazy(() => import('./migration-app/pages/JourneysPage'))
 const MigrationAppAva = lazy(() => import('./migration-app/pages/AvaPage'))
+const MigrationAppDemos = lazy(() => import('./migration-app/demos/DemoHubPage'))
+const MigrationAppCallMeBack = lazy(() => import('./migration-app/demos/callMeBack/CallMeBackWizard'))
+const MigrationAppMyVehicles = lazy(() => import('./migration-app/demos/MyVehiclesPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
 const AvaSurfacePage = lazy(() => import('./ava/surface/SurfacePage'))
 const AmazengaLayout = lazy(() => import('./ava/amazenga/AmazengaLayout'))
@@ -340,6 +343,9 @@ export default function App() {
           <Route path="items/:entityType/:id" element={<MigrationAppItem />} />
           <Route path="concierge" element={<MigrationAppConcierge />} />
           <Route path="journeys" element={<MigrationAppJourneys />} />
+          <Route path="demos" element={<MigrationAppDemos />} />
+          <Route path="demos/call-me-back" element={<MigrationAppCallMeBack />} />
+          <Route path="demos/my-vehicles" element={<MigrationAppMyVehicles />} />
         </Route>
         {/* Ava Surface — independent experimental adaptive workspace (does not replace Migration Ava) */}
         <Route path="/ava/surface" element={<AvaSurfaceLayout />}>

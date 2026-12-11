@@ -13,7 +13,10 @@
 | `/migration/app/processes/:jobId` | Process View |
 | `/migration/app/items/:entityType/:id` | Universal Item View |
 | `/migration/app/concierge` | Concierge workspace + event→process map |
-| `/migration/app/journeys` | Six validation journeys + coverage |
+| `/migration/app/journeys` | Validation journeys + coverage |
+| `/migration/app/demos` | Runnable demo process hub |
+| `/migration/app/demos/call-me-back` | Call me back — targeted quote (3-step wizard) |
+| `/migration/app/demos/my-vehicles` | Demo My Vehicles collection |
 | `/migration/mcp` | MCP Capabilities / Activity / Coverage (unchanged) |
 
 **Mobile chrome:** bottom tabs Home · Lists · Ava · Jobs · More. Item/process overlays are full-screen on phone; Ava is a dedicated route.

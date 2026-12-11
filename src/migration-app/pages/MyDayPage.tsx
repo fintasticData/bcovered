@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ClipboardList, FileText, Layers, Users } from 'lucide-react'
+import { Car, FileText, Phone } from 'lucide-react'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
 import { loadMyDay } from '../services/myDay'
+import { DEMO_VEHICLES } from '../demos/callMeBack/data'
 
 function greeting(): string {
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
+  if (h < 12) return 'Hi'
   if (h < 18) return 'Good afternoon'
   return 'Good evening'
 }
@@ -21,7 +22,7 @@ export default function MyDayPage() {
   const name =
     (me as { first_name?: string; name?: string } | undefined)?.first_name ||
     (me as { name?: string } | undefined)?.name?.split?.(' ')?.[0] ||
-    'there'
+    'James'
 
   const q = useQuery({
     queryKey: ['migration-app', 'my-day', auth.userId, category, role],
@@ -30,87 +31,91 @@ export default function MyDayPage() {
     staleTime: 20_000,
   })
 
-  const workTiles = (q.data?.tiles ?? []).filter((t) =>
-    ['jobs', 'approvals', 'prospects', 'renewals'].includes(t.key),
-  )
-  const exceptionTiles = (q.data?.tiles ?? []).filter((t) => !workTiles.some((w) => w.key === t.key))
-
   return (
     <div>
-      <p className="mig-greeting">
-        {greeting()}, {name}
-      </p>
-      <p className="mig-muted">Your brokerage — manage by exception, act in collections.</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <p className="mig-greeting" style={{ marginBottom: 0 }}>
+          {greeting()}, {name}
+        </p>
+      </div>
+      <p className="mig-muted">Your cover and vehicles — start a quote process in a few taps.</p>
 
       <div className="mig-quick-grid">
-        <Link to="/migration/app/collections" className="mig-quick">
+        <Link to="/migration/app/demos/my-vehicles" className="mig-quick">
           <span className="ico-wrap">
-            <Layers className="h-4 w-4" />
+            <Car className="h-4 w-4" />
           </span>
-          Collections
+          My Vehicles ({DEMO_VEHICLES.length})
         </Link>
-        <Link to="/migration/app/concierge" className="mig-quick">
-          <span className="ico-wrap">
-            <Users className="h-4 w-4" />
-          </span>
-          Concierge
-        </Link>
-        <Link to="/migration/app/processes" className="mig-quick">
-          <span className="ico-wrap">
-            <ClipboardList className="h-4 w-4" />
-          </span>
-          Processes
-        </Link>
-        <Link to="/migration/app/items/policy/demo-policy-motor" className="mig-quick">
+        <Link to="/migration/app/concierge?tab=policies" className="mig-quick">
           <span className="ico-wrap">
             <FileText className="h-4 w-4" />
           </span>
-          Policies
+          My Cover
         </Link>
+      </div>
+
+      <Link
+        to="/migration/app/demos/call-me-back"
+        className="mig-btn block"
+        style={{
+          textDecoration: 'none',
+          marginBottom: 12,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          background: '#fff',
+          border: '2px solid var(--brand-accent,#8bd8bd)',
+          color: 'var(--brand-primary,#243665)',
+        }}
+      >
+        <Phone className="h-4 w-4" />
+        Call me back — get a quote from an insurer
+      </Link>
+
+      <p className="mig-section-label">Other options</p>
+      <div className="mig-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 14 }}>
+        {[
+          { to: '/migration/app/ava', label: 'Chat with Ava' },
+          { to: '/migration/app/demos', label: 'All demo processes' },
+          { to: '/migration/app/collections', label: 'Collections & bulk jobs' },
+          { to: '/migration/app/concierge?tab=for-you', label: 'Compare / optimise cover' },
+        ].map((row) => (
+          <Link
+            key={row.to}
+            to={row.to}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '0.9rem 1rem',
+              borderBottom: '1px solid var(--surface-border,#e2e5e9)',
+              textDecoration: 'none',
+              color: 'var(--brand-primary,#243665)',
+              fontWeight: 600,
+              fontSize: 14,
+            }}
+          >
+            {row.label}
+            <span className="mig-muted">›</span>
+          </Link>
+        ))}
       </div>
 
       <Link to="/migration/app/ava" className="mig-ask-ava">
         <strong>Ask Ava</strong>
-        <span>Get leads, build collections, run bulk processes — structured results, not chat-only lists.</span>
+        <span>Build collections or run bulk processes — structured results, not chat-only lists.</span>
       </Link>
-
-      <p className="mig-section-label">My work</p>
-      <div className="mig-kpi-grid" style={{ marginBottom: 8 }}>
-        {(workTiles.length ? workTiles : q.data?.tiles?.slice(0, 4) ?? []).map((tile) => (
-          <Link key={tile.key} to={tile.to} className="mig-kpi">
-            <div className="value">{tile.value}</div>
-            <div className="label">{tile.label}</div>
-          </Link>
-        ))}
-      </div>
-
-      {q.isLoading ? <p className="mig-muted">Loading…</p> : null}
 
       <p className="mig-section-label">Needs attention</p>
       <div className="mig-kpi-grid">
-        {(exceptionTiles.length ? exceptionTiles : q.data?.tiles?.slice(4) ?? []).map((tile) => (
+        {(q.data?.tiles ?? []).slice(0, 4).map((tile) => (
           <Link key={tile.key} to={tile.to} className="mig-kpi">
             <div className="value">{tile.value}</div>
             <div className="label">{tile.label}</div>
           </Link>
         ))}
-      </div>
-
-      <div className="mig-card" style={{ marginTop: 16 }}>
-        <h3 className="mig-heading" style={{ fontSize: '1.05rem' }}>
-          Ava&apos;s observations
-        </h3>
-        <p className="mig-muted">Every observation opens an actionable collection.</p>
-        <ul style={{ margin: '10px 0 0', paddingLeft: 18 }}>
-          {(q.data?.observations ?? []).map((o) => (
-            <li key={o.id} style={{ marginBottom: 10, fontSize: 13 }}>
-              <Link to={o.to} style={{ fontWeight: 700, color: 'var(--brand-primary,#243665)' }}>
-                {o.title}
-              </Link>
-              <div className="mig-muted">{o.evidence}</div>
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   )

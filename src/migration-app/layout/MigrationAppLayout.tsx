@@ -26,6 +26,8 @@ const TABS = [
 ] as const
 
 const MORE_LINKS = [
+  { to: '/migration/app/demos', label: 'Demo processes', icon: ClipboardList },
+  { to: '/migration/app/demos/call-me-back', label: 'Call me back quote', icon: Sparkles },
   { to: '/migration/app/concierge', label: 'Concierge', icon: UserRound },
   { to: '/migration/app/journeys', label: 'Journeys', icon: Briefcase },
   { to: '/migration/mcp', label: 'MCP console', icon: Network },
