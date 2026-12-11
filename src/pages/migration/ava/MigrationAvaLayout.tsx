@@ -66,6 +66,10 @@ export default function MigrationAvaLayout() {
             <LayoutGrid className="h-4 w-4" />
             Ava Work
           </NavLink>
+          <NavLink to="/migration/app" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
+            <LayoutGrid className="h-4 w-4" />
+            Migration App
+          </NavLink>
           <NavLink to="/migration/mcp" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
             <Network className="h-4 w-4" />
             MCP

@@ -44,6 +44,23 @@ intention_runs / copilot_actions (audit)
 Planner `StepResult` remains the chat contract (`status`, `job`, `summary`, `receipt`, `input`, `links`).  
 Intention session state powers Findings / Approvals / Results tabs (`intentionStore.ts`).
 
+## Process metadata (Universal Operations)
+
+Columns on `business_capabilities` (migration `20261211_0134_capability_process_metadata.sql`):
+
+| Column | Purpose |
+| --- | --- |
+| `bulk_support` | Capability can run against a selection / collection |
+| `processing_mode` | same_action · individual · grouped · parallel · sequential · conditional · recurring · comparative |
+| `initiation_channels` | item · selection · ava · automation |
+| `side_effects` | JSON array of side-effect labels |
+| `reversibility` | none · reassign · cancel_job · … |
+| `execution_limits` | JSON limits (rate, max records, …) |
+
+Exposed by `fc_list_capabilities`. Collections: `work_collections` + RPCs (`20261211_0135_work_collections.sql`). App shell: `/migration/app`.
+
 ## Migration
 
-[`supabase/migrations/20261204_0104_fintastic_connections_registry.sql`](../../supabase/migrations/20261204_0104_fintastic_connections_registry.sql)
+[`supabase/migrations/20261204_0104_fintastic_connections_registry.sql`](../../supabase/migrations/20261204_0104_fintastic_connections_registry.sql)  
+[`supabase/migrations/20261211_0134_capability_process_metadata.sql`](../../supabase/migrations/20261211_0134_capability_process_metadata.sql)  
+[`supabase/migrations/20261211_0135_work_collections.sql`](../../supabase/migrations/20261211_0135_work_collections.sql)

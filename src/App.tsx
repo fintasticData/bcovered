@@ -152,6 +152,17 @@ const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPag
 const MigrationAvaQuotesPage = lazy(() => import('./pages/migration/ava/AvaQuotesPage'))
 const MigrationAvaWorkspacePage = lazy(() => import('./pages/migration/ava/AvaWorkspacePage'))
 const MigrationMcpPage = lazy(() => import('./pages/migration/ava/McpPage'))
+const MigrationAppLayout = lazy(() => import('./migration-app/layout/MigrationAppLayout'))
+const MigrationAppHome = lazy(() => import('./migration-app/pages/HomeRedirect'))
+const MigrationAppMyDay = lazy(() => import('./migration-app/pages/MyDayPage'))
+const MigrationAppCollections = lazy(() => import('./migration-app/pages/CollectionsPage'))
+const MigrationAppCollectionDetail = lazy(() => import('./migration-app/pages/CollectionDetailPage'))
+const MigrationAppProcesses = lazy(() => import('./migration-app/pages/ProcessesPage'))
+const MigrationAppProcessDetail = lazy(() => import('./migration-app/pages/ProcessDetailPage'))
+const MigrationAppItem = lazy(() => import('./migration-app/pages/ItemPage'))
+const MigrationAppConcierge = lazy(() => import('./migration-app/pages/ConciergePage'))
+const MigrationAppJourneys = lazy(() => import('./migration-app/pages/JourneysPage'))
+const MigrationAppAva = lazy(() => import('./migration-app/pages/AvaPage'))
 const AvaSurfaceLayout = lazy(() => import('./ava/surface/SurfaceLayout'))
 const AvaSurfacePage = lazy(() => import('./ava/surface/SurfacePage'))
 const AmazengaLayout = lazy(() => import('./ava/amazenga/AmazengaLayout'))
@@ -316,6 +327,19 @@ export default function App() {
         </Route>
         <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationMcpPage />} />
+        </Route>
+        {/* Universal Operations shell — future live product; does not replace marketing or /migration/ava */}
+        <Route path="/migration/app" element={<MigrationAppLayout />}>
+          <Route index element={<MigrationAppHome />} />
+          <Route path="my-day" element={<MigrationAppMyDay />} />
+          <Route path="ava" element={<MigrationAppAva />} />
+          <Route path="collections" element={<MigrationAppCollections />} />
+          <Route path="collections/:id" element={<MigrationAppCollectionDetail />} />
+          <Route path="processes" element={<MigrationAppProcesses />} />
+          <Route path="processes/:jobId" element={<MigrationAppProcessDetail />} />
+          <Route path="items/:entityType/:id" element={<MigrationAppItem />} />
+          <Route path="concierge" element={<MigrationAppConcierge />} />
+          <Route path="journeys" element={<MigrationAppJourneys />} />
         </Route>
         {/* Ava Surface — independent experimental adaptive workspace (does not replace Migration Ava) */}
         <Route path="/ava/surface" element={<AvaSurfaceLayout />}>

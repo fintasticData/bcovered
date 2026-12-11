@@ -82,6 +82,7 @@ Inventory last verified: **2026-12-08**. Entitlement, implementation coverage an
 
 ### Review navigation
 
+- Migration App (Universal Ops): `/migration/app`
 - Ava workspace: `/migration/ava`
 - MCP console: `/migration/mcp` (Capabilities / Activity / Coverage)
 - Legacy Ava: `/broker/*` → left Ava tab
@@ -129,8 +130,13 @@ Public PoC: `/growth/b/naledi`, `/growth/cover/car-insurance`, `/growth/tools/ex
 Staff: `/broker/growth-radar`, `/broker/leads?view=inbound`  
 Kit docs: [`docs/fintastic/GROWTH_RADAR.md`](GROWTH_RADAR.md)
 
+## Universal Operations process metadata (2026-12-11)
+
+`business_capabilities` now carries `bulk_support`, `processing_mode`, `initiation_channels`, `side_effects`, `reversibility`, `execution_limits` (see [`UNIVERSAL_OPERATIONS_FRAMEWORK.md`](UNIVERSAL_OPERATIONS_FRAMEWORK.md)). Ava Leads keys are seeded. App shell: `/migration/app`. Coverage: [`UNIVERSAL_OPERATIONS_COVERAGE.md`](UNIVERSAL_OPERATIONS_COVERAGE.md).
+
 ## Review
 
+- Migration App (new): `/migration/app`
 - Systems → Agents & copilots: `/broker/systems/agents` (Connections table + enable toggles for managers)
 - Migration Ava MCP page: `/migration/mcp`
 - Ava Surface: `/ava/surface`

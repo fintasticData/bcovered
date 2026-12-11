@@ -3,7 +3,10 @@ import type { CapabilityAvailability } from '../types'
 
 export type Audience = 'customer' | 'broker' | 'manager' | 'admin'
 
-/** Migration proof + mapped inventory. Source for Ava discovery and MCP Coverage. */
+/**
+ * Migration proof + mapped inventory. Source for Ava discovery and MCP Coverage.
+ * Universal Operations shell: `/migration/app` (collections + process metadata on capabilities).
+ */
 export const MIGRATION_INVENTORY: Array<{
   capability_key: string
   handler_name: string
