@@ -10,13 +10,16 @@ import { InsurerLogoMark } from './InsurerLogoMark'
 import { cn } from '@/lib/utils'
 
 function BCoveredMark({ onDark }: { onDark?: boolean }) {
-  return (
+  // Keep brand mark compact — stacked/dark assets are large; always constrain for screen + print.
+  const mark = (
     <img
-      src={onDark ? BCOVERED_REPORT_LOGOS.onDark : BCOVERED_REPORT_LOGOS.onLight}
+      src={BCOVERED_REPORT_LOGOS.onLight}
       alt="bCovered"
-      className="h-9 w-auto object-contain sm:h-10"
+      className="bcovered-mark h-9 max-h-9 w-auto max-w-[160px] object-contain sm:h-10 sm:max-h-10"
     />
   )
+  if (!onDark) return mark
+  return <span className="inline-flex rounded-md bg-white px-2 py-1 shadow-sm">{mark}</span>
 }
 
 export function ReportHeader({
@@ -93,7 +96,7 @@ export function ExecutiveSummary({ view }: { view: QuotePresentation }) {
 
 function Metric({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="rounded-xl border border-navy-800/10 bg-white px-3 py-3">
+    <div className="metric-card rounded-xl border border-navy-800/10 bg-white px-3 py-3">
       <p className="text-[11px] tracking-wide text-navy-500 uppercase">{label}</p>
       <p
         className={cn(

@@ -39,7 +39,7 @@ export function InsurerLogoMark({
         <img
           src={src}
           alt=""
-          className="max-h-full max-w-full object-contain p-1"
+          className="insurer-mark-img max-h-full max-w-full object-contain p-1"
           onError={() => setFailed(true)}
         />
       </span>

@@ -7,6 +7,7 @@ import { resolveDocumentLogoBytes } from '@/lib/documents/logo'
 import { buildQeQuoteComparisonPdf, uint8ToBlob } from '@/lib/documents/pdf'
 import { buildQuotePresentation } from '../qeQuoteMapping'
 import { PrepareQuotePackPanel } from './PrepareQuotePackPanel'
+import { printSmartQuoteReport } from './printCss'
 import { QuoteReportDocument } from './QuoteReportDocument'
 import { defaultPackConfig, type QuotePackConfig } from './types'
 
@@ -67,16 +68,18 @@ export function QuoteReportPreview({
 
   if (!open) return null
 
-  const printReport = () => {
-    document.body.classList.add('smart-quote-printing')
-    const cleanup = () => {
-      document.body.classList.remove('smart-quote-printing')
-      window.removeEventListener('afterprint', cleanup)
+  const printReport = async () => {
+    setError(null)
+    const report = document.getElementById('smart-quote-report')
+    if (!report) {
+      setError('Quote report is not ready to print')
+      return
     }
-    window.addEventListener('afterprint', cleanup)
-    // Fallback if afterprint never fires (some embedded WebViews)
-    window.setTimeout(cleanup, 60_000)
-    window.print()
+    try {
+      await printSmartQuoteReport(report, `Quote ${view.reference}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not open print preview')
+    }
   }
 
   const downloadClassicPdf = async () => {
@@ -124,7 +127,7 @@ export function QuoteReportPreview({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={printReport}>
+            <Button type="button" size="sm" variant="outline" onClick={() => void printReport()}>
               <Printer className="h-4 w-4" /> Print / Save PDF
             </Button>
             <Button type="button" size="sm" variant="outline" disabled={pdfBusy} onClick={() => void downloadClassicPdf()}>
