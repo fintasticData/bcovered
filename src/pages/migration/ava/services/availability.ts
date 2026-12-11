@@ -39,6 +39,22 @@ export const MIGRATION_INVENTORY: Array<{
       'Keep browser demo + local DEMO store until a real bcovered-mcp quote/callback job exists; refuse in live.',
   },
   {
+    capability_key: 'demo.vehicle.upsert',
+    handler_name: 'demo.vehicle.upsert',
+    business_name: 'Add or edit DEMO vehicle (in-chat form)',
+    family: 'assets',
+    io_class: 'write',
+    owned_by_copilot: 'ava',
+    audiences: ['customer', 'broker', 'manager', 'admin'],
+    example_utterance: 'I want to add a new vehicle, Mercedes Benz C180',
+    source_screen: '/migration/app/ava',
+    mcp_status: 'demo-only',
+    implementation_coverage: 'browser_demo',
+    provider_availability: 'demo',
+    gap_next_step:
+      'Inline thin form in Ava chat → demoRecordStore; promote to PAS insured_item write when Edge job exists.',
+  },
+  {
     capability_key: 'ava.renewals.compare_motor',
     handler_name: 'ava.renewals.compare_motor',
     business_name: 'Compare motor renewal',

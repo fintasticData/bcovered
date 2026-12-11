@@ -76,6 +76,7 @@ function mapJob(row: Record<string, unknown>): JobView {
   return {
     id: String(row.id),
     title: String((row.inputs as Record<string, unknown> | undefined)?.title ?? row.job_type ?? 'Process'),
+    jobType: String(row.job_type ?? ''),
     status: String(row.status ?? 'queued'),
     complete,
     total,

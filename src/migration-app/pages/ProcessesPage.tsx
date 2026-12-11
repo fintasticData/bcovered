@@ -4,12 +4,18 @@ import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { listRecentJobs } from '../services/jobsApi'
 import { JobMonitor } from '../components/JobMonitor'
-import { useDemoRecords } from '../services/demoRecordStore'
+import {
+  quoteCountsByStatus,
+  QUOTE_STATUS_LABEL,
+  useDemoRecords,
+  type DemoQuoteStatus,
+} from '../services/demoRecordStore'
 
 export default function ProcessesPage() {
   const category = useDataCategory()
   const auth = useSupabaseAuth()
   const demoRecords = useDemoRecords()
+  const quoteCounts = quoteCountsByStatus(demoRecords)
   const q = useQuery({
     queryKey: ['migration-app', 'jobs', auth.userId, category],
     queryFn: () => listRecentJobs(category, 30),
@@ -25,12 +31,26 @@ export default function ProcessesPage() {
         Browser DEMO records always tagged sample. Server jobs come from <code>automation_jobs</code> when signed in.
       </p>
 
+      <div className="mig-quote-strip home" aria-label="DEMO quote counts by status" style={{ marginBottom: 14 }}>
+        <span className="total">Quotes {quoteCounts.total}</span>
+        {(Object.keys(QUOTE_STATUS_LABEL) as DemoQuoteStatus[]).map((k) =>
+          quoteCounts[k] > 0 ? (
+            <span key={k} className="pill">
+              {QUOTE_STATUS_LABEL[k]} {quoteCounts[k]}
+            </span>
+          ) : null,
+        )}
+      </div>
+
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         <Link to="/migration/app/process-board" className="mig-chip">
           Process at a glance
         </Link>
         <Link to="/migration/app/demos/call-me-back" className="mig-chip">
           New Call me back
+        </Link>
+        <Link to="/migration/app/ava" className="mig-chip">
+          Ask Ava · add vehicle
         </Link>
       </div>
 

@@ -1,12 +1,18 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Car, FileText, HelpCircle, Phone, Route } from 'lucide-react'
+import { Car, FileText, Phone, Route, Users } from 'lucide-react'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
+import { AgentPresence, AgentTeamView, useAiHelperActivity } from '@/ai-helpers'
 import { loadMyDay } from '../services/myDay'
 import { DEMO_VEHICLES } from '../demos/callMeBack/data'
-import { useDemoRecords } from '../services/demoRecordStore'
+import {
+  quoteCountsByStatus,
+  QUOTE_STATUS_LABEL,
+  useDemoRecords,
+  type DemoQuoteStatus,
+} from '../services/demoRecordStore'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -26,12 +32,16 @@ export default function MyDayPage() {
     'James'
 
   const demoRecords = useDemoRecords()
+  const savedVehicles = demoRecords.filter((r) => r.kind === 'vehicle')
+  const vehicleCount = DEMO_VEHICLES.length + savedVehicles.length
+  const quoteCounts = quoteCountsByStatus(demoRecords)
   const q = useQuery({
     queryKey: ['migration-app', 'my-day', auth.userId, category, role],
     queryFn: () => loadMyDay({ category, role }),
     enabled: true,
     staleTime: 20_000,
   })
+  const helpers = useAiHelperActivity({ helping: true })
 
   return (
     <div>
@@ -39,21 +49,44 @@ export default function MyDayPage() {
         <p className="mig-greeting" style={{ marginBottom: 0 }}>
           {greeting()}, {name}
         </p>
-        <span className="mig-demo-pill">DEMO</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {helpers.data ? <AgentPresence activities={helpers.data} /> : null}
+          <span className="mig-demo-pill">DEMO</span>
+        </div>
       </div>
       <p className="mig-muted">
-        Switch roles above · records save as DEMO ·{' '}
+        Switch roles above · ask Ava to add items in chat ·{' '}
         <Link to="/migration/app/help" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
           help guide
         </Link>
       </p>
+
+      <div className="mig-quote-strip home" aria-label="DEMO quote counts by status">
+        <span className="total">Quotes {quoteCounts.total}</span>
+        {(Object.keys(QUOTE_STATUS_LABEL) as DemoQuoteStatus[]).map((k) =>
+          quoteCounts[k] > 0 ? (
+            <span key={k} className="pill">
+              {QUOTE_STATUS_LABEL[k]} {quoteCounts[k]}
+            </span>
+          ) : null,
+        )}
+        {quoteCounts.total === 0 ? (
+          <Link to="/migration/app/demos/call-me-back" className="pill">
+            Start a quote
+          </Link>
+        ) : (
+          <Link to="/migration/app/process-board" className="pill">
+            Process board
+          </Link>
+        )}
+      </div>
 
       <div className="mig-quick-grid">
         <Link to="/migration/app/demos/my-vehicles" className="mig-quick">
           <span className="ico-wrap">
             <Car className="h-4 w-4" />
           </span>
-          My Vehicles ({DEMO_VEHICLES.length})
+          My Vehicles ({vehicleCount})
         </Link>
         <Link to="/migration/app/concierge?tab=policies" className="mig-quick">
           <span className="ico-wrap">
@@ -67,13 +100,25 @@ export default function MyDayPage() {
           </span>
           Process ({demoRecords.length})
         </Link>
-        <Link to="/migration/app/help" className="mig-quick">
+        <Link to="/migration/app/ai-helpers" className="mig-quick">
           <span className="ico-wrap">
-            <HelpCircle className="h-4 w-4" />
+            <Users className="h-4 w-4" />
           </span>
-          Help guide
+          AI Helpers
         </Link>
       </div>
+
+      {helpers.data ? (
+        <div style={{ margin: '14px 0' }}>
+          <AgentTeamView
+            activities={helpers.data}
+            title="Your AI helpers"
+            subtitle="Tap for info · double-tap to open · Hide tuck them into a dock."
+            collapsible
+            defaultOpen
+          />
+        </div>
+      ) : null}
 
       <Link
         to="/migration/app/demos/call-me-back"
@@ -98,6 +143,7 @@ export default function MyDayPage() {
       <div className="mig-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 14 }}>
         {[
           { to: '/migration/app/ava', label: 'Chat with Ava' },
+          { to: '/migration/app/ai-helpers', label: 'Meet your AI team' },
           { to: '/migration/app/process-board', label: 'Client process at a glance' },
           { to: '/migration/app/demos', label: 'All demo processes' },
           { to: '/migration/app/collections', label: 'Collections & bulk jobs' },
@@ -126,7 +172,7 @@ export default function MyDayPage() {
 
       <Link to="/migration/app/ava" className="mig-ask-ava">
         <strong>Ask Ava</strong>
-        <span>Build collections or run bulk processes — structured results, not chat-only lists.</span>
+        <span>Add a vehicle in chat, edit with a thin form, or build lead collections — DEMO saves only.</span>
       </Link>
 
       <p className="mig-section-label">Needs attention</p>

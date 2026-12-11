@@ -123,6 +123,7 @@ export default function CallMeBackWizard() {
       roleAtSave: roleLabel,
       payload: { ...payload, data_category: 'sample', demo_label: 'DEMO' },
       currentStop: 3,
+      status: 'requested',
     })
   }
 

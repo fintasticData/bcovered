@@ -66,6 +66,39 @@ describe('Universal Operations framework config', () => {
     expect(DEMO_ROLE_PRESETS.map((p) => p.key)).toEqual(['customer', 'broker', 'concierge', 'manager'])
   })
 
+  it('parses add-vehicle utterances into a thin form draft', async () => {
+    const { runAppTurn } = await import('../services/appTurn')
+    const { parseVehicleFields } = await import('../services/crudIntents')
+    const parsed = parseVehicleFields('i want to add a new vehcile , ercede benz, c180')
+    expect(parsed.makeModel?.toLowerCase()).toContain('mercedes')
+    expect(parsed.makeModel?.toLowerCase()).toContain('c180')
+    const turn = await runAppTurn({
+      text: 'i want to add a new vehicle, ercede benz, c180',
+      category: 'sample',
+    })
+    expect(turn.status).toBe('needs_input')
+    expect(turn.form?.entityType).toBe('vehicle')
+    expect(turn.form?.draft.makeModel.toLowerCase()).toContain('mercedes')
+  })
+
+  it('counts DEMO quotes by status', async () => {
+    const { demoRecordStore, quoteCountsByStatus, saveCallMeBackDemoRecord } = await import(
+      '../services/demoRecordStore'
+    )
+    saveCallMeBackDemoRecord({
+      requestId: 'TEST-Q-1',
+      title: 'Test quote',
+      summary: 'unit',
+      roleAtSave: 'customer',
+      payload: {},
+      status: 'requested',
+    })
+    const counts = quoteCountsByStatus()
+    expect(counts.total).toBeGreaterThanOrEqual(1)
+    expect(counts.requested).toBeGreaterThanOrEqual(1)
+    demoRecordStore.remove('TEST-Q-1')
+  })
+
   it('maps continuous events to processes', () => {
     expect(EVENT_PROCESS_MAP.length).toBeGreaterThan(5)
   })

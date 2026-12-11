@@ -7,16 +7,20 @@ const STEPS = [
     body: 'Use Try as on Home: Customer, Broker, Concierge, or Manager. Everything stays in this demo app.',
   },
   {
+    title: 'Add or edit in Ava chat',
+    body: 'Say “add a new vehicle, Mercedes Benz C180”. Ava opens a thin in-chat form — tweak fields and Save DEMO. Same pattern as Amazenga/Surface item cards.',
+  },
+  {
+    title: 'See quote counts by status',
+    body: 'Home and Ava show Quotes · Requested / Saved / … Ask “quote counts” anytime.',
+  },
+  {
     title: 'Start a process',
     body: 'Call me back packs your vehicles and asks an insurer to phone you. Jobs and saved packs appear under Process board.',
   },
   {
     title: 'Watch the journey',
     body: 'Process board shows circular Trix-style stops — where each client request sits at a glance.',
-  },
-  {
-    title: 'Reuse DEMO records',
-    body: 'Quotes and callbacks save clearly as DEMO in this browser. Open them again, copy packs, or run get-more from Demos.',
   },
   {
     title: 'Live comes later',

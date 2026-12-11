@@ -139,11 +139,13 @@ Kit docs: [`docs/fintastic/GROWTH_RADAR.md`](GROWTH_RADAR.md)
 | Key | mcp_status | implementation | Notes |
 | --- | --- | --- | --- |
 | demo.call_me_back.request | demo-only | browser_demo | Wizard + DEMO store under `/migration/app`; refuse in live; no invented Edge handler |
+| demo.vehicle.upsert | demo-only | browser_demo | In-chat thin form in Ava; DEMO vehicle CRUD; refuse in live |
 
 ## Review
 
 - Migration App (new): `/migration/app` · Help `/migration/app/help` · Process board `/migration/app/process-board`
 - Systems → Agents & copilots: `/broker/systems/agents` (Connections table + enable toggles for managers)
+- AI Helpers Club (presentation): `/migration/app/ai-helpers` — characters Ava/Russ/JBhai/Dino/Tino; DB `ai_helper_characters` (not MCP permissions)
 - Migration Ava MCP page: `/migration/mcp`
 - Ava Surface: `/ava/surface`
 - Amazenga: `/ava/amazenga` (Inspect · Quotes · Policy Management)

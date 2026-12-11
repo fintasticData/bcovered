@@ -9,6 +9,8 @@ export type JobStepView = {
 export type JobView = {
   id: string
   title: string
+  /** Raw automation job_type — used for AI helper attribution. */
+  jobType?: string
   status: string
   complete: number
   total: number

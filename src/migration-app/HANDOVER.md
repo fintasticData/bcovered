@@ -5,7 +5,9 @@
 | Path | Purpose |
 | --- | --- |
 | `/migration/app` | Redirect → My Day (mobile Home) |
-| `/migration/app/my-day` | Mobile Home: greeting, quick tiles, Ask Ava, exception KPIs |
+| `/migration/app/my-day` | Mobile Home: greeting, AI Helpers strip, quick tiles, Ask Ava, exception KPIs |
+| `/migration/app/ai-helpers` | AI Helpers Club — Meet your team (Ava, Russ, JBhai, Dino, Tino) |
+| `/migration/app/ai-helpers/:characterKey` | Character detail — jobs, capabilities, deep links |
 | `/migration/app/ava` | Full-screen Ask Ava (bottom-tab centre) |
 | `/migration/app/collections` | List / generate work collections |
 | `/migration/app/collections/:id` | DynamicCollectionView + bulk ProcessLauncher |
@@ -23,7 +25,7 @@
 
 **Mobile chrome:** bottom tabs Home · Lists · Ava · Process · More. Role chips on Home (`Try as`). Always **DEMO** / sample until live cutover. Item/process overlays are full-screen on phone; Ava is a dedicated route.
 
-**DEMO persistence:** `src/migration-app/services/demoRecordStore.ts` (localStorage, `data_category: sample`). Call me back writes quote requests + reusable packs. MCP key `demo.call_me_back.request` is **demo-only** (Migration inventory) — no Edge job invented.
+**DEMO persistence:** `src/migration-app/services/demoRecordStore.ts` (localStorage, `data_category: sample`). Call me back writes quote requests + reusable packs. Ava in-chat CRUD: say “add a vehicle…” → thin form (`InlineItemForm`) → `demo.vehicle.upsert` (demo-only). Quote counts by status on Home, Jobs, and Ava (“quote counts”). MCP keys `demo.call_me_back.request` / `demo.vehicle.upsert` are **demo-only** — no Edge jobs invented.
 
 **Frozen (do not modify for this programme):** `/migration` marketing, `/migration/ava` desk, `/broker/*`, `/my/*`.
 

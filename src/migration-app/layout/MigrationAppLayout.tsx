@@ -11,6 +11,7 @@ import {
   Network,
   Route,
   Sparkles,
+  Users,
   UserRound,
 } from 'lucide-react'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
@@ -30,6 +31,7 @@ const TABS = [
 ] as const
 
 const MORE_LINKS = [
+  { to: '/migration/app/ai-helpers', label: 'AI Helpers Club', icon: Users },
   { to: '/migration/app/help', label: 'Help & guide', icon: HelpCircle },
   { to: '/migration/app/process-board', label: 'Process at a glance', icon: Route },
   { to: '/migration/app/demos', label: 'Demo processes', icon: ClipboardList },
@@ -54,6 +56,7 @@ function Shell() {
     pathname.includes('/journeys') ||
     pathname.includes('/help') ||
     pathname.includes('/demos') ||
+    pathname.includes('/ai-helpers') ||
     moreOpen
   const showRoleBar = !avaRoute
 
