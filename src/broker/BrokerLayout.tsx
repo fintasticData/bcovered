@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { LoadingState } from './PageHeader'
 import { MARKET_ACTIVE, MARKET_DOT, MARKET_LABEL, MORE_NAV, PRIMARY_NAV, TERM_LABEL, TERM_STYLE, itemMatches, viewMatches, type NavItem, type NavSection, type Term } from './navConfig'
 import { WorkspaceContextPanel } from './WorkspaceContextPanel'
+import { CategorySwitch } from './copilot/CategorySwitch'
 import { FintasticDemoHost } from '@/fintastic-ux'
 import { BrokerSpecialAlertsBar } from '@/broker/alerts/BrokerSpecialAlertsBar'
 import { useBrokerClaimAlerts } from '@/copilot/policyClaimsApi'
@@ -600,14 +601,20 @@ function ActiveBrokerLayout() {
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Broker left panel">
-          <button type="button" className="absolute inset-0 cursor-pointer bg-navy-900/50" onClick={() => setDrawer(false)} aria-label="Close panel" />
-          <aside className="relative flex h-full w-[min(22rem,90vw)] max-w-[90vw] flex-col bg-navy-900 text-navy-100 shadow-2xl animate-rise">
-            <div className="flex h-14 items-center justify-between gap-2 px-4">
+          {/* pointer-events split so the dimmed backdrop cannot steal taps on Production (right half of the rail). */}
+          <button
+            type="button"
+            className="absolute inset-0 z-0 cursor-pointer bg-navy-900/50"
+            onClick={() => setDrawer(false)}
+            aria-label="Close panel"
+          />
+          <aside className="relative z-10 flex h-full w-[min(22rem,90vw)] max-w-[90vw] flex-col bg-navy-900 text-navy-100 shadow-2xl animate-rise">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
               <Brand />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
-                className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-navy-200 hover:bg-white/10"
+                className="grid h-11 w-11 cursor-pointer place-items-center rounded-lg text-navy-200 hover:bg-white/10"
                 aria-label="Close panel"
               >
                 <X className="h-5 w-5" />
@@ -622,8 +629,10 @@ function ActiveBrokerLayout() {
               {drawerTab === 'ava' && <ShellAvaPanel />}
               {drawerTab !== 'ava' && <span className="sr-only">Ava conversation resumes when you open the Ava tab</span>}
             </div>
-            <WorkspaceContextPanel collapsed={false} />
-            <div className="space-y-1 border-t border-white/10 px-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="scroll-area max-h-[45dvh] shrink-0 border-t border-white/10">
+              <WorkspaceContextPanel collapsed={false} />
+            </div>
+            <div className="shrink-0 space-y-1 border-t border-white/10 px-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <HelpMenu collapsed={false} />
             </div>
           </aside>
@@ -660,12 +669,10 @@ function ActiveBrokerLayout() {
             >
               <Bot className="h-5 w-5" />
             </button>
-            <span className="min-w-0 truncate text-sm font-semibold text-navy-900">
-              <span className="sm:hidden">{orgName}</span>
-              <span className="hidden sm:inline">
-                {mode} · {orgName}
-              </span>
-            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-navy-900">{orgName}</p>
+              <CategorySwitch variant="light" className="mt-1 max-w-[13.5rem]" />
+            </div>
           </div>
           <label className="relative hidden min-w-0 flex-1 md:block lg:max-w-md">
             <span className="sr-only">Search customers, items, policies</span>
@@ -697,8 +704,12 @@ function ActiveBrokerLayout() {
         <FintasticDemoHost />
         <BrokerSpecialAlertsBar />
         {category === 'sample' && (
-          <div className="bg-amber-50 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-900 sm:px-5" role="status">
-            Demo view — sample records only. Switch to Production in the side menu Workspace panel when your brokerage is activated.
+          <div
+            className="flex flex-wrap items-center justify-center gap-2 bg-amber-50 px-3 py-2 text-center text-[11px] font-semibold text-amber-900 sm:px-5"
+            role="status"
+          >
+            <span>Demo view — sample records only.</span>
+            <CategorySwitch variant="light" className="max-w-[14rem]" />
           </div>
         )}
         <main className="scroll-area flex-1" data-identity={business ? 'business' : undefined}>
