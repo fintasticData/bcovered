@@ -11,7 +11,8 @@ import { coverLabel, formatQeDate, isQuoted, vehicleItem } from '@/lib/qe/sample
 import type { QeInsurerQuote, QeMotorRequest, QeResult } from '@/lib/qe/types'
 import { cn } from '@/lib/utils'
 import { Section } from '../shared/ui'
-import { DemoSampleBadge, InsurerMark, OutcomeBadge } from './shared'
+import { InsurerLogoMark } from '@/lib/documents/report'
+import { DemoSampleBadge, OutcomeBadge } from './shared'
 
 /** Legacy helpers used by offer dialog / flow panel. */
 export const premiumText = (q: QeInsurerQuote) => (isQuoted(q) ? `${formatQuoteRand(q.totalPremium)}/month` : 'No quote')
@@ -77,7 +78,7 @@ function PricedCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <InsurerMark name={offer.displayName} />
+          <InsurerLogoMark name={offer.displayName} imageUrl={offer.insurerImage} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-navy-900">{offer.displayName}</p>
             {offer.lowestPremium && (
@@ -133,7 +134,7 @@ function DesktopTable({ view, onOpen }: { view: QuotePresentation; onOpen: (quot
             <tr key={o.quoteID} className={cn('border-t border-navy-800/10', o.lowestPremium && 'bg-emerald-50/50')}>
               <th scope="row" className="px-3 py-3 text-left font-semibold text-navy-900">
                 <span className="inline-flex items-center gap-2">
-                  <InsurerMark name={o.displayName} className="h-8 w-8 text-xs" />
+                  <InsurerLogoMark name={o.displayName} imageUrl={o.insurerImage} size="sm" />
                   {o.displayName}
                   {o.lowestPremium && (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-semibold text-white">

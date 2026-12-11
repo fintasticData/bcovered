@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { QE246927_REQUEST, QE246927_RESULT, QE246927_VEHICLE_LINE } from '@/data/qe/qe246927Reference'
@@ -8,6 +9,38 @@ import {
   formatQuoteRand,
 } from './qeQuoteMapping'
 import type { QeInsurerQuote } from '@/lib/qe/types'
+
+/** Inflate content streams and decode pdf-lib hex string literals (`<...> Tj`). */
+function pdfPlainText(bytes: Uint8Array): string {
+  const buf = Buffer.from(bytes)
+  const parts: string[] = []
+  const marker = Buffer.from('stream')
+  const endMarker = Buffer.from('endstream')
+  let pos = 0
+  while (pos < buf.length) {
+    const start = buf.indexOf(marker, pos)
+    if (start < 0) break
+    let dataStart = start + marker.length
+    if (buf[dataStart] === 0x0d) dataStart += 1
+    if (buf[dataStart] === 0x0a) dataStart += 1
+    const end = buf.indexOf(endMarker, dataStart)
+    if (end < 0) break
+    let dataEnd = end
+    if (buf[dataEnd - 1] === 0x0a) dataEnd -= 1
+    if (buf[dataEnd - 1] === 0x0d) dataEnd -= 1
+    try {
+      const content = inflateSync(buf.subarray(dataStart, dataEnd)).toString('latin1')
+      parts.push(content)
+      for (const hex of content.matchAll(/<([0-9A-Fa-f]+)>/g)) {
+        parts.push(Buffer.from(hex[1], 'hex').toString('latin1'))
+      }
+    } catch {
+      /* image or non-flate stream */
+    }
+    pos = end + endMarker.length
+  }
+  return parts.join('\n')
+}
 
 describe('QE246927 presentation DoD', () => {
   const view = buildQuotePresentation({
@@ -63,6 +96,22 @@ describe('QE246927 presentation DoD', () => {
     expect(bytes.byteLength).toBeGreaterThan(2000)
     const doc = await PDFDocument.load(bytes)
     expect(doc.getPageCount()).toBeGreaterThanOrEqual(2)
+  })
+
+  it('customer PDF omits broker configuration warnings and keeps QE246927 reference', async () => {
+    const bytes = await buildQeQuoteComparisonPdf({
+      request: QE246927_REQUEST,
+      result: QE246927_RESULT,
+      generatedAt: new Date('2026-12-09T21:24:00'),
+      vehicleSummaryOverride: QE246927_VEHICLE_LINE,
+      letterhead: { fspNumber: '', telephone: '', email: '' },
+    })
+    const text = pdfPlainText(bytes)
+    expect(text).not.toMatch(/Broker configuration incomplete/i)
+    expect(text).not.toMatch(/FSP number is not configured/i)
+    expect(text).toContain('QE246927')
+    expect(view.reference).toBe('QE246927')
+    expect(view.brokerMissing.length).toBeGreaterThan(0)
   })
 })
 

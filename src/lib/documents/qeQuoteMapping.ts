@@ -1,5 +1,6 @@
 import { basicExcess, coverLabel, isQuoted, vehicleItem } from '@/lib/qe/sampleQuotes'
 import type { QeExcess, QeInsurerQuote, QeMotorRequest, QeQuotedItem, QeResult } from '@/lib/qe/types'
+import { resolveInsurerLogoUrl } from './insurerLogos'
 
 /** B-Covered letterhead — FSP left empty until brokerage profile supplies it (never invent). */
 export const DEFAULT_QE_QUOTE_LETTERHEAD = {
@@ -87,7 +88,11 @@ export type QuotedOfferView = {
   insurerName: string
   displayName: string
   insurerReference: string
+  /** QE insurerImage URL when supplied; empty string means use initials fallback. */
+  insurerImage: string
   monthlyPremium: number
+  /** monthlyPremium * 12 — illustrative, unchanged premiums assumed. */
+  annualisedPremium: number
   vehiclePremium: number
   basicExcess: number | null
   excessLines: ExcessLine[]
@@ -99,6 +104,10 @@ export type QuotedOfferView = {
   superseded: boolean
   selectable: boolean
   lowestPremium: boolean
+  /** 0–100 relative to highest priced offer on this comparison. */
+  premiumBarPct: number
+  /** Monthly premium minus lowest priced offer (0 for the lowest). */
+  premiumDeltaFromLowest: number
   messages: string[]
 }
 
@@ -109,10 +118,28 @@ export type UnquotedOfferView = {
   insurerName: string
   displayName: string
   insurerReference: string
+  insurerImage: string
   outcome: OfferOutcome
   reason: string
   selectable: false
   messages: string[]
+}
+
+export type QuoteReportSectionKey =
+  | 'executive_summary'
+  | 'premium_comparison'
+  | 'asset_details'
+  | 'insurer_offers'
+  | 'insights'
+  | 'broker_contact'
+  | 'disclosures'
+
+export type QuotePresentationMetrics = {
+  lowestMonthlyPremium: number | null
+  lowestQuotedExcess: number | null
+  availableOffersLabel: string
+  pricedCount: number
+  unquotedCount: number
 }
 
 export type OfferView = QuotedOfferView | UnquotedOfferView
@@ -125,18 +152,26 @@ export type QuotePresentation = {
   customerDisplayName: string
   quoteDateLabel: string
   vehicleSummary: string
+  headline: string
+  subheadline: string
   /** True when an insured rand amount was supplied (never invent). */
   insuredAmount: number | null
   askedFields: DetailField[]
   policyholderPublic: DetailField[]
   priced: QuotedOfferView[]
   unquoted: UnquotedOfferView[]
+  metrics: QuotePresentationMetrics
+  /** Same as priced[].premiumBarPct, keyed for chart helpers. */
+  premiumBars: Array<{ quoteID: number; displayName: string; pct: number; monthlyPremium: number }>
   comparisonHint: string | null
   lowestPremiumLabel: string | null
   nextStep: string
   coverStartsNote: string
   excessExplainer: string
+  /** Internal only — never render on customer documents. */
   brokerMissing: string[]
+  /** Default section visibility for pack builders (disclosures always required). */
+  sections: Record<QuoteReportSectionKey, boolean>
 }
 
 function classifyExcess(x: QeExcess): ExcessLine['kind'] {
@@ -156,6 +191,28 @@ function excessLinesOf(item: QeQuotedItem | undefined): ExcessLine[] {
   }))
 }
 
+function unquotedBase(
+  quote: QeInsurerQuote,
+  displayName: string,
+  outcome: OfferOutcome,
+  reason: string,
+  messages: string[],
+): UnquotedOfferView {
+  return {
+    kind: 'unquoted',
+    quoteID: quote.quoteID,
+    insurerID: quote.insurerID,
+    insurerName: quote.insurerName,
+    displayName,
+    insurerReference: quote.insurerReference,
+    insurerImage: resolveInsurerLogoUrl(displayName, quote.insurerImage),
+    outcome,
+    reason,
+    selectable: false,
+    messages,
+  }
+}
+
 /** A priced option requires a Quoted item and coherent insurer result — not hasQuote/total alone. */
 export function classifyOffer(quote: QeInsurerQuote): OfferView {
   const item = vehicleItem(quote)
@@ -164,50 +221,23 @@ export function classifyOffer(quote: QeInsurerQuote): OfferView {
   const displayName = shortInsurerName(quote.insurerName)
 
   if (itemStatus === 'Declined') {
-    return {
-      kind: 'unquoted',
-      quoteID: quote.quoteID,
-      insurerID: quote.insurerID,
-      insurerName: quote.insurerName,
-      displayName,
-      insurerReference: quote.insurerReference,
-      outcome: 'declined',
-      reason: plainUnquotedReason(quote),
-      selectable: false,
-      messages,
-    }
+    return unquotedBase(quote, displayName, 'declined', plainUnquotedReason(quote), messages)
   }
 
   const quotedItem = isQuoted(quote)
   if (!quotedItem) {
-    return {
-      kind: 'unquoted',
-      quoteID: quote.quoteID,
-      insurerID: quote.insurerID,
-      insurerName: quote.insurerName,
-      displayName,
-      insurerReference: quote.insurerReference,
-      outcome: 'no_quote',
-      reason: plainUnquotedReason(quote),
-      selectable: false,
-      messages,
-    }
+    return unquotedBase(quote, displayName, 'no_quote', plainUnquotedReason(quote), messages)
   }
 
   // Quoted item with unexplained zero total → broker review (exclude from ranking/selection)
   if (quote.totalPremium === 0 && (item?.premium ?? 0) === 0) {
-    return {
-      kind: 'unquoted',
-      quoteID: quote.quoteID,
-      insurerID: quote.insurerID,
-      insurerName: quote.insurerName,
+    return unquotedBase(
+      quote,
       displayName,
-      insurerReference: quote.insurerReference,
-      outcome: 'review',
-      reason: 'Quoted item returned with an unexplained zero premium — broker review required.',
-      selectable: false,
+      'review',
+      'Quoted item returned with an unexplained zero premium — broker review required.',
       messages,
-    }
+    )
   }
 
   const basic = basicExcess(item)
@@ -219,7 +249,9 @@ export function classifyOffer(quote: QeInsurerQuote): OfferView {
     insurerName: quote.insurerName,
     displayName,
     insurerReference: quote.insurerReference,
+    insurerImage: resolveInsurerLogoUrl(displayName, quote.insurerImage),
     monthlyPremium: quote.totalPremium,
+    annualisedPremium: Math.round(quote.totalPremium * 12 * 100) / 100,
     vehiclePremium: item?.premium ?? quote.totalPremium,
     basicExcess: basic?.value ?? null,
     excessLines: excessLinesOf(item),
@@ -228,6 +260,8 @@ export function classifyOffer(quote: QeInsurerQuote): OfferView {
     quoteDate: quote.quoteDate,
     quoteExpires: quote.quoteExpires,
     hasExpired: quote.hasExpired,
+    premiumBarPct: 0,
+    premiumDeltaFromLowest: 0,
     superseded: quote.superseded,
     selectable: !expired,
     lowestPremium: false,
@@ -343,8 +377,14 @@ export function buildQuotePresentation(input: {
   const priced = offers
     .filter((o): o is QuotedOfferView => o.kind === 'quoted' && o.selectable)
     .sort((a, b) => a.monthlyPremium - b.monthlyPremium)
+  const maxPremium = priced.reduce((m, p) => Math.max(m, p.monthlyPremium), 0)
+  const lowestPremium = priced[0]?.monthlyPremium ?? 0
   if (priced[0]) {
-    for (const p of priced) p.lowestPremium = p.monthlyPremium === priced[0].monthlyPremium
+    for (const p of priced) {
+      p.lowestPremium = p.monthlyPremium === priced[0].monthlyPremium
+      p.premiumBarPct = maxPremium > 0 ? Math.round((p.monthlyPremium / maxPremium) * 100) : 0
+      p.premiumDeltaFromLowest = Math.round((p.monthlyPremium - lowestPremium) * 100) / 100
+    }
   }
   const unquoted = offers.filter((o): o is UnquotedOfferView => o.kind === 'unquoted')
 
@@ -378,17 +418,35 @@ export function buildQuotePresentation(input: {
   const email = letterhead.email?.trim()
   const contactBits = [tel ? `Tel ${tel}` : null, email ? `Email ${email}` : null].filter(Boolean).join(' · ')
 
+  const excesses = priced.map((p) => p.basicExcess).filter((x): x is number => x != null)
+  const totalInsurers = priced.length + unquoted.length
+
   return {
     requestID: input.result.requestID,
     reference: ref,
     customerDisplayName: `${input.request.policyholder.name} ${input.request.policyholder.surname}`.trim(),
     quoteDateLabel,
     vehicleSummary: vehicleSummaryLine(input.request, input.vehicleSummaryOverride ?? undefined),
+    headline: 'Your car. Your cover. Your choice.',
+    subheadline: 'Personalised motor insurance comparison',
     insuredAmount: input.insuredAmount ?? null,
     askedFields: askedFields(input.request),
     policyholderPublic: policyholderPublic(input.request),
     priced,
     unquoted,
+    metrics: {
+      lowestMonthlyPremium: priced[0]?.monthlyPremium ?? null,
+      lowestQuotedExcess: excesses.length ? Math.min(...excesses) : null,
+      availableOffersLabel: totalInsurers ? `${priced.length} of ${totalInsurers}` : '0',
+      pricedCount: priced.length,
+      unquotedCount: unquoted.length,
+    },
+    premiumBars: priced.map((p) => ({
+      quoteID: p.quoteID,
+      displayName: p.displayName,
+      pct: p.premiumBarPct,
+      monthlyPremium: p.monthlyPremium,
+    })),
     comparisonHint: comparisonHint(priced),
     lowestPremiumLabel: priced[0] ? `Lowest monthly premium: ${priced[0].displayName}` : null,
     nextStep: `To proceed, tell your broker which insurer you prefer and quote reference ${ref}.${contactBits ? ` ${contactBits}.` : ''}`,
@@ -396,6 +454,15 @@ export function buildQuotePresentation(input: {
       'Cover starts only after the insurer accepts your application. The inception date appears on your policy document.',
     excessExplainer: 'An excess is the amount you may have to pay towards a claim. Additional or event-specific excesses are listed under each insurer.',
     brokerMissing: letterheadGaps(letterhead),
+    sections: {
+      executive_summary: true,
+      premium_comparison: true,
+      asset_details: true,
+      insurer_offers: true,
+      insights: true,
+      broker_contact: true,
+      disclosures: true,
+    },
   }
 }
 

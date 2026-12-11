@@ -2,7 +2,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CheckCircle2, Download, Loader2, Plus, Search, StickyNote, UserPlus } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Download, FileText, Loader2, Plus, Search, StickyNote, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ActionOutcome, ActionProgress, RouteProgress } from '@/api/client'
 import { newKey, salesApi, useRefreshSales, useSalesProfile } from '@/copilot/salesApi'
@@ -10,6 +10,7 @@ import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
 import { downloadBlob } from '@/lib/documents/api'
 import { resolveDocumentLogoBytes } from '@/lib/documents/logo'
 import { buildQeQuoteComparisonPdf, uint8ToBlob } from '@/lib/documents/pdf'
+import { QuoteReportPreview } from '@/lib/documents/report'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { buildMotorRequest, coverLabel, formatRand } from '@/lib/qe/sampleQuotes'
 import type { MotorFormErrors, MotorQuoteForm } from '@/lib/qe/types'
@@ -289,6 +290,7 @@ function Compare({ progress, busy, run }: SurfaceProps) {
   const quotes = quotesOf(progress.run.state)
   const [open, setOpen] = useState<number | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   if (!quotes) return <Note>Get sample quotes first.</Note>
   const openQuote = quotes.result.quotes?.find((q) => q.quoteID === open)
 
@@ -313,14 +315,24 @@ function Compare({ progress, busy, run }: SurfaceProps) {
       <QeQuoteComparison result={quotes.result} request={quotes.request} onOpen={setOpen} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p className="text-xs text-navy-600">Sample premiums are fixed demo values, not insurer offers.</p>
+        <Button variant="accent" type="button" onClick={() => setReportOpen(true)}>
+          <FileText /> Export quote pack · QE{quotes.result.requestID}
+        </Button>
         <Button variant="outline" disabled={pdfBusy} type="button" onClick={() => void downloadQuotePack()}>
-          {pdfBusy ? <Loader2 className="animate-spin" /> : <Download />} Download quote pack
+          {pdfBusy ? <Loader2 className="animate-spin" /> : <Download />} Classic PDF · QE{quotes.result.requestID}
         </Button>
         <Button variant="accent" disabled={busy} onClick={() => run({ confirmed: true })}>
           <CheckCircle2 /> Confirm I’ve reviewed the quotes
         </Button>
       </div>
       {openQuote && <QeOfferDialog quote={openQuote} request={quotes.request} onClose={() => setOpen(null)} />}
+      <QuoteReportPreview
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        request={quotes.request}
+        result={quotes.result}
+        sampleLabel="SAMPLE - not binding cover"
+      />
     </div>
   )
 }

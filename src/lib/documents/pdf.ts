@@ -478,14 +478,16 @@ export async function mergePolicyPack(schedulePdf: Uint8Array, wordingPdf: Uint8
   return { pdf: await pack.save(), complete: true }
 }
 
-/** Helvetica (WinAnsi) cannot encode em dashes / NBSP — strip to safe ASCII-ish text. */
+/** Helvetica (WinAnsi) cannot encode em dashes / NBSP — map to ASCII before draw. */
 function pdfSafe(text: string): string {
   return text
     .replace(/\u00a0/g, ' ')
-    .replace(/[—–]/g, '-')
+    .replace(/[—–−]/g, '-')
+    .replace(/[·•∙]/g, '|')
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
-    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '?')
+    .replace(/…/g, '...')
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, '-')
 }
 
 function letterheadLines(letterhead: QeQuoteLetterhead): string[] {
@@ -550,33 +552,35 @@ export async function buildQeQuoteComparisonPdf(a: {
     ctx,
     'Your motor insurance quotes',
     pdfSafe(
-      `${view.customerDisplayName} · Ref ${view.reference} · ${view.quoteDateLabel}${a.sampleLabel ? ` · ${a.sampleLabel}` : ''}`,
+      `${view.customerDisplayName} | Ref ${view.reference} | ${view.quoteDateLabel}${a.sampleLabel ? ` | ${a.sampleLabel}` : ''}`,
     ),
   )
 
   ctx = drawParagraph(
     ctx,
     'B-Covered is your broker. The companies below are insurers responding to this request.',
-    8,
+    9,
   )
   for (const line of letterheadLines(letterhead)) {
-    ctx = ensureSpace(ctx, 11)
+    ctx = ensureSpace(ctx, 12)
     ctx.page.drawText(pdfSafe(line).slice(0, 110), { x: MARGIN, y: ctx.y, size: 8, font: ctx.font, color: MUTED })
-    ctx = { ...ctx, y: ctx.y - 10 }
+    ctx = { ...ctx, y: ctx.y - 11 }
   }
-  if (view.brokerMissing.length) {
-    ctx = drawParagraph(ctx, `Broker configuration incomplete: ${view.brokerMissing.join('; ')}.`, 8)
-  }
-  ctx = { ...ctx, y: ctx.y - 4 }
+  // brokerMissing is internal only - never print configuration warnings on customer documents.
+  ctx = { ...ctx, y: ctx.y - 6 }
 
+  ctx = ensureSpace(ctx, 48)
   ctx = drawSectionTitle(ctx, 'What you asked us to quote')
-  ctx = drawParagraph(ctx, view.vehicleSummary, 10)
+  ctx = drawParagraph(ctx, view.vehicleSummary, 11)
   if (view.insuredAmount != null) {
     ctx = drawParagraph(ctx, `Insured amount ${formatQuoteRand(view.insuredAmount)}`, 9)
   } else {
     ctx = drawParagraph(ctx, 'Value basis shown above is not a rand valuation. No insured amount was supplied.', 8)
   }
 
+  ctx = { ...ctx, y: ctx.y - 4 }
+  const comparisonBlockH = 36 + view.priced.length * 16 + (view.comparisonHint ? 28 : 0)
+  ctx = ensureSpace(ctx, Math.min(comparisonBlockH, 120))
   ctx = drawSectionTitle(ctx, 'Available quotes')
   ctx = drawParagraph(ctx, view.excessExplainer, 8)
   if (view.lowestPremiumLabel) ctx = drawParagraph(ctx, view.lowestPremiumLabel, 8)
@@ -584,7 +588,7 @@ export async function buildQeQuoteComparisonPdf(a: {
   const colInsurer = MARGIN
   const colPremium = MARGIN + 280
   const colExcess = MARGIN + 420
-  ctx = ensureSpace(ctx, 14)
+  ctx = ensureSpace(ctx, 18)
   ctx.page.drawText('Insurer', { x: colInsurer, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
   ctx.page.drawText('Monthly premium', { x: colPremium, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
   ctx.page.drawText('Quoted vehicle excess', { x: colExcess, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
@@ -594,10 +598,10 @@ export async function buildQeQuoteComparisonPdf(a: {
     thickness: 0.75,
     color: ACCENT,
   })
-  ctx = { ...ctx, y: ctx.y - 14 }
+  ctx = { ...ctx, y: ctx.y - 16 }
 
   for (const row of view.priced) {
-    ctx = ensureSpace(ctx, 16)
+    ctx = ensureSpace(ctx, 18)
     const label = row.lowestPremium ? `${row.displayName} (lowest)` : row.displayName
     ctx.page.drawText(pdfSafe(label).slice(0, 36), { x: colInsurer, y: ctx.y, size: 10, font: ctx.fontBold, color: NAVY })
     drawRightText(ctx, formatQuoteRand(row.monthlyPremium), colPremium + 100, 10, true)
@@ -608,7 +612,7 @@ export async function buildQeQuoteComparisonPdf(a: {
       10,
       false,
     )
-    ctx = { ...ctx, y: ctx.y - 14 }
+    ctx = { ...ctx, y: ctx.y - 16 }
   }
 
   if (!view.priced.length) {
@@ -616,19 +620,21 @@ export async function buildQeQuoteComparisonPdf(a: {
   }
 
   if (view.comparisonHint) {
-    ctx = { ...ctx, y: ctx.y - 2 }
+    ctx = { ...ctx, y: ctx.y - 4 }
     ctx = drawParagraph(ctx, view.comparisonHint, 9)
   }
 
   if (view.unquoted.length) {
-    ctx = { ...ctx, y: ctx.y - 4 }
+    ctx = { ...ctx, y: ctx.y - 6 }
+    ctx = ensureSpace(ctx, 28 + view.unquoted.length * 14)
     ctx = drawSectionTitle(ctx, 'Insurer unable to quote')
     for (const u of view.unquoted) {
-      ctx = drawParagraph(ctx, `${u.displayName}: ${u.reason} — No quote.`, 9)
+      ctx = drawParagraph(ctx, `${u.displayName}: ${u.reason} - No quote.`, 9)
     }
   }
 
-  ctx = { ...ctx, y: ctx.y - 4 }
+  ctx = { ...ctx, y: ctx.y - 6 }
+  ctx = ensureSpace(ctx, 56)
   ctx = drawSectionTitle(ctx, 'Next step')
   ctx = drawParagraph(ctx, view.nextStep, 9)
   ctx = drawParagraph(ctx, view.coverStartsNote, 8)
@@ -637,26 +643,27 @@ export async function buildQeQuoteComparisonPdf(a: {
   }
 
   // Details used for your quote (redacted)
-  ctx = { ...ctx, y: ctx.y - 6 }
+  ctx = { ...ctx, y: ctx.y - 8 }
+  ctx = ensureSpace(ctx, 40 + view.askedFields.length * 12)
   ctx = drawSectionTitle(ctx, 'Details used for your quote')
   for (const f of view.askedFields) {
-    ctx = ensureSpace(ctx, 12)
+    ctx = ensureSpace(ctx, 14)
     ctx.page.drawText(pdfSafe(f.label), { x: MARGIN, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
     ctx.page.drawText(pdfSafe(f.value).slice(0, 70), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
-    ctx = { ...ctx, y: ctx.y - 11 }
+    ctx = { ...ctx, y: ctx.y - 12 }
   }
+  ctx = ensureSpace(ctx, 28 + view.policyholderPublic.length * 12)
   ctx = drawSectionTitle(ctx, 'Policyholder')
   for (const f of view.policyholderPublic) {
-    ctx = ensureSpace(ctx, 12)
+    ctx = ensureSpace(ctx, 14)
     ctx.page.drawText(pdfSafe(f.label), { x: MARGIN, y: ctx.y, size: 8, font: ctx.fontBold, color: MUTED })
     ctx.page.drawText(pdfSafe(f.value).slice(0, 70), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
-    ctx = { ...ctx, y: ctx.y - 11 }
+    ctx = { ...ctx, y: ctx.y - 12 }
   }
 
-  // Compact insurer offer blocks — keep heading with first content line
+  // Compact insurer offer blocks — keep heading with first content lines (avoid orphan pages)
   for (const row of view.priced) {
-    ctx = ensureSpace(ctx, 72)
-    if (ctx.y < MARGIN + 80) ctx = newPage(ctx)
+    ctx = ensureSpace(ctx, 96)
     ctx = drawSectionTitle(ctx, row.displayName)
     const lines: Array<[string, string]> = [
       ['Item', 'Vehicle'],
@@ -668,29 +675,32 @@ export async function buildQeQuoteComparisonPdf(a: {
       ['Expires', row.quoteExpires ? formatQuotePackDate(new Date(row.quoteExpires)) : 'Not supplied'],
     ]
     for (const [k, v] of lines) {
-      ctx = ensureSpace(ctx, 12)
+      ctx = ensureSpace(ctx, 14)
       ctx.page.drawText(pdfSafe(k), { x: MARGIN, y: ctx.y, size: 8, font: ctx.font, color: MUTED })
       ctx.page.drawText(pdfSafe(v).slice(0, 55), { x: MARGIN + 150, y: ctx.y, size: 8, font: ctx.font, color: NAVY })
-      ctx = { ...ctx, y: ctx.y - 11 }
+      ctx = { ...ctx, y: ctx.y - 12 }
     }
+    ctx = { ...ctx, y: ctx.y - 6 }
   }
 
   for (const u of view.unquoted) {
-    ctx = ensureSpace(ctx, 40)
-    if (ctx.y < MARGIN + 50) ctx = newPage(ctx)
+    ctx = ensureSpace(ctx, 52)
     ctx = drawSectionTitle(ctx, u.displayName)
     ctx = drawParagraph(ctx, `Outcome: No quote. ${u.reason}`, 9)
     ctx = drawParagraph(ctx, `Insurer reference: ${u.insurerReference || 'Not supplied'}`, 8)
   }
 
-  ctx = newPage(ctx)
+  ctx = ensureSpace(ctx, 80)
+  if (ctx.y < MARGIN + 200) ctx = newPage(ctx)
   ctx = drawHeader(ctx, 'Disclosures', `Ref ${view.reference}`)
   for (const para of STATUTORY_NOTICE_PARAGRAPHS) {
     const isTitle = para === para.toUpperCase() && para.length < 80
-    if (isTitle) ctx = drawSectionTitle(ctx, para)
-    else {
+    if (isTitle) {
+      ctx = ensureSpace(ctx, 36)
+      ctx = drawSectionTitle(ctx, para)
+    } else {
       ctx = drawParagraph(ctx, para, 8)
-      ctx = { ...ctx, y: ctx.y - 3 }
+      ctx = { ...ctx, y: ctx.y - 4 }
     }
   }
 

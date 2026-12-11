@@ -39,8 +39,10 @@ Secrets (names only): `QE_API_URL`, `QE_API_KEY`, optional `QE_LIVE_ENABLED`.
 | Ava Quotes | [`/migration/ava/quotes`](../../src/pages/migration/ava/AvaQuotesPage.tsx) | Chat fill + optional form; Live when Live book |
 | Admin | [`src/broker/systems/QeIntegrationPanel.tsx`](../../src/broker/systems/QeIntegrationPanel.tsx) | `/broker/systems/integrations` |
 | Comparison | [`src/broker/quotes/QeQuoteComparison.tsx`](../../src/broker/quotes/QeQuoteComparison.tsx) | Insurer, premium, excess, messages |
-| Quote pack PDF | [`src/lib/documents/pdf.ts`](../../src/lib/documents/pdf.ts) `buildQeQuoteComparisonPdf` | Decision-first B-Covered comparison (shared model with on-screen preview) |
-| Presentation model | [`src/lib/documents/qeQuoteMapping.ts`](../../src/lib/documents/qeQuoteMapping.ts) | Sort, unquoted reasons, deltas, redaction — one map for preview + PDF |
+| Quote pack PDF | [`src/lib/documents/pdf.ts`](../../src/lib/documents/pdf.ts) `buildQeQuoteComparisonPdf` | Classic compact pack (shared model; customer docs omit config warnings) |
+| Smart Quote HTML | [`src/lib/documents/report/`](../../src/lib/documents/report/) | Executive / Fintastic / Classic / Quick Quote preview + print CSS |
+| Presentation model | [`src/lib/documents/qeQuoteMapping.ts`](../../src/lib/documents/qeQuoteMapping.ts) | Sort, unquoted reasons, deltas, metrics, bars — one map for screen + packs |
+| Review guide | [`SMART_QUOTE_REVIEW.md`](./SMART_QUOTE_REVIEW.md) | Where to click after P0–P2 |
 | QE246927 fixture | [`src/data/qe/qe246927Reference.ts`](../../src/data/qe/qe246927Reference.ts) | Anonymised DoD reference (figures at quotation time only) |
 | Ava capabilities | capability registry | `qe.*` registered **disabled** / in_development |
 

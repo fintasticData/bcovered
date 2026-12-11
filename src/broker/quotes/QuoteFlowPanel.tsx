@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Download, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SAMPLE_MOTOR_REQUEST } from '@/data/qe/sampleMotorRequest'
 import { QE246927_REQUEST, QE246927_RESULT, QE246927_VEHICLE_LINE } from '@/data/qe/qe246927Reference'
@@ -8,6 +8,7 @@ import { SHAREEN_QE_TEST_REQUEST } from '@/data/qe/shareenQeTestRequest'
 import { downloadBlob } from '@/lib/documents/api'
 import { resolveDocumentLogoBytes } from '@/lib/documents/logo'
 import { buildQeQuoteComparisonPdf, uint8ToBlob } from '@/lib/documents/pdf'
+import { QuoteReportPreview } from '@/lib/documents/report'
 import { generateAiSampleQuote, generateFixedSampleQuote } from '@/lib/quotes/generateSampleQuote'
 import { isQeNetworkSource, quoteSourceBadge, type QuoteSource } from '@/lib/quotes/sources'
 import {
@@ -76,6 +77,7 @@ export function QuoteFlowPanel({
   const [savedNote, setSavedNote] = useState<string | null>(null)
   const [pollNote, setPollNote] = useState<string | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const { view, setView, isFintastic } = useLayoutView()
 
   const loadApprovedTest = () => {
@@ -429,6 +431,10 @@ export function QuoteFlowPanel({
           )}
           <SubmittedRequestSummary request={submission.request} onEdit={() => setStep('request')} />
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button size="sm" variant="accent" type="button" onClick={() => setReportOpen(true)}>
+              <FileText className="h-4 w-4" />
+              Export quote pack · QE{submission.result.requestID}
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -437,7 +443,7 @@ export function QuoteFlowPanel({
               onClick={() => void downloadQuotePack()}
             >
               {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              Download quote pack
+              Classic PDF · QE{submission.result.requestID}
             </Button>
             <ViewModeToggle view={view} onChange={setView} />
           </div>
@@ -476,6 +482,21 @@ export function QuoteFlowPanel({
 
       {openQuote && submission && (
         <QeOfferDialog quote={openQuote} request={submission.request} onClose={() => setOpenQuoteID(null)} />
+      )}
+
+      {submission && (
+        <QuoteReportPreview
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          request={submission.request}
+          result={submission.result}
+          vehicleSummaryOverride={
+            submission.result.requestID === 246927 ? QE246927_VEHICLE_LINE : null
+          }
+          sampleLabel={
+            isQeNetworkSource(submission.source) ? null : 'SAMPLE - not binding cover'
+          }
+        />
       )}
     </div>
   )
