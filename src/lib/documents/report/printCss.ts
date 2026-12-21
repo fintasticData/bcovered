@@ -385,7 +385,11 @@ function collectParentStyles(): string {
 }
 
 /** Build a standalone HTML document used only for printing (avoids modal overflow clipping). */
-export function buildPrintDocumentHtml(reportOuterHtml: string, title: string): string {
+export function buildPrintDocumentHtml(
+  reportOuterHtml: string,
+  title: string,
+  reportCss: string = QUOTE_REPORT_PRINT_CSS,
+): string {
   const stylesheets = collectParentStyles()
   const safeTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
@@ -395,7 +399,7 @@ export function buildPrintDocumentHtml(reportOuterHtml: string, title: string): 
   <meta charset="utf-8" />
   <title>${safeTitle}</title>
   ${stylesheets}
-  <style>${QUOTE_REPORT_PRINT_CSS}</style>
+  <style>${reportCss}</style>
 </head>
 <body>
   ${reportOuterHtml}
@@ -404,8 +408,12 @@ export function buildPrintDocumentHtml(reportOuterHtml: string, title: string): 
 }
 
 /** Open an isolated print document so modal/layout CSS cannot clip or collapse layout. */
-export async function printSmartQuoteReport(reportEl: HTMLElement, title: string): Promise<void> {
-  const html = buildPrintDocumentHtml(reportEl.outerHTML, title)
+export async function printHtmlReport(
+  reportEl: HTMLElement,
+  title: string,
+  reportCss: string = QUOTE_REPORT_PRINT_CSS,
+): Promise<void> {
+  const html = buildPrintDocumentHtml(reportEl.outerHTML, title, reportCss)
   const frame = document.createElement('iframe')
   frame.setAttribute('aria-hidden', 'true')
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;'
@@ -426,6 +434,11 @@ export async function printSmartQuoteReport(reportEl: HTMLElement, title: string
   win.focus()
   win.print()
   window.setTimeout(() => frame.remove(), 1500)
+}
+
+/** @deprecated Prefer printHtmlReport — kept for Smart Quote call sites. */
+export async function printSmartQuoteReport(reportEl: HTMLElement, title: string): Promise<void> {
+  return printHtmlReport(reportEl, title, QUOTE_REPORT_PRINT_CSS)
 }
 
 function waitForPrintAssets(doc: Document): Promise<void> {

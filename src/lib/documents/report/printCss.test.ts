@@ -20,4 +20,10 @@ describe('Smart Quote print document', () => {
     expect(html).toContain('@page')
     expect(html).toContain('sq-offer-table')
   })
+
+  it('accepts a custom print stylesheet for other branded documents', () => {
+    const html = buildPrintDocumentHtml('<article id="prospect-brief-report">Brief</article>', 'Brief', '#prospect-brief-report { color: #243665; }')
+    expect(html).toContain('id="prospect-brief-report"')
+    expect(html).toContain('#prospect-brief-report { color: #243665; }')
+  })
 })

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleHelp, ExternalLink, Loader2, Play, Power, RefreshCw, X } from 'lucide-react'
+import { BookOpen, ExternalLink, FileText, Loader2, Play, Power, RefreshCw } from 'lucide-react'
 import { PageHeader, LoadingState, ErrorState } from '@/broker/PageHeader'
 import { RightSlideout } from '@/broker/shared/RightSlideout'
 import { Button } from '@/components/ui/button'
+import { LeadIntelligenceUsageGuide, ProspectBriefPreview } from '@/lib/documents/prospectBrief'
 import { useDataCategory } from '@/lib/supabase/category'
+import { supabaseSync } from '@/lib/supabase/sync'
 import { formatDateTime } from '@/lib/utils'
 import { avaLeadsApi, PIPELINE_STAGES, type AvaLeadsCategory } from '../api'
 import { IntelligenceNewsCards } from '../components/IntelligenceNewsCards'
@@ -20,33 +22,6 @@ const TABS = [
   { id: 'engine', label: 'Engine' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
-
-const HOW_TO_STEPS = [
-  {
-    title: 'Stay in Production',
-    body: 'Use workspace Production — BCovered so jobs write live intelligence (not Demo inventions).',
-  },
-  {
-    title: 'Confirm Fleet Hunter is On',
-    body: 'Master switch ON, Fleet Hunter Start (not paused). On = waiting; Running = a job is in progress.',
-  },
-  {
-    title: 'Set targets',
-    body: 'Pick industries and regions (e.g. Gauteng). Aim for at least 5 prospects per cycle.',
-  },
-  {
-    title: 'Run Fleet Hunter now',
-    body: 'Creates an automation job and immediately ticks ava-leads-worker so work does not sit queued.',
-  },
-  {
-    title: 'Watch the pipeline',
-    body: 'Stages: news → companies → verify pages → store prospects. Refresh Stored Intelligence when the job completes.',
-  },
-  {
-    title: 'Review and convert',
-    body: 'Open a prospect drawer, then Convert to CRM Lead when ready. Browse results under Ava leads in CRM.',
-  },
-] as const
 
 const INDUSTRIES = [
   'Logistics & transport',
@@ -164,6 +139,7 @@ export default function LeadIntelligencePage() {
   const [drainNote, setDrainNote] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(focusProspect)
   const [howToOpen, setHowToOpen] = useState(false)
+  const [briefPreviewOpen, setBriefPreviewOpen] = useState(false)
   const [checkedIds, setCheckedIds] = useState<string[]>([])
   const [prospectView, setProspectView] = usePreferredListView('ava-leads-prospects-view', 'table')
   const [sourceView, setSourceView] = usePreferredListView('ava-leads-sources-view', 'table')
@@ -244,7 +220,11 @@ export default function LeadIntelligencePage() {
     onError: (err) => setDrainNote((err as Error).message || 'Worker tick failed'),
   })
   const convert = useMutation({
-    mutationFn: (prospectId: string) => avaLeadsApi.convertToLead(cat, prospectId),
+    mutationFn: async (prospectId: string) => {
+      const res = await avaLeadsApi.convertToLead(cat, prospectId)
+      await supabaseSync.refresh()
+      return res
+    },
     onSuccess: (res) => {
       invalidate()
       const path = String(res.open_path ?? '')
@@ -309,6 +289,7 @@ export default function LeadIntelligencePage() {
   }
 
   const closeProspect = () => {
+    setBriefPreviewOpen(false)
     setSelectedId(null)
     setParams(
       (prev) => {
@@ -374,7 +355,7 @@ export default function LeadIntelligencePage() {
     <div className="space-y-3 p-3 sm:p-4">
       <PageHeader
         title="Ava Lead Intelligence"
-        description="Live research pipeline: web market news → discover real companies → verify public pages → store verified prospects for review and CRM convert."
+        description="Find real businesses, enrich the ones you will call, then email a branded research PDF. Convert to CRM only after review."
         actions={
           <Button
             type="button"
@@ -385,46 +366,13 @@ export default function LeadIntelligencePage() {
             aria-controls="ava-leads-howto"
             onClick={() => setHowToOpen((v) => !v)}
           >
-            <CircleHelp className="h-4 w-4" aria-hidden />
-            How to
+            <BookOpen className="h-4 w-4" aria-hidden />
+            Usage guide
           </Button>
         }
       />
 
-      {howToOpen && (
-        <section
-          id="ava-leads-howto"
-          className="panel space-y-3 border border-navy-200 bg-white p-4"
-          aria-label="How to run Fleet Hunter for live leads"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold tracking-wide text-navy-500 uppercase">Operator guide</p>
-              <h2 className="text-base font-semibold text-navy-900">Get 5 verified live leads</h2>
-              <p className="text-sm text-navy-600">
-                Server worker <code className="text-xs">ava-leads-worker</code> calls fal with{' '}
-                <code className="text-xs">BCOVERED_FAL_API_KEY</code> — no invented companies in Production.
-              </p>
-            </div>
-            <Button type="button" size="sm" variant="ghost" aria-label="Close how to" onClick={() => setHowToOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {HOW_TO_STEPS.map((step, idx) => (
-              <li key={step.title} className="rounded-md border border-navy-100 bg-navy-50/40 p-3">
-                <p className="text-xs font-semibold text-business-800">
-                  {idx + 1}. {step.title}
-                </p>
-                <p className="mt-1 text-sm text-navy-700">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="text-xs text-navy-500">
-            Full write-up: <code className="text-[11px]">docs/fintastic/AVA_LEADS.md</code>
-          </p>
-        </section>
-      )}
+      {howToOpen && <LeadIntelligenceUsageGuide onClose={() => setHowToOpen(false)} />}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <Link to="/broker/leads" className="text-brand-800 hover:underline">
@@ -714,8 +662,8 @@ export default function LeadIntelligencePage() {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-navy-900">Prospect pool</h3>
               <p className="text-[11px] text-navy-600">
-                Select → <strong>Deep enrich</strong> for AI company brief, insurance outlook and competitors. Open for
-                drawer. CRM only after Convert.
+                Select → <strong>Deep enrich</strong> for company brief, insurance outlook and competitors. Open the
+                drawer → <strong>Client briefing</strong> to download or email the PDF. CRM only after Convert.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1090,9 +1038,18 @@ export default function LeadIntelligencePage() {
                 {runNow.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {hasDeepBrief(selectedProspect) ? 'Refresh AI brief' : 'Deep enrich (AI)'}
               </Button>
+              <Button size="sm" onClick={() => setBriefPreviewOpen(true)}>
+                <FileText className="h-3.5 w-3.5" />
+                Client briefing
+              </Button>
               {selectedProspect.lead_open_path ? (
-                <Button size="sm" asChild>
-                  <Link to={String(selectedProspect.lead_open_path)}>Open CRM lead</Link>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    void supabaseSync.refresh().then(() => navigate(String(selectedProspect.lead_open_path)))
+                  }}
+                >
+                  Open CRM lead
                 </Button>
               ) : (
                 <Button size="sm" disabled={convert.isPending} onClick={() => convert.mutate(String(selectedProspect.id))}>
@@ -1251,6 +1208,15 @@ export default function LeadIntelligencePage() {
           </div>
         )}
       </RightSlideout>
+
+      {selectedProspect && (
+        <ProspectBriefPreview
+          open={briefPreviewOpen}
+          onClose={() => setBriefPreviewOpen(false)}
+          prospect={selectedProspect}
+          brokerageName="B Covered"
+        />
+      )}
     </div>
   )
 }

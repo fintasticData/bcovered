@@ -1,0 +1,2 @@
+DEPRECATED local deploy helper — do not use.
+Reader default is google/gemini-3.8-flash via fal.ts pickModel (retired google/gemini-2.5-flash is ignored).

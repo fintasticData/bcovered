@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabaseSync } from '@/lib/supabase/sync'
 import type { JobAction } from '@/server/api'
-import { api, session } from './client'
+import { api, ApiError, session } from './client'
 
 /**
  * The current identity in its current workspace. Every query key includes it, so switching identity or brokerage never
@@ -36,9 +37,35 @@ export const useJob = (id: string | null | undefined) =>
 export const useControlJob = () =>
   useInvalidatingMutation(({ jobId, action }: { jobId: string; action: JobAction }) => api.controlJob(jobId, action))
 
-export const useLeads = () => useQuery({ queryKey: useKey('leads'), queryFn: api.leads })
+async function waitForCrmHydrate(timeoutMs = 8000) {
+  const started = Date.now()
+  while (supabaseSync.get().status === 'hydrating' && Date.now() - started < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 80))
+  }
+}
+
+async function leadAfterHydrate(id: string) {
+  await waitForCrmHydrate()
+  try {
+    return await api.lead(id)
+  } catch (error) {
+    const missing = error instanceof ApiError && error.status === 404
+    if (!missing || supabaseSync.get().status === 'local') throw error
+    await supabaseSync.refresh()
+    return api.lead(id)
+  }
+}
+
+export const useLeads = () =>
+  useQuery({
+    queryKey: useKey('leads'),
+    queryFn: async () => {
+      await waitForCrmHydrate()
+      return api.leads()
+    },
+  })
 export const useLead = (id: string | undefined) =>
-  useQuery({ queryKey: useKey('lead', id), queryFn: () => api.lead(id!), enabled: Boolean(id) })
+  useQuery({ queryKey: useKey('lead', id), queryFn: () => leadAfterHydrate(id!), enabled: Boolean(id) })
 export const useCaptureLead = () => useInvalidatingMutation(api.captureLead)
 export const useCloseLead = () => useInvalidatingMutation(api.closeLead)
 export const useSaveLeadQualification = () => useInvalidatingMutation(api.saveLeadQualification)

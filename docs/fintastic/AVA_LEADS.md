@@ -92,7 +92,18 @@ Content-Type: application/json
 4. **Run Fleet Hunter now** — wait for pipeline stages (often 2–8 minutes).
 5. Stored Intelligence / Prospect pool shows ≥5 verified businesses; convert via drawer → CRM `/broker/leads?source=ava_leads`.
 
-In-app: open the **How to** (?) control on the Control Centre header.
+In-app: open **Usage guide** on the Control Centre header. Broker why + how: [`LEAD_INTELLIGENCE_BROKER_GUIDE.md`](./LEAD_INTELLIGENCE_BROKER_GUIDE.md).
+
+## Client briefing PDF (email)
+
+Branded A4 PDF from stored research + Deep enrich (`research.broker_brief`).
+
+| | |
+| --- | --- |
+| Code | `src/lib/documents/prospectBrief/` |
+| Client PDF | `buildProspectBriefPdf` — Download PDF / Email PDF from the prospect drawer |
+| Broker guide PDF | `buildUsageGuidePdf` — Download guide PDF on the usage guide panel |
+| Email | Downloads the file, then Share sheet (when the browser can attach files) or `mailto:` so the broker attaches the PDF |
 
 ## MCP capabilities (`owned_by_copilot: ava`)
 
@@ -110,13 +121,17 @@ Handlers in `supabase/functions/bcovered-mcp/ava-leads-jobs.ts`
 ## Review navigation
 
 1. `/broker/lead-intelligence` (Production) → tabs **Work · News & research · Prospects · Sources · Engine**
-2. **How to** (?) → Switch on → Start Fleet Hunter → **Run Fleet Hunter**
-3. **Prospects** tab → open drawer → **Convert to CRM lead** (CRM `/broker/leads?source=ava_leads` stays empty until convert)
-4. **News & research** = Amazenga-style signal / citation / opportunity columns
-5. fal history: [fal.ai dashboard → Recent History](https://fal.ai/dashboard/recent-history)
-6. Worker logs: Supabase → Edge Functions → **ava-leads-worker** → Logs
-7. `/ava/amazenga` → Broker → Morning briefing
-8. `/broker/leads?source=ava_leads` — CRM after Convert
+2. **Usage guide** → why brokers need this → **Download guide PDF**
+3. Switch on → Start Fleet Hunter → **Run Fleet Hunter**
+4. **Prospects** tab → **Deep enrich** → open drawer → **Client briefing** → **Download PDF** / **Email PDF**
+5. Same drawer → **Convert to CRM lead** (CRM `/broker/leads?source=ava_leads` stays empty until convert)
+6. **News & research** = Amazenga-style signal / citation / opportunity columns
+7. fal history: [fal.ai dashboard → Recent History](https://fal.ai/dashboard/recent-history)
+8. Worker logs: Supabase → Edge Functions → **ava-leads-worker** → Logs
+9. `/ava/amazenga` → Broker → Morning briefing
+10. `/broker/leads?source=ava_leads` — CRM after Convert
+11. Brand tokens: `/broker/admin/design-system`
+12. Broker write-up: [`docs/fintastic/LEAD_INTELLIGENCE_BROKER_GUIDE.md`](./LEAD_INTELLIGENCE_BROKER_GUIDE.md)
 
 ### Live run notes (11 Dec 2026)
 
