@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { ensureMyMailbox, listMessages, markRead, summarise, type MailMessage } from '../services/mailbox'
+import { ensureMyMailbox, isMemberAddress, listMessages, markRead, sendMail, summarise, type MailMessage } from '../services/mailbox'
 
 const msg = (over: Partial<MailMessage>): MailMessage => ({
   id: Math.random().toString(36),
+  folder: 'inbox',
   fromAddress: 'a@example.com',
   fromName: null,
+  toAddresses: [],
   subject: 's',
   snippet: '',
+  body: null,
   category: 'general',
   threadId: null,
   receivedAt: new Date().toISOString(),
@@ -43,5 +46,25 @@ describe('virtual mailbox', () => {
 
   it('reports an empty inbox plainly', () => {
     expect(summarise([]).text).toMatch(/all caught up/)
+  })
+
+  it('ignores sent and draft copies and counts member messages', () => {
+    const s = summarise([
+      msg({ folder: 'sent', category: 'quote', meta: { internal: true } }),
+      msg({ folder: 'drafts' }),
+      msg({ meta: { internal: true } }),
+    ])
+    expect(s.unread).toBe(1)
+    expect(s.text).toBe('You have one unread message. One new message from app members.')
+  })
+
+  it('recognises member addresses only', () => {
+    expect(isMemberAddress('naledi@mail.bcovered.co.za')).toBe(true)
+    expect(isMemberAddress('someone@gmail.com')).toBe(false)
+  })
+
+  it('guests cannot send', async () => {
+    const mb = await ensureMyMailbox()
+    await expect(sendMail(mb, { to: ['naledi@mail.bcovered.co.za'], subject: 's', body: 'b', category: 'general' })).rejects.toThrow(/Log in/)
   })
 })

@@ -554,6 +554,179 @@
   font-size: 0.85rem;
 }
 
+.ava-mail-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.2rem;
+  margin-bottom: 0.25rem;
+  border-radius: 10px;
+  background: #f3f5f8;
+}
+
+@media (max-width: 900px) {
+  .ava-mail-boxes {
+    grid-column: 1 / -1;
+  }
+}
+
+.ava-mail-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.4rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-box.active {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(36, 54, 101, 0.15);
+}
+
+.ava-mail-notice {
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--status-success, #15803d) 12%, #fff);
+  border-left: 3px solid var(--status-success, #15803d);
+  font-size: 0.88rem;
+  color: #14532d;
+}
+
+.ava-mail-compose {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ava-mail-compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ava-mail-compose-note {
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  color: #5b6478;
+  overflow-wrap: anywhere;
+}
+
+.ava-mail-field-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-input,
+.ava-mail-to {
+  width: 100%;
+  border: 1px solid var(--border-default, #d5dae1);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.92rem;
+  color: #252525;
+}
+
+.ava-mail-input:focus,
+.ava-mail-to:focus-within {
+  outline: 2px solid var(--brand-accent, #8bd8bd);
+  outline-offset: 1px;
+}
+
+textarea.ava-mail-input {
+  resize: vertical;
+  min-height: 8rem;
+  line-height: 1.5;
+}
+
+.ava-mail-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  cursor: text;
+}
+
+.ava-mail-to input {
+  flex: 1;
+  min-width: 8rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 0.92rem;
+}
+
+.ava-mail-to .ava-mail-chip button {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.15rem;
+}
+
+.ava-mail-matches {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(36, 54, 101, 0.12);
+}
+
+.ava-mail-matches button {
+  display: grid;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-matches button span {
+  font-size: 0.75rem;
+  color: #5b6478;
+}
+
+.ava-mail-matches button:hover {
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 20%, transparent);
+}
+
+.ava-mail-hint {
+  font-size: 0.78rem;
+  color: #7a5b00;
+}
+
+.ava-mail-compose-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ava-mail-compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .ava-mail-compose-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ava-mail-compose-actions > button:first-child {
+    grid-column: 1 / -1;
+    min-height: 2.75rem;
+  }
+}
+
 /* Account avatar + sheet */
 .ava-acct {
   position: relative;
