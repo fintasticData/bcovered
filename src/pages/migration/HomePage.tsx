@@ -6,6 +6,7 @@ import {
   benefits,
   cartrack,
   coverChoices,
+  coverGroups,
   faqs,
   howItWorks,
   MIGRATION_BASE,
@@ -60,36 +61,39 @@ export default function MigrationHomePage() {
           <span className="mig-eyebrow">Cover Options</span>
           <h2 className="mig-title">Choose Your Cover</h2>
           <p className="mig-lead">What type of insurance do you want to compare?</p>
-          <div className="mig-cover-grid">
-            {coverChoices.map((p) => {
-              const art = (
-                <>
-                  <div className="mig-cover-art">
-                    <img src={migAssets.covers[p.slug]} alt="" />
-                  </div>
-                  <h3>{p.shortLabel}</h3>
-                  {p.comingSoon ? <span className="mig-cover-soon">Coming soon</span> : null}
-                </>
-              )
-
-              if (p.comingSoon || !p.href) {
-                return (
-                  <div
-                    key={p.slug}
-                    className="mig-cover-card mig-cover-card-soon"
-                    aria-disabled="true"
-                  >
-                    {art}
-                  </div>
-                )
-              }
-
-              return (
-                <Link key={p.slug} to={p.href} className="mig-cover-card">
-                  {art}
-                </Link>
-              )
-            })}
+          <div className="mig-cover-groups">
+            {coverGroups.map((group) => (
+              <div key={group.id} className="mig-cover-group">
+                <h3 className="mig-cover-group-label">{group.label}</h3>
+                <div className="mig-cover-tiles">
+                  {group.slugs.map((slug) => {
+                    const p = coverChoices.find((c) => c.slug === slug)
+                    if (!p) return null
+                    const art = (
+                      <>
+                        <span className="mig-cover-tile-art">
+                          <img src={migAssets.covers[p.slug]} alt="" />
+                        </span>
+                        <span className="mig-cover-tile-label">{p.shortLabel}</span>
+                        {p.comingSoon ? <span className="mig-cover-soon">Coming soon</span> : null}
+                      </>
+                    )
+                    if (p.comingSoon || !p.href) {
+                      return (
+                        <div key={p.slug} className="mig-cover-tile is-soon" aria-disabled="true">
+                          {art}
+                        </div>
+                      )
+                    }
+                    return (
+                      <Link key={p.slug} to={p.href} className="mig-cover-tile">
+                        {art}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
           <p className="mig-fine" style={{ marginTop: '1.35rem' }}>
             Need a recovery tracker or dashcam for car cover?{' '}

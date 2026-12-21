@@ -325,6 +325,28 @@ export async function joinWithInvitation(a: { token: string; email: string; pass
   return { status: 'ready' as const, profile }
 }
 
+const RESET_NEXT_KEY = 'bc-auth-reset-next'
+
+/** Stores where to land after a password reset; kept client-side so the redirect allow-list stays a single URL. */
+export function rememberResetNext(next: string | null | undefined) {
+  try {
+    if (next && next.startsWith('/') && !next.startsWith('//')) window.localStorage.setItem(RESET_NEXT_KEY, next)
+    else window.localStorage.removeItem(RESET_NEXT_KEY)
+  } catch {
+    /* storage blocked — falls back to /sign-in */
+  }
+}
+
+export function takeResetNext(): string | null {
+  try {
+    const next = window.localStorage.getItem(RESET_NEXT_KEY)
+    window.localStorage.removeItem(RESET_NEXT_KEY)
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : null
+  } catch {
+    return null
+  }
+}
+
 /** Sends the Supabase password-recovery email. */
 export async function requestPasswordReset(email: string): Promise<void> {
   if (!supabase) throw new Error('This build has no Supabase connection.')

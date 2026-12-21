@@ -3,6 +3,7 @@ import { queryBrokerLeads } from './leadsBook'
 import { listNeedsCallToday } from './renewalJourney'
 import { claimsFollowupFixture } from './starterPacks'
 import type { MyDayPayload } from '../components/ObjectHost'
+import { cachedInboxDigest } from './mailbox'
 
 export type MyDayWidgetType =
   | 'lead_followups'
@@ -20,6 +21,7 @@ export type MyDayWidgetType =
   | 'assigned_tasks'
   | 'favourites'
   | 'growth_radar'
+  | 'inbox'
 
 export type MyDayWidgetInstance = {
   id: string
@@ -30,12 +32,12 @@ export type MyDayWidgetInstance = {
 }
 
 const ROLE_DEFAULTS: Record<string, MyDayWidgetType[]> = {
-  customer: ['my_renewal_decisions', 'outstanding_evidence', 'open_requests', 'documents'],
-  broker: ['lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
-  manager: ['team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
-  admin: ['team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
-  visitor: ['lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
-  other: ['assigned_tasks', 'favourites'],
+  customer: ['inbox', 'my_renewal_decisions', 'outstanding_evidence', 'open_requests', 'documents'],
+  broker: ['inbox', 'lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
+  manager: ['inbox', 'team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
+  admin: ['inbox', 'team_workload', 'unassigned_leads', 'approvals', 'growth_radar'],
+  visitor: ['inbox', 'lead_followups', 'renewal_calls', 'growth_radar', 'quote_comparisons'],
+  other: ['inbox', 'assigned_tasks', 'favourites'],
 }
 
 export function defaultWidgetsForRole(role: string): MyDayWidgetInstance[] {
@@ -50,6 +52,17 @@ export function defaultWidgetsForRole(role: string): MyDayWidgetInstance[] {
 }
 
 function widgetContent(type: MyDayWidgetType): MyDayPayload['widgets'][number] {
+  if (type === 'inbox') {
+    const digest = cachedInboxDigest()
+    return {
+      id: type,
+      title: digest.unread ? `Inbox · ${digest.unread} unread` : 'Inbox',
+      items: [{ id: 'inbox-digest', label: 'Ava digest', detail: digest.text }],
+      actionLabel: 'Open Mail',
+      actionText: 'Open my inbox',
+      actionHref: '/migration/ava/mail',
+    }
+  }
   if (type === 'lead_followups') {
     const leads = queryBrokerLeads({ filter: 'all' })
     const rows = leads.ok ? leads.rows.slice(0, 2) : []

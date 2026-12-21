@@ -231,3 +231,460 @@
     display: none;
   }
 }
+
+/* Phone tab bar — replaces the scrolling side-nav strip below 900px */
+.ava-mig-tabbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .ava-mig-nav,
+  .ava-mig-desktop-only {
+    display: none !important;
+  }
+
+  .ava-mig-top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .ava-mig-body {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ava-mig-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    background: var(--brand-primary, #243665);
+    box-shadow: 0 -6px 18px rgba(36, 54, 101, 0.18);
+  }
+
+  .ava-mig-tab {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    min-height: 3.1rem;
+    padding: 0.3rem 0.1rem;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .ava-mig-tab.active {
+    color: var(--brand-primary, #243665);
+    background: var(--brand-accent, #8bd8bd);
+  }
+
+  .ava-work-intro {
+    padding: 0.75rem;
+  }
+
+  .ava-work-intro-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .ava-work-intro-actions > button {
+    min-height: 2.5rem;
+  }
+}
+
+/* Virtual inbox */
+.ava-mail-address {
+  font-family: var(--font-body, Arial, sans-serif);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ava-mail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-summary {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  background: var(--brand-primary, #243665);
+  color: #fff;
+}
+
+.ava-mail-summary-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--brand-accent, #8bd8bd);
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 901px) {
+  .ava-mail-grid {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.ava-mail-folders {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 14px;
+  background: #fff;
+}
+
+@media (max-width: 900px) {
+  .ava-mail-folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ava-mail-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary, #243665);
+  text-align: left;
+}
+
+.ava-mail-folder:hover {
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 18%, transparent);
+}
+
+.ava-mail-folder.active {
+  background: var(--brand-primary, #243665);
+  color: #fff;
+}
+
+.ava-mail-count {
+  min-width: 1.6rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 40%, transparent);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.ava-mail-folder.active .ava-mail-count {
+  background: var(--brand-accent, #8bd8bd);
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-list {
+  overflow: hidden;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ava-mail-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border-default, #e2e5e9);
+  color: #5b6478;
+}
+
+.ava-mail-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+}
+
+.ava-mail-row {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1px solid var(--border-default, #e2e5e9);
+  text-align: left;
+  font-size: 0.82rem;
+  color: #5b6478;
+}
+
+.ava-mail-row:hover {
+  background: #f8fafb;
+}
+
+.ava-mail-row.is-unread {
+  box-shadow: inset 3px 0 0 var(--brand-accent, #8bd8bd);
+}
+
+.ava-mail-row.is-unread .ava-mail-row-subject,
+.ava-mail-row.is-unread .ava-mail-row-top {
+  font-weight: 700;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-row-top,
+.ava-mail-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ava-mail-row-bottom {
+  justify-content: flex-start;
+}
+
+.ava-mail-row-top time {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+}
+
+.ava-mail-row-subject {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #252525;
+}
+
+.ava-mail-cat {
+  flex-shrink: 0;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--status-inactive, #6b7280);
+}
+
+.ava-mail-cat.is-quote {
+  background: var(--status-info, #2563eb);
+}
+
+.ava-mail-cat.is-claim {
+  background: var(--status-error, #b91c1c);
+}
+
+.ava-mail-cat.is-endorsement {
+  background: var(--status-attention, #d4a52c);
+  color: #000;
+}
+
+.ava-mail-cat.is-renewal {
+  background: var(--status-success, #15803d);
+}
+
+.ava-mail-detail {
+  padding: 1rem;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ava-mail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-body {
+  margin-top: 0.85rem;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: #252525;
+}
+
+.ava-mail-attach {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.ava-mail-attach li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-mail-missing {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid var(--status-attention, #d4a52c);
+  background: color-mix(in srgb, var(--status-attention, #d4a52c) 12%, #fff);
+  font-size: 0.85rem;
+}
+
+/* Account avatar + sheet */
+.ava-acct {
+  position: relative;
+}
+
+.ava-acct-trigger {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--brand-primary, #243665);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ava-acct-trigger.is-signed-in {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-accent, #8bd8bd);
+}
+
+.ava-acct-backdrop {
+  display: none;
+}
+
+.ava-acct-sheet {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 60;
+  width: 20rem;
+  max-height: min(80vh, 40rem);
+  overflow-y: auto;
+  border: 1px solid var(--border-default, #e2e5e9);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(36, 54, 101, 0.18);
+  padding: 0.85rem;
+}
+
+.ava-acct-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-default, #e2e5e9);
+}
+
+.ava-acct-name {
+  font-weight: 700;
+  color: var(--brand-primary, #243665);
+}
+
+.ava-acct-meta {
+  font-size: 0.75rem;
+  color: #5b6478;
+}
+
+.ava-acct-close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: #5b6478;
+}
+
+.ava-acct-actions,
+.ava-acct-section {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border-default, #e2e5e9);
+}
+
+.ava-acct-section:last-child {
+  border-bottom: 0;
+}
+
+.ava-acct-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5b6478;
+}
+
+.ava-acct-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary, #243665);
+  text-align: left;
+}
+
+.ava-acct-link:hover {
+  background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 22%, transparent);
+}
+
+.ava-acct-link.is-primary {
+  justify-content: center;
+  background: var(--brand-primary, #243665);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .ava-acct-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .ava-acct-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 85dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { KeyRound } from 'lucide-react'
 import { PasswordField } from '@/components/PasswordField'
-import { updatePassword } from '@/lib/supabase/accounts'
+import { takeResetNext, updatePassword } from '@/lib/supabase/accounts'
 import { supabase, useSupabaseAuth } from '@/lib/supabase/client'
 
 export default function ResetPasswordPage() {
@@ -42,7 +42,8 @@ export default function ResetPasswordPage() {
     try {
       await updatePassword(password)
       setDone(true)
-      window.setTimeout(() => navigate('/sign-in', { replace: true }), 1600)
+      const next = takeResetNext()
+      window.setTimeout(() => navigate(next ?? '/sign-in', { replace: true }), 1600)
     } catch (err) {
       setError((err as Error).message || 'Could not update password.')
     } finally {
@@ -58,7 +59,7 @@ export default function ResetPasswordPage() {
         {auth.status === 'unconfigured' ? (
           <p className="mt-4 text-sm text-ink/70">This build has no Supabase connection.</p>
         ) : done ? (
-          <p className="mt-6 text-sm text-ink/70">Password updated. Taking you to sign in…</p>
+          <p className="mt-6 text-sm text-ink/70">Password updated. Taking you back…</p>
         ) : !ready ? (
           <div className="mt-6 space-y-3 text-sm text-ink/70">
             <p>Open the reset link from your email on this device to continue.</p>

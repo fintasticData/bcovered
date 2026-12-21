@@ -77,7 +77,7 @@ export default function AvaWorkspacePage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div className="rounded-2xl border border-navy-100/80 bg-white/80 px-4 py-3">
+      <div className="ava-work-intro rounded-2xl border border-navy-100/80 bg-white/80 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Broker workspace · Demo</p>
@@ -88,7 +88,7 @@ export default function AvaWorkspacePage() {
                 : 'Work stays on this board — chat is the panel on the right.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="ava-work-intro-actions flex flex-wrap items-center gap-2">
             {isMyDay && (
               <>
                 <button

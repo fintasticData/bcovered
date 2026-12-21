@@ -9,7 +9,17 @@ import { identity } from '@/server/db/store'
 import { cn } from '@/lib/utils'
 
 /** Live Client zone auth against Supabase Auth + ensure_client_profile (database is source of truth). */
-export function AuthForm({ defaultMode = 'sign_in', email: fixedEmail, onDone }: { defaultMode?: 'sign_in' | 'sign_up'; email?: string; onDone: (home?: string) => void }) {
+export function AuthForm({
+  defaultMode = 'sign_in',
+  email: fixedEmail,
+  onDone,
+  forgotHref = '/forgot-password',
+}: {
+  defaultMode?: 'sign_in' | 'sign_up'
+  email?: string
+  onDone: (home?: string) => void
+  forgotHref?: string
+}) {
   const [mode, setMode] = useState(defaultMode)
   const [email, setEmail] = useState(fixedEmail ?? '')
   const [password, setPassword] = useState('')
@@ -110,7 +120,7 @@ export function AuthForm({ defaultMode = 'sign_in', email: fixedEmail, onDone }:
       />
       {mode === 'sign_in' && (
         <p className="text-right text-xs">
-          <Link to="/forgot-password" className="font-semibold text-brand-600 underline">Forgot password?</Link>
+          <Link to={forgotHref} className="font-semibold text-brand-600 underline">Forgot password?</Link>
         </p>
       )}
       {error && (

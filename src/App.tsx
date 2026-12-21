@@ -147,6 +147,9 @@ const MigrationSitemapPage = lazy(() => import('./pages/migration/SitemapPage'))
 const MigrationBusinessPage = lazy(() => import('./pages/migration/BusinessPage'))
 const MigrationBusinessRisksPage = lazy(() => import('./pages/migration/BusinessRisksPage'))
 const MigrationFleetWorkspacePage = lazy(() => import('./pages/migration/FleetWorkspacePage'))
+const MigrationSignInPage = lazy(() => import('./pages/migration/SignInPage'))
+const MigrationAccountPage = lazy(() => import('./pages/migration/AccountPage'))
+const MigrationAvaMailPage = lazy(() => import('./pages/migration/ava/MailPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
 const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPage'))
 const MigrationAvaQuotesPage = lazy(() => import('./pages/migration/ava/AvaQuotesPage'))
@@ -324,6 +327,8 @@ export default function App() {
           <Route path="business" element={<MigrationBusinessPage />} />
           <Route path="business/fleet" element={<MigrationFleetWorkspacePage />} />
           <Route path="business/risks" element={<MigrationBusinessRisksPage />} />
+          <Route path="sign-in" element={<MigrationSignInPage />} />
+          <Route path="account" element={<MigrationAccountPage />} />
         </Route>
         {/* Ava: Chat → Quotes (QE) → Work desk — open in dev (no identity gate) */}
         <Route path="/migration/ava" element={<MigrationAvaLayout />}>
@@ -331,6 +336,7 @@ export default function App() {
           <Route path="quotes" element={<MigrationAvaQuotesPage />} />
           <Route path="desk" element={<MigrationAvaWorkspacePage />} />
           <Route path="desk/:threadId" element={<MigrationAvaWorkspacePage />} />
+          <Route path="mail" element={<MigrationAvaMailPage />} />
         </Route>
         <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationMcpPage />} />

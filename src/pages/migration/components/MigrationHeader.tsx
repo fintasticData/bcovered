@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown, Mail, Menu, X } from 'lucide-react'
 import { brand, MIGRATION_BASE, nav, type NavGroupItem, type NavItem } from '../content/site'
+import { MigrationAccountButton, MigrationMobileAccount } from './MigrationAccountButton'
 
 type Props = {
   /** Reserved for homepage — live site keeps a navy bar; we still lift contrast over the hero. */
@@ -105,6 +106,7 @@ export function MigrationHeader({ overHero = false }: Props) {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <MigrationAccountButton />
           <a className="mig-mail-btn" href={`mailto:${brand.email}`} aria-label="Email us">
             <Mail size={18} />
           </a>
@@ -122,6 +124,7 @@ export function MigrationHeader({ overHero = false }: Props) {
 
       <div className={`mig-mobile-panel${mobileOpen ? ' is-open' : ''}`}>
         <div className="mig-wrap mig-mobile-nav">
+          <MigrationMobileAccount />
           {nav.map((item) => {
             if (isGroup(item)) {
               const open = Boolean(mobileOpenGroups[item.label])

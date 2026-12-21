@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, ChevronRight, FileText, Plane } from 'lucide-react'
 import { zar, type NeedsCallRow, type QuoteAlternative } from '../fixtures/poloRenewal'
 import type { AppearanceTheme, ObjectDescriptor } from '../types'
@@ -734,11 +735,15 @@ export type MyDayPayload = {
     items: Array<{ id: string; label: string; detail: string }>
     actionLabel: string
     actionText: string
+    /** Navigate instead of queueing actionText in the composer. */
+    actionHref?: string
   }>
   refreshedAt?: string
 }
 
 function MyDayBoard({ payload, onComposerAction }: { payload: MyDayPayload; onComposerAction?: (text: string) => void }) {
+  const navigate = useNavigate()
+  const act = (w: MyDayPayload['widgets'][number]) => (w.actionHref ? navigate(w.actionHref) : onComposerAction?.(w.actionText))
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -754,7 +759,7 @@ function MyDayBoard({ payload, onComposerAction }: { payload: MyDayPayload; onCo
             <button
               type="button"
               className="text-left text-sm font-semibold text-navy-900 hover:text-brand-800"
-              onClick={() => onComposerAction?.(w.actionText)}
+              onClick={() => act(w)}
             >
               {w.title}
             </button>
@@ -764,7 +769,7 @@ function MyDayBoard({ payload, onComposerAction }: { payload: MyDayPayload; onCo
                   <button
                     type="button"
                     className="w-full rounded-lg px-1 py-1 text-left text-sm hover:bg-navy-50"
-                    onClick={() => onComposerAction?.(w.actionText)}
+                    onClick={() => act(w)}
                   >
                     <span className="font-medium text-navy-900">{item.label}</span>
                     <span className="mt-0.5 block text-xs text-navy-600">{item.detail}</span>
@@ -776,7 +781,7 @@ function MyDayBoard({ payload, onComposerAction }: { payload: MyDayPayload; onCo
             <button
               type="button"
               className="mt-3 text-xs font-semibold text-brand-800 underline"
-              onClick={() => onComposerAction?.(w.actionText)}
+              onClick={() => act(w)}
             >
               {w.actionLabel}
             </button>

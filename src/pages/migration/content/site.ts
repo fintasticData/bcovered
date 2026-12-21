@@ -82,6 +82,16 @@ export const coverChoices: {
   },
 ]
 
+/** Home cover tiles grouped so mobile visitors scan two short rows instead of one long column. */
+export const coverGroups: { id: string; label: string; slugs: CoverChoiceSlug[] }[] = [
+  {
+    id: 'personal',
+    label: 'Personal cover',
+    slugs: ['car-insurance', 'home-contents-insurance', 'building-insurance', 'pets-insurance'],
+  },
+  { id: 'add-ons', label: 'Add-ons', slugs: ['vehicle-tracking'] },
+]
+
 export const partners = [
   { name: 'Budget Insurance', color: '#1e4d8c' },
   { name: '1st for Women', color: '#c2185b' },

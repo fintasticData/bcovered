@@ -730,9 +730,10 @@ describe('My Day and STI templates', () => {
   it('role widget defaults and duplicate-binding guard', () => {
     const broker = defaultWidgetsForRole('broker')
     expect(broker.map((w) => w.widget_type)).toEqual([
+      'inbox',
       'lead_followups',
       'renewal_calls',
-      'claims_waiting',
+      'growth_radar',
       'quote_comparisons',
     ])
     expect(canAddWidget(broker, { widget_type: 'lead_followups', position: { row: 0, col: 0 }, size: { w: 1, h: 1 }, bindings: {} })).toBe(

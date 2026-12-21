@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Mail } from 'lucide-react'
-import { requestPasswordReset } from '@/lib/supabase/accounts'
+import { rememberResetNext, requestPasswordReset } from '@/lib/supabase/accounts'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 
 export default function ForgotPasswordPage() {
   const auth = useSupabaseAuth()
+  const [params] = useSearchParams()
+  const next = params.get('next')
+  const signInHref = next?.startsWith('/migration') ? `/migration/sign-in?next=${encodeURIComponent(next)}` : '/sign-in'
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -20,6 +23,7 @@ export default function ForgotPasswordPage() {
     }
     setBusy(true)
     try {
+      rememberResetNext(next)
       await requestPasswordReset(email)
       setSent(true)
     } catch (err) {
@@ -41,7 +45,7 @@ export default function ForgotPasswordPage() {
               If an account exists for <strong>{email.trim().toLowerCase()}</strong>, we sent a reset link.
               Open it to choose a new password.
             </p>
-            <Link to="/sign-in" className="btn-dark inline-flex w-full">
+            <Link to={signInHref} className="btn-dark inline-flex w-full">
               <ArrowLeft className="h-4 w-4" /> Back to sign in
             </Link>
           </div>
@@ -65,7 +69,7 @@ export default function ForgotPasswordPage() {
               <Mail className="h-4 w-4" /> {busy ? 'Sending…' : 'Send reset link'}
             </button>
             <p className="text-center text-xs text-ink/60">
-              <Link to="/sign-in" className="font-semibold text-brand-600 underline">Back to sign in</Link>
+              <Link to={signInHref} className="font-semibold text-brand-600 underline">Back to sign in</Link>
             </p>
           </form>
         )}

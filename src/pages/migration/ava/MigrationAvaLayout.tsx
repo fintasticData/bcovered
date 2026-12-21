@@ -1,28 +1,52 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSyncExternalStore } from 'react'
-import { Bot, ChevronsLeft, ChevronsRight, FileSpreadsheet, Home, LayoutGrid, Network, Sparkles } from 'lucide-react'
+import { Bot, ChevronsLeft, ChevronsRight, FileSpreadsheet, Home, Inbox, LayoutGrid, Network, Sparkles } from 'lucide-react'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { Button } from '@/components/ui/button'
-import { useMe } from '@/api/hooks'
 import { cn } from '@/lib/utils'
 import { MIGRATION_BASE } from '../content/site'
+import { useMigrationSession } from '../lib/useMigrationSession'
 import { AvaPopupHost } from './components/AvaPopupHost'
 import { AvaSideChat } from './components/AvaSideChat'
 import { AvaModeSwitch } from './components/AvaModeSwitch'
+import { AvaAccountSheet } from './components/AvaAccountSheet'
 import { avaWorkspaceStore } from './avaWorkspaceStore'
 import './ava.css'
 
+const TABS = [
+  { to: MIGRATION_BASE, label: 'Home', icon: Home, end: true },
+  { to: '/migration/ava', label: 'Chat', icon: Bot, end: true },
+  { to: '/migration/ava/quotes', label: 'Quotes', icon: FileSpreadsheet, end: false },
+  { to: '/migration/ava/desk', label: 'Work', icon: LayoutGrid, end: false },
+  { to: '/migration/ava/mail', label: 'Mail', icon: Inbox, end: false },
+] as const
+
+/** Phone-only bottom tab bar for the Ava area. */
+function AvaTabBar() {
+  return (
+    <nav className="ava-mig-tabbar" aria-label="Ava sections">
+      {TABS.map(({ to, label, icon: Icon, end }) => (
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('ava-mig-tab', isActive && to !== MIGRATION_BASE && 'active')}>
+          <Icon className="h-5 w-5" aria-hidden />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
 /** Open sample workspace — no identity gate while testing / in dev. */
 export default function MigrationAvaLayout() {
-  const { data: me } = useMe()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const session = useMigrationSession()
   const snap = useSyncExternalStore(avaWorkspaceStore.subscribe, avaWorkspaceStore.getSnapshot, avaWorkspaceStore.getSnapshot)
 
   const chatOnly = pathname === '/migration/ava' || pathname === '/migration/ava/'
   const quotesMode = pathname.startsWith('/migration/ava/quotes')
   const deskMode = pathname.startsWith('/migration/ava/desk')
+  const mailMode = pathname.startsWith('/migration/ava/mail')
   const bareMode = chatOnly || quotesMode
 
   // Bare Ava Chat / Quotes: logo + messages + composer only (mode switch lives inside the header).
@@ -66,6 +90,10 @@ export default function MigrationAvaLayout() {
             <LayoutGrid className="h-4 w-4" />
             Ava Work
           </NavLink>
+          <NavLink to="/migration/ava/mail" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
+            <Inbox className="h-4 w-4" />
+            Mail
+          </NavLink>
           <NavLink to="/migration/app" className={({ isActive }) => cn('ava-mig-nav-link', isActive && 'active')}>
             <LayoutGrid className="h-4 w-4" />
             Migration App
@@ -88,7 +116,13 @@ export default function MigrationAvaLayout() {
           </button>
         </nav>
         <div className="box-border min-w-0 max-w-full shrink-0 space-y-2 overflow-hidden border-t border-white/10 px-3 py-3">
+          {session.status === 'signed_in' && (
+            <p className="truncate text-[11px] text-white/80" title={session.email ?? undefined}>
+              Signed in · {session.roleLabel ?? session.email}
+            </p>
+          )}
           <DataSourceBadge alwaysShow className="w-full max-w-full" />
+          {session.status === 'signed_in' && <p className="text-[10px] uppercase tracking-wide text-white/60">Demo persona</p>}
           <RoleSwitcher align="left" compact fullWidth dark menuPlacement="above" />
         </div>
       </aside>
@@ -96,16 +130,17 @@ export default function MigrationAvaLayout() {
       <div className="ava-mig-main">
         <header className="ava-mig-top">
           <div className="min-w-0">
-            <h1 className="text-sm font-semibold text-navy-900">
-              {deskMode ? 'Ava Work' : 'Ava area'}
+            <h1 className="truncate text-sm font-semibold text-navy-900">
+              {deskMode ? 'Ava Work' : mailMode ? 'Mail' : 'Ava area'}
             </h1>
-            <p className="text-[11px] text-navy-500">Work board (left) · Ava rail (right)</p>
+            <p className="text-[11px] text-navy-500">
+              {mailMode ? 'Your virtual inbox · Ava rail (right)' : 'Work board (left) · Ava rail (right)'}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AvaModeSwitch />
-            <Link to={MIGRATION_BASE} className="text-xs font-semibold text-brand-700 underline">
-              <span className="sm:hidden">Home</span>
-              <span className="hidden sm:inline">Migration home</span>
+          <div className="flex items-center gap-2">
+            <AvaModeSwitch className="ava-mig-desktop-only" />
+            <Link to={MIGRATION_BASE} className="ava-mig-desktop-only text-xs font-semibold text-brand-700 underline">
+              Migration home
             </Link>
             <Button
               variant="outline"
@@ -114,23 +149,10 @@ export default function MigrationAvaLayout() {
               aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
             >
               {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
-              <span className="sm:hidden">{snap.chatCollapsed ? 'Show' : 'Hide'}</span>
+              <span className="sm:hidden">{snap.chatCollapsed ? 'Ava' : 'Hide'}</span>
               <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
             </Button>
-            {me?.full_name && (
-              <span
-                className="grid h-8 w-8 place-items-center rounded-full bg-navy-800 text-[11px] font-semibold text-white"
-                title={me.full_name}
-                aria-label={me.full_name}
-              >
-                {me.full_name
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() ?? '')
-                  .join('')}
-              </span>
-            )}
+            <AvaAccountSheet />
           </div>
         </header>
         <div className={cn('ava-mig-body', snap.chatCollapsed && 'chat-collapsed')}>
@@ -142,6 +164,7 @@ export default function MigrationAvaLayout() {
           </div>
         </div>
       </div>
+      <AvaTabBar />
       <AvaPopupHost />
     </div>
   )
