@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, UserRound } from 'lucide-react'
 import { AuthForm } from '@/pages/auth/SignInPage'
 import { PageHero } from './components/PageHero'
-import { migrationGuest, safeNext, useMigrationSession } from './lib/useMigrationSession'
+import { initials, migrationGuest, safeNext, useMigrationSession } from './lib/useMigrationSession'
 
 /** Migration-site login: same Supabase Auth as the main site, plus a browser-session guest option. */
 export default function MigrationSignInPage() {
@@ -12,6 +12,8 @@ export default function MigrationSignInPage() {
   const next = safeNext(params.get('next'), '/migration')
   const afterLogin = safeNext(params.get('next'), '/migration/account')
   const signUp = params.get('mode') === 'sign_up'
+  const signedIn = s.status === 'signed_in'
+  const continueTo = params.get('next') ? afterLogin : '/migration/ava/desk'
 
   const continueAsGuest = () => {
     migrationGuest.set(true)
@@ -20,24 +22,38 @@ export default function MigrationSignInPage() {
 
   return (
     <>
-      <PageHero title={signUp ? 'Create account' : 'Log in'} crumbs={[{ label: 'Log in' }]} />
-      <section className="mig-section">
+      <PageHero
+        title={signedIn ? 'You’re logged in' : signUp ? 'Create account' : 'Log in'}
+        crumbs={[{ label: signedIn ? 'Logged in' : 'Log in' }]}
+      />
+      <section className={signedIn ? 'mig-section mig-section-tight mig-auth-section' : 'mig-section mig-auth-section'}>
         <div className="mig-wrap mig-auth-wrap">
           <div className="mig-auth-card">
-            {s.status === 'signed_in' ? (
+            {signedIn ? (
               <div className="mig-auth-signed">
-                <p>
-                  You are signed in as <strong>{s.email}</strong>
-                  {s.roleLabel ? <> · {s.roleLabel}</> : null}.
-                </p>
-                <div className="mig-form-actions">
-                  <Link className="mig-btn mig-btn-navy" to="/migration/account">
-                    Account &amp; role <ArrowRight size={16} />
-                  </Link>
-                  <button type="button" className="mig-btn mig-btn-ghost" onClick={() => s.signOut('/migration/sign-in')}>
-                    Sign out
-                  </button>
+                <div className="mig-auth-who">
+                  <span className="mig-acct-avatar" aria-hidden>
+                    {initials(s.name)}
+                  </span>
+                  <div>
+                    <strong>{s.name || s.email}</strong>
+                    <span>
+                      {s.email}
+                      {s.roleLabel ? ` · ${s.roleLabel}` : ''}
+                    </span>
+                  </div>
                 </div>
+                <div className="mig-form-actions">
+                  <Link className="mig-btn mig-btn-navy" to={continueTo}>
+                    Continue <ArrowRight size={16} />
+                  </Link>
+                  <Link className="mig-btn mig-btn-ghost" to="/migration/account">
+                    Account &amp; role
+                  </Link>
+                </div>
+                <button type="button" className="mig-auth-link" onClick={() => s.signOut('/migration/sign-in')}>
+                  Not you? Sign out
+                </button>
               </div>
             ) : (
               <>

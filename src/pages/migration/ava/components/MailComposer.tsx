@@ -126,7 +126,7 @@ export function MailComposer({
   }
 
   return (
-    <section className="ava-mail-compose" aria-label="New message">
+    <section className="ava-mail-compose" role="dialog" aria-label={draftId ? 'Edit draft' : 'New message'}>
       <div className="ava-mail-compose-head">
         <h3 className="text-base font-semibold text-navy-900">{draftId ? 'Edit draft' : 'New message'}</h3>
         <button type="button" className="ava-acct-close" aria-label="Close composer" onClick={onClose}>

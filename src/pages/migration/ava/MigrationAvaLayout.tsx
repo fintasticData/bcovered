@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useSyncExternalStore } from 'react'
-import { Bot, ChevronsLeft, ChevronsRight, FileSpreadsheet, Home, Inbox, LayoutGrid, Network, Sparkles } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Bot, ChevronsLeft, ChevronsRight, FileSpreadsheet, Home, Inbox, LayoutGrid, Network, Sparkles, X } from 'lucide-react'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { Button } from '@/components/ui/button'
@@ -42,6 +42,12 @@ export default function MigrationAvaLayout() {
   const { pathname } = useLocation()
   const session = useMigrationSession()
   const snap = useSyncExternalStore(avaWorkspaceStore.subscribe, avaWorkspaceStore.getSnapshot, avaWorkspaceStore.getSnapshot)
+  const [mobileChat, setMobileChat] = useState(false)
+
+  useEffect(() => setMobileChat(false), [pathname])
+  useEffect(() => {
+    if (snap.queuedComposer && window.matchMedia('(max-width: 900px)').matches) setMobileChat(true)
+  }, [snap.queuedComposer])
 
   const chatOnly = pathname === '/migration/ava' || pathname === '/migration/ava/'
   const quotesMode = pathname.startsWith('/migration/ava/quotes')
@@ -134,7 +140,7 @@ export default function MigrationAvaLayout() {
               {deskMode ? 'Ava Work' : mailMode ? 'Mail' : 'Ava area'}
             </h1>
             <p className="text-[11px] text-navy-500">
-              {mailMode ? 'Your virtual inbox · Ava rail (right)' : 'Work board (left) · Ava rail (right)'}
+              {mailMode ? 'Member mail · Ava rail (right)' : 'Work board (left) · Ava rail (right)'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -145,21 +151,35 @@ export default function MigrationAvaLayout() {
             <Button
               variant="outline"
               size="sm"
+              className="ava-mig-desktop-only"
               onClick={() => avaWorkspaceStore.setChatCollapsed(!snap.chatCollapsed)}
               aria-label={snap.chatCollapsed ? 'Show Ava chat' : 'Hide Ava chat'}
             >
               {snap.chatCollapsed ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
-              <span className="sm:hidden">{snap.chatCollapsed ? 'Ava' : 'Hide'}</span>
-              <span className="hidden sm:inline">{snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}</span>
+              {snap.chatCollapsed ? 'Show Ava' : 'Hide Ava'}
             </Button>
+            <button
+              type="button"
+              className={cn('ava-mig-ask', mobileChat && 'is-open')}
+              aria-expanded={mobileChat}
+              aria-controls="ava-mig-chat"
+              onClick={() => setMobileChat((v) => !v)}
+            >
+              {mobileChat ? <X className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+              {mobileChat ? 'Close' : 'Ask Ava'}
+            </button>
             <AvaAccountSheet />
           </div>
         </header>
-        <div className={cn('ava-mig-body', snap.chatCollapsed && 'chat-collapsed')}>
+        <div className={cn('ava-mig-body', snap.chatCollapsed && 'chat-collapsed', mobileChat && 'mobile-chat-open')}>
           <main className="ava-mig-canvas">
             <Outlet />
           </main>
-          <div className={cn('ava-mig-chat', snap.chatCollapsed && 'ava-mig-chat-hidden')} aria-hidden={snap.chatCollapsed}>
+          <div
+            id="ava-mig-chat"
+            className={cn('ava-mig-chat', snap.chatCollapsed && 'ava-mig-chat-hidden')}
+            aria-hidden={snap.chatCollapsed && !mobileChat}
+          >
             <AvaSideChat />
           </div>
         </div>

@@ -5,6 +5,7 @@ import { PasswordField } from '@/components/PasswordField'
 import { updatePassword } from '@/lib/supabase/accounts'
 import { supabase } from '@/lib/supabase/client'
 import { PageHero } from './components/PageHero'
+import { ensureMyMailbox } from './ava/services/mailbox'
 import { useMigrationSession } from './lib/useMigrationSession'
 
 function ChangePasswordForm({ email }: { email: string }) {
@@ -95,15 +96,30 @@ export default function MigrationAccountPage() {
     if (hash === '#password') document.getElementById('password')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [hash, s.status])
 
+  const [mailAddress, setMailAddress] = useState<string | null>(null)
+  useEffect(() => {
+    if (s.status !== 'signed_in') return setMailAddress(null)
+    let live = true
+    void ensureMyMailbox()
+      .then((mb) => live && setMailAddress(mb.source === 'database' ? mb.address : null))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [s.status, s.authUserId])
+
   const rows: [string, string | null | undefined][] = [
-    ['Login status', s.status === 'signed_in' ? 'Signed in (Supabase Auth)' : s.status === 'guest' ? 'Guest (this browser session)' : 'Signed out'],
-    ['Email', s.status === 'signed_in' ? s.email : null],
+    ['Status', s.status === 'signed_in' ? 'Signed in' : s.status === 'guest' ? 'Guest (this browser session)' : 'Signed out'],
     ['Name', s.me?.full_name],
-    ['App role', s.roleLabel],
+    ['Role', s.roleLabel],
+    ['Login email', s.status === 'signed_in' ? s.email : null],
+    ['Member mail', mailAddress],
+    ['Workspace', s.me?.organisation?.name],
+  ]
+  const technical: [string, string | null | undefined][] = [
     ['Raw role', s.me?.role],
     ['Brokerage role', s.me?.member_role],
     ['Platform role', s.me?.platform_role],
-    ['Workspace', s.me?.organisation?.name],
     ['Home route', s.me?.home],
     ['Auth user id', s.authUserId],
   ]
@@ -130,19 +146,37 @@ export default function MigrationAccountPage() {
                 </div>
               ))}
             </dl>
+            <details className="mig-account-tech">
+              <summary>Technical details</summary>
+              <dl className="mig-account-dl">
+                {technical.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
             <div className="mig-form-actions" style={{ marginTop: '1.25rem' }}>
               {s.status === 'signed_in' ? (
-                <button type="button" className="mig-btn mig-btn-ghost" onClick={() => s.signOut()} disabled={s.signingOut}>
-                  Sign out
-                </button>
+                <>
+                  <Link className="mig-btn mig-btn-navy" to="/migration/ava/desk">
+                    Open Ava Work <ArrowRight size={16} />
+                  </Link>
+                  <button type="button" className="mig-btn mig-btn-ghost" onClick={() => s.signOut()} disabled={s.signingOut}>
+                    Sign out
+                  </button>
+                </>
               ) : (
-                <Link className="mig-btn mig-btn-navy" to="/migration/sign-in?next=%2Fmigration%2Faccount">
-                  <LogIn size={16} aria-hidden /> Log in
-                </Link>
+                <>
+                  <Link className="mig-btn mig-btn-navy" to="/migration/sign-in?next=%2Fmigration%2Faccount">
+                    <LogIn size={16} aria-hidden /> Log in
+                  </Link>
+                  <Link className="mig-btn mig-btn-ghost" to="/migration/ava/desk">
+                    Open Ava Work <ArrowRight size={16} />
+                  </Link>
+                </>
               )}
-              <Link className="mig-btn mig-btn-ghost" to="/migration/ava/desk">
-                Open Ava Work <ArrowRight size={16} />
-              </Link>
             </div>
           </div>
 

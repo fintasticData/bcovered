@@ -324,6 +324,68 @@
   color: var(--mig-ink);
 }
 
+.mig-auth-section {
+  padding-bottom: 3rem;
+}
+
+.mig-auth-who {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.mig-auth-who .mig-acct-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  cursor: default;
+}
+
+.mig-auth-who strong {
+  display: block;
+  color: var(--mig-navy);
+  font-size: 1.05rem;
+}
+
+.mig-auth-who span {
+  display: block;
+  color: var(--mig-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.mig-auth-link {
+  margin-top: 0.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mig-muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mig-account-tech {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--mig-line);
+  padding-top: 0.6rem;
+}
+
+.mig-account-tech summary {
+  color: var(--mig-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mig-account-tech .mig-account-dl {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
 .mig-auth-ok {
   padding: 0.6rem 0.8rem;
   border-radius: 10px;

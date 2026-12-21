@@ -166,12 +166,12 @@ export default function MailPage() {
       <div className="ava-work-intro rounded-2xl border border-navy-100/80 bg-white/80 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
-              {canSend ? 'Your virtual inbox' : 'Sample inbox · guest preview'}
-            </p>
+            {!canSend && (
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">Sample inbox · guest preview</p>
+            )}
             <h2 className="text-base font-semibold text-navy-900">My Mailboxes</h2>
           </div>
-          {canSend ? (
+          {canSend && !composer ? (
             <button
               type="button"
               className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600"

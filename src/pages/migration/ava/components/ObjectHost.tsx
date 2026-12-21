@@ -746,12 +746,18 @@ function MyDayBoard({ payload, onComposerAction }: { payload: MyDayPayload; onCo
   const act = (w: MyDayPayload['widgets'][number]) => (w.actionHref ? navigate(w.actionHref) : onComposerAction?.(w.actionText))
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h3 className="text-lg font-semibold text-navy-900">{payload.title}</h3>
-          <p className="text-xs text-navy-500">Role · {payload.roleKey}</p>
-        </div>
-        {payload.refreshedAt && <p className="text-[11px] text-navy-500">Refreshed · {new Date(payload.refreshedAt).toLocaleTimeString()}</p>}
+      <div>
+        <h3 className="text-lg font-semibold text-navy-900">{payload.title}</h3>
+        <p className="text-xs text-navy-500">
+          {[
+            `Role · ${payload.roleKey}`,
+            payload.refreshedAt
+              ? `Updated ${new Date(payload.refreshedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {payload.widgets.map((w) => (
@@ -843,13 +849,15 @@ export function ObjectHost({
     <div className="space-y-4">
       {objects.map((o) => (
         <article key={o.instanceId} className="rounded-2xl border border-navy-100 bg-white p-4 shadow-sm">
-          <header className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold capitalize text-navy-900">{o.component.replace(/_/g, ' ')}</h2>
-            <span className="text-[11px] text-navy-500">
-              {o.freshness}
-              {o.accessOk === false ? ` · unavailable: ${o.unavailableReason}` : ''}
-            </span>
-          </header>
+          {o.component !== 'my_day_board' && (
+            <header className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold capitalize text-navy-900">{o.component.replace(/_/g, ' ')}</h2>
+              <span className="text-[11px] text-navy-500">
+                {o.freshness}
+                {o.accessOk === false ? ` · unavailable: ${o.unavailableReason}` : ''}
+              </span>
+            </header>
+          )}
           {o.component === 'renewal_comparison' && <RenewalComparison payload={o.payload as never} />}
           {o.component === 'renewals_call_grid' && (
             <NeedsCallGrid

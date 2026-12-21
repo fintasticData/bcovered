@@ -175,7 +175,7 @@ export function buildMyDayObject(role: string, widgets?: MyDayWidgetInstance[]):
   const instances = widgets?.length ? widgets : defaultWidgetsForRole(role)
   const day = new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })
   const payload: MyDayPayload = {
-    title: `My Day | ${day}`,
+    title: day,
     roleKey: role,
     refreshedAt: new Date().toISOString(),
     widgets: instances.map((w) => widgetContent(w.widget_type)),

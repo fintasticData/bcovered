@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useParams } from 'react-router-dom'
+import { cn } from '@/lib/utils'
 import { ActivityDrawer } from './components/ActivityDrawer'
 import { DeskCanvas } from './components/DeskCanvas'
 import { avaWorkspaceStore } from './avaWorkspaceStore'
@@ -20,6 +21,7 @@ export default function AvaWorkspacePage() {
   const { data: me } = useMe()
   const category = useDataCategory()
   const auth = useSupabaseAuth()
+  const [moreOpen, setMoreOpen] = useState(false)
 
   useEffect(() => {
     seedStarters()
@@ -80,9 +82,9 @@ export default function AvaWorkspacePage() {
       <div className="ava-work-intro rounded-2xl border border-navy-100/80 bg-white/80 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Broker workspace · Demo</p>
+            <p className="ava-work-desc text-[11px] font-semibold uppercase tracking-wide text-amber-800">Broker workspace · Demo</p>
             <h2 className="text-base font-semibold text-navy-900">{active?.title ?? 'My Day'}</h2>
-            <p className="text-sm text-navy-600">
+            <p className="ava-work-desc text-sm text-navy-600">
               {isMyDay
                 ? 'Your everyday entry point. Open a list or ask Ava to build a view.'
                 : 'Work stays on this board — chat is the panel on the right.'}
@@ -90,14 +92,26 @@ export default function AvaWorkspacePage() {
           </div>
           <div className="ava-work-intro-actions flex flex-wrap items-center gap-2">
             {isMyDay && (
-              <>
-                <button
-                  type="button"
-                  className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
-                  onClick={() => avaWorkspaceStore.queueComposer('Build my own view')}
-                >
-                  + Add widget
-                </button>
+              <button
+                type="button"
+                className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
+                onClick={() => avaWorkspaceStore.queueComposer('Build my own view')}
+              >
+                + Add widget
+              </button>
+            )}
+            <button
+              type="button"
+              className="ava-work-more rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800"
+              aria-expanded={moreOpen}
+              aria-controls="ava-work-secondary"
+              aria-label="More board actions"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              ⋯
+            </button>
+            <div id="ava-work-secondary" className={cn('ava-work-secondary', moreOpen && 'is-open')} onClick={() => setMoreOpen(false)}>
+              {isMyDay && (
                 <button
                   type="button"
                   className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:border-brand-300"
@@ -105,24 +119,24 @@ export default function AvaWorkspacePage() {
                 >
                   Edit layout
                 </button>
-              </>
-            )}
-            {snap.state.layoutHistory.length > 1 && (
+              )}
+              {snap.state.layoutHistory.length > 1 && (
+                <button
+                  type="button"
+                  className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:border-brand-300"
+                  onClick={() => avaWorkspaceStore.undoLayout()}
+                >
+                  Undo
+                </button>
+              )}
               <button
                 type="button"
                 className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:border-brand-300"
-                onClick={() => avaWorkspaceStore.undoLayout()}
+                onClick={() => avaWorkspaceStore.setActivityOpen(true)}
               >
-                Undo
+                MCP activity
               </button>
-            )}
-            <button
-              type="button"
-              className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-800 hover:border-brand-300"
-              onClick={() => avaWorkspaceStore.setActivityOpen(true)}
-            >
-              MCP activity
-            </button>
+            </div>
           </div>
         </div>
         {snap.state.selected && (
