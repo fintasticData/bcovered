@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { COVERS, SOCIAL, SUPPORT_EMAIL, WHATSAPP } from '../content/website'
+import { ADD_ONS, COVERS, PET_COVER, SOCIAL, SUPPORT_EMAIL, WHATSAPP } from '../content/website'
 import { Icon, Logo } from './site'
 
 export function MigrationFooter() {
@@ -20,7 +20,7 @@ export function MigrationFooter() {
         <div>
           <h2>Compare cover</h2>
           <ul>
-            {COVERS.map((c) => (
+            {[...COVERS, PET_COVER, ...ADD_ONS].map((c) => (
               <li key={c.to}>
                 <Link to={c.to}>{c.full}</Link>
               </li>

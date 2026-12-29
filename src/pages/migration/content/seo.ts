@@ -47,7 +47,7 @@ export const PAGES: PageMeta[] = [
   page('/about-us', 'About Us | BCovered', 'Our brand is built on trust, accessibility, and modern simplicity, so you can feel empowered, protected, and informed at every step.'),
   ...PRODUCTS.map((p) => page(`/${p.slug}`, `${p.title} | BCovered`, p.description, { service: p.title, faqs: p.faqs })),
   page('/news', 'News | BCovered', 'Insurance news and practical guides for South African drivers and homeowners, from BCovered.'),
-  page('/other', 'Other | BCovered', 'Pet insurance, vehicle trackers, business insurance, Ava and My App from BCovered.'),
+  page('/other', 'Other | BCovered', 'Business insurance, Ava and My App from BCovered.'),
   page('/contact-us', 'Contact Us | BCovered', 'Have a question or need help choosing the right cover? Our friendly support team is here to assist you every step of the way.'),
   page('/pi', 'Personal Information | BCovered', 'The BCovered adheres to all regulations and guarantees that none of your information will be used unlawfully or unethically'),
   page('/terms', 'Terms & Conditions | BCovered', 'Read the full BCovered terms and conditions. This page lays out all the provisions and policies related to this website.'),

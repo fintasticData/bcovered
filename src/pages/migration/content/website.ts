@@ -36,6 +36,10 @@ export const COVERS = [
   { to: '/building-insurance', label: 'Building', full: 'Building Insurance', art: ART.building },
 ]
 
+/** Extra homepage cover choices, using the earlier cover artwork. */
+export const PET_COVER = { to: '/pets', label: 'Pets', full: 'Pet Insurance', src: '/migration/images/art-pets.png', w: 406, h: 385 }
+export const ADD_ONS = [{ to: '/cartrack', label: 'Trackers', full: 'Trackers', src: '/migration/images/art-trackers.png', w: 448, h: 479 }]
+
 export const PARTNERS = [
   { file: 'budget.webp', name: 'Budget Insurance', w: 292, h: 84 },
   { file: '1st-for-women.webp', name: '1st for Women', w: 289, h: 147 },
@@ -123,8 +127,6 @@ export const OTHER_GROUPS = [
   {
     title: 'More cover',
     links: [
-      { to: '/pets', title: 'Pet Insurance', body: 'Compare pet insurance and look after your pets’ cover.', icon: 'pets' },
-      { to: '/cartrack', title: 'Trackers', body: 'Tracking and dashcams from Cartrack.', icon: 'trackers' },
       { to: '/business', title: 'Business insurance', body: 'Cover for fleets, premises and commercial risks.', icon: 'business' },
     ],
   },

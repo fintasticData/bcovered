@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Hero } from './components/site'
 import { articleHref } from './content/seo'
-import { NAV } from './content/website'
+import { ADD_ONS, NAV, PET_COVER } from './content/website'
 import { useNews } from './lib/websiteApi'
 
-const PAGES = [...NAV, { to: '/pi', full: 'Personal Information' }, { to: '/terms', full: 'Terms & Conditions' }]
+const PAGES = [...NAV, PET_COVER, ...ADD_ONS, { to: '/pi', full: 'Personal Information' }, { to: '/terms', full: 'Terms & Conditions' }]
 
 export default function MigrationSitemapPage() {
   const news = useNews(0, 200)

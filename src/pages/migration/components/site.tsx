@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { websiteImage } from '../content/assets'
-import { BENEFITS, COVERS, PARTNERS, QUOTE_LINK, STEPS, type Art, type Faq } from '../content/website'
+import { ADD_ONS, BENEFITS, COVERS, PARTNERS, PET_COVER, QUOTE_LINK, STEPS, type Art, type Faq } from '../content/website'
 import { articleHref } from '../content/seo'
 import { formatNewsDate, newsDay, type NewsCard } from '../lib/websiteApi'
 
@@ -96,6 +96,42 @@ export function CoverCards() {
           <Icon name="arrow" />
         </Link>
       ))}
+    </div>
+  )
+}
+
+function ExtraCard({ c }: { c: typeof PET_COVER }) {
+  return (
+    <Link to={c.to}>
+      <img src={c.src} alt="" width={c.w} height={c.h} />
+      {c.label}
+      <Icon name="arrow" />
+    </Link>
+  )
+}
+
+export function HomeCovers() {
+  return (
+    <div className="cover-groups">
+      <div>
+        <h3 className="cover-label">Personal cover</h3>
+        <div className="covers four">
+          {COVERS.map((c) => (
+            <Link key={c.to} to={c.to}>
+              <Img {...c.art} lazy={false} />
+              {c.label}
+              <Icon name="arrow" />
+            </Link>
+          ))}
+          <ExtraCard c={PET_COVER} />
+        </div>
+      </div>
+      <div>
+        <h3 className="cover-label">Add-ons</h3>
+        <div className="covers addon">
+          {ADD_ONS.map((c) => <ExtraCard key={c.to} c={c} />)}
+        </div>
+      </div>
     </div>
   )
 }

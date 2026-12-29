@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Benefits, CompareCta, CoverCards, Faqs, FinalCta, HowItWorks, Img, Partners, Post, Wave } from './components/site'
+import { Benefits, CompareCta, Faqs, FinalCta, HomeCovers, HowItWorks, Img, Partners, Post, Wave } from './components/site'
 import { FAQS, REVIEWS } from './content/website'
 import { useNews } from './lib/websiteApi'
 
@@ -37,7 +37,7 @@ export default function MigrationHomePage() {
         <div className="wrap">
           <h2>Choose your cover</h2>
           <p className="lead">What type of insurance do you want to compare?</p>
-          <CoverCards />
+          <HomeCovers />
         </div>
       </section>
       <Partners />
