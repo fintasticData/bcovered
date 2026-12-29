@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
+import { chooseLook, composePrompt, directorInput, fallbackBrief, normaliseBrief, pickShot, SHOTS } from '../../../../supabase/functions/website-news-worker/imageRules'
 import { articleHref, headTags, NOT_FOUND_META, PAGES } from '../content/seo'
 import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
@@ -35,6 +36,21 @@ describe('article profiles', () => {
     expect(p.blocks).toBe(blocksOf(a.body).length)
     const q = normaliseProfile({ facts: [{ value: '4.5%', label: 'inflation' }, { value: '9%', label: 'other' }] }, a)
     expect(unsupportedFigures(q, a)).toEqual(['9'])
+  })
+})
+
+describe('news photos', () => {
+  const a = { title: 'Storms hit homes', excerpt: 'Hail damaged roofs.', body: 'Text', category: 'Weather' as const }
+  it('rotates shots and builds a text-free prompt', () => {
+    const recent = SHOTS.slice(0, 6).map((s) => ({ shot: s.id, concept: 'old idea' }))
+    for (const r of [0, 0.5, 0.99]) expect(recent.map((x) => x.shot)).not.toContain(pickShot(recent, r).id)
+    expect(normaliseBrief({ concept: 'x' })).toBeNull()
+    const shot = SHOTS[0]
+    const b = fallbackBrief(a, shot)
+    const prompt = composePrompt(b, shot, chooseLook(b, a.category))
+    expect(prompt).toContain('No text, letters, numbers, logos or watermarks')
+    expect(prompt).toContain('#8BD8BD')
+    expect(directorInput(a, shot, recent, 'a roof')).toContain('EDITOR NOTE')
   })
 })
 

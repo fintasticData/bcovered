@@ -22,6 +22,9 @@
 .wa-images button{padding:0;border:3px solid transparent;border-radius:var(--mig-radius);overflow:hidden;cursor:pointer}
 .wa-images button[aria-pressed=true]{border-color:var(--mig-navy)}
 .wa-images img{width:96px;height:50px;object-fit:cover}
+.wa-images-own{margin-bottom:.6rem}
+.wa-images-own img{width:240px;height:125px}
+.wa-photo{display:grid;gap:.5rem;margin:.25rem 0 .75rem;padding:.85rem;border:1px solid var(--mig-line);border-radius:var(--mig-radius)}
 .wa-preview{border:1px solid var(--mig-line);border-radius:var(--mig-radius);padding:1rem}
 .wa-preview h3{font-size:1.15rem;font-weight:700;color:var(--mig-navy);margin:1rem 0 .4rem}
 .wa-preview p{margin:.5rem 0}

@@ -50,11 +50,13 @@ export type Settings = {
   assignee_member_id: string | null
   privacy_email: string | null
   news_enabled: boolean
+  news_images_enabled: boolean
   news_topics: string[]
   news_daily_budget_usd: number
 }
 
 export type ArticleStatus = 'draft' | 'held' | 'published' | 'unpublished'
+export type ImageMeta = { url?: string; shot?: string; look?: string; concept?: string; prompt?: string; model?: string; cost_usd?: number; created_at?: string }
 export type Article = {
   id: string
   path: string
@@ -62,6 +64,7 @@ export type Article = {
   excerpt: string
   body: string
   image_url: string | null
+  image_meta: ImageMeta
   sources: NewsSource[]
   profile: Partial<ArticleProfile>
   status: ArticleStatus
@@ -87,7 +90,7 @@ export const adminApi = {
   updatePrivacy: (id: string, v: Pick<PrivacyRequest, 'status' | 'notes'>) =>
     must(db().from('privacy_requests').update({ ...v, updated_at: new Date().toISOString() }).eq('id', id).select('id').single()),
 
-  settings: () => must<Settings>(db().from('website_settings').select('assignee_member_id, privacy_email, news_enabled, news_topics, news_daily_budget_usd').eq('tenant_id', TENANT).single()),
+  settings: () => must<Settings>(db().from('website_settings').select('assignee_member_id, privacy_email, news_enabled, news_images_enabled, news_topics, news_daily_budget_usd').eq('tenant_id', TENANT).single()),
   saveSettings: (v: Partial<Settings>) => must(db().from('website_settings').update({ ...v, updated_at: new Date().toISOString() }).eq('tenant_id', TENANT).select('tenant_id').single()),
   assignees: () => must<{ id: string; full_name: string }[]>(db().rpc('website_assignees')),
 
@@ -108,6 +111,17 @@ export const adminApi = {
     return data.profile as ArticleProfile
   },
 
+  async draftImage(a: { article_id?: string; title: string; excerpt: string; body: string; note: string; profile: Partial<ArticleProfile>; previous?: ImageMeta }) {
+    const { data, error } = await db().functions.invoke('website-news-worker', { body: { action: 'image', ...a } })
+    if (error) {
+      const ctx = (error as { context?: Response }).context
+      const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+      throw new Error(body?.message ?? body?.error ?? error.message)
+    }
+    if (!data?.image_url) throw new Error(data?.message ?? 'The photo could not be created.')
+    return data as { image_url: string; image_meta: ImageMeta }
+  },
+
   async runGenerator() {
     const { data, error } = await db().functions.invoke('website-news-worker', { body: { trigger: 'manual' } })
     if (error) {
@@ -115,7 +129,7 @@ export const adminApi = {
       const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
       throw new Error(body?.message ?? body?.error ?? error.message)
     }
-    return data as { status: string; message?: string; article?: { id: string; title: string; status: string } }
+    return data as { status: string; message?: string; image_pending?: boolean; article?: { id: string; title: string; status: string } }
   },
 }
 

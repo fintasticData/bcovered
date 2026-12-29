@@ -9,6 +9,8 @@ import { chat, FAL_KEY, MODELS } from '../ava-leads-worker/fal.ts'
 import { fetchPage, hostOf, safeUrl, type Page } from '../ava-leads-worker/fetchPage.ts'
 import { httpUrl, parseJsonObject } from '../ava-leads-worker/schema.ts'
 import { duplicateOf, normUrl, parseWritten, publisherOf, runChecks, similarity, slugify, wordingIssues, type Draft, type Existing } from './checks.ts'
+import { IMAGE_COST_USD } from './imageRules.ts'
+import { IMAGE_DAILY_CAP, IMAGE_STRATEGY, makeImage, type ImageInput } from './images.ts'
 import { blocksOf, CATEGORIES, CATEGORY_IMAGES, guessCategory, hasProfile, HIGHLIGHT_ICONS, normaliseProfile, plain, profileText, unsupportedFigures, type ArticleProfile } from './profile.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -72,7 +74,12 @@ const SKIP_HOST = /(^|\.)(facebook|instagram|twitter|x|tiktok|youtube|linkedin|r
 
 class Budget extends Error {}
 
-type Settings = { news_enabled: boolean; news_topics: string[]; news_daily_budget_usd: number }
+type Settings = { news_enabled: boolean; news_images_enabled: boolean; news_topics: string[]; news_daily_budget_usd: number }
+
+async function spentToday(db: SupabaseClient) {
+  const { data } = await db.from('research_runs').select('cost_zar').eq('tenant_id', TENANT).in('strategy_key', [STRATEGY, IMAGE_STRATEGY]).gte('created_at', sastDayStart())
+  return (data ?? []).reduce((t, r) => t + Number(r.cost_zar) / 18, 0)
+}
 
 function sastDayStart() {
   const now = new Date(Date.now() + 2 * 3600_000)
@@ -317,7 +324,13 @@ async function generate(db: SupabaseClient, runId: string, settings: Settings, r
     if (error) throw new Error(error.message)
 
     await finish('completed', `${checks.passed ? 'Published' : 'Held for editing'}: ${draft.title}`, chosen.pages.length)
-    return { status, article, checks, cost_usd: spent }
+    let image_pending = false
+    if (settings.news_images_enabled && remaining - spent >= IMAGE_COST_USD) {
+      const { error: imageError } = await db.rpc('website_news_image_dispatch', { p_article: article.id })
+      if (imageError) console.warn('website-news image dispatch', imageError.message)
+      else image_pending = true
+    }
+    return { status, article, checks, cost_usd: spent, image_pending }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
     await finish(e instanceof Budget ? 'skipped' : 'failed', message.slice(0, 500), evidenceCount)
@@ -355,9 +368,23 @@ Deno.serve(async (req) => {
     return json(await profileExisting(db, input))
   }
 
-  const { data: s } = await db.from('website_settings').select('news_enabled, news_topics, news_daily_budget_usd').eq('tenant_id', TENANT).single()
+  const { data: s } = await db.from('website_settings').select('news_enabled, news_images_enabled, news_topics, news_daily_budget_usd').eq('tenant_id', TENANT).single()
   const settings = s as Settings | null
   if (!settings) return json({ error: 'Website settings are missing.' }, 500)
+  if (input?.action === 'image') {
+    if (!FAL_KEY) return json({ status: 'failed', message: 'The AI service is not configured.' }, 503)
+    const img = input as ImageInput
+    // Only the dispatched background step writes straight to the article.
+    const apply = scheduled && img.apply === true
+    if (apply && !settings.news_images_enabled) return json({ status: 'skipped', message: 'Automatic photos are off.' })
+    const { count } = await db.from('research_runs').select('id', { count: 'exact', head: true }).eq('strategy_key', IMAGE_STRATEGY).gte('created_at', sastDayStart())
+    if ((count ?? 0) >= IMAGE_DAILY_CAP) return json({ status: 'skipped', message: 'Today’s limit for generating photos has been reached.' }, 429)
+    const left = Number(settings.news_daily_budget_usd) - (await spentToday(db))
+    if (left < IMAGE_COST_USD) return json({ status: 'skipped', message: 'Not enough of the daily cost limit is left for a photo.' }, 429)
+    const job = makeImage(db, TENANT, { ...img, apply }, left)
+    ;(globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(job)
+    return json(await job)
+  }
   if (scheduled && !settings.news_enabled) return json({ status: 'skipped', message: 'The news generator is off.' })
   if (!FAL_KEY) return json({ status: 'failed', message: 'The AI service is not configured.' }, 503)
 
@@ -367,8 +394,7 @@ Deno.serve(async (req) => {
   if (runs.some((r) => r.status === 'running' && Date.now() - Date.parse(r.created_at) < 5 * 60_000))
     return json({ status: 'skipped', message: 'The generator is already running.' }, 409)
   if (scheduled && runs.some((r) => r.status === 'completed')) return json({ status: 'skipped', message: 'Today’s article is already done.' })
-  const used = runs.reduce((t, r) => t + Number(r.cost_zar) / 18, 0)
-  const remaining = Number(settings.news_daily_budget_usd) - used
+  const remaining = Number(settings.news_daily_budget_usd) - (await spentToday(db))
   if (remaining <= 0.02) return json({ status: 'skipped', message: 'The daily cost limit has been reached.' }, 429)
 
   const { data: run, error } = await db.from('research_runs').insert({
