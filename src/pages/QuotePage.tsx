@@ -105,7 +105,7 @@ export default function QuotePage() {
     setChosen({ offer, ref })
   }
 
-  if (preselected === 'business') return <Navigate to="/business/risk-review" replace />
+  if (preselected === 'business') return <Navigate to="/dev/business/risk-review" replace />
 
   if (chosen) {
     return (
@@ -131,7 +131,7 @@ export default function QuotePage() {
           </dl>
           <p className="mt-6 text-xs text-ink/50">A copy has been sent to {contact.email} (demo – no email is actually sent).</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/" className="btn-dark">Back to home</Link>
+            <Link to="/dev" className="btn-dark">Back to home</Link>
             <button
               className="btn-ghost"
               onClick={() => {
@@ -186,7 +186,7 @@ export default function QuotePage() {
               )
             })}
             <Link
-              to="/business/risk-review"
+              to="/dev/business/risk-review"
               className="flex items-start gap-3 rounded-2xl border-2 border-dashed border-brand-800/15 p-4 text-left transition hover:border-brand-500/40"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-900 text-gold-300">

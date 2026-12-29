@@ -580,7 +580,7 @@ export function BusinessPageView({
         {error && <p className="mt-2 text-xs text-navy-500">{error}</p>}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button size="sm" variant="accent" asChild>
-            <Link to="/business/risk-review">Start a risk review</Link>
+            <Link to="/dev/business/risk-review">Start a risk review</Link>
           </Button>
           <Button size="sm" variant="ghost" asChild>
             <Link to={basePath.startsWith('/demo') ? '/demo/my' : '/my'}>Back to Cover</Link>

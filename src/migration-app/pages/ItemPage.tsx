@@ -35,16 +35,16 @@ export default function ItemPage() {
   return (
     <div>
       <p className="mig-muted" style={{ marginBottom: 8 }}>
-        <Link to="/migration/app/my-day">My Day</Link> / {cfg.label}
+        <Link to="/app/my-day">My Day</Link> / {cfg.label}
       </p>
       <UniversalItemView
         item={item}
         onAction={(key) => {
-          if (key === 'ask_ava') navigate('/migration/app/ava')
+          if (key === 'ask_ava') navigate('/app/ava')
         }}
-        onProcess={() => navigate('/migration/app/processes')}
-        onOpenRelated={(et, rid) => navigate(`/migration/app/items/${et}/${rid}`)}
-        onAskAva={() => navigate('/migration/app/ava')}
+        onProcess={() => navigate('/app/processes')}
+        onOpenRelated={(et, rid) => navigate(`/app/items/${et}/${rid}`)}
+        onAskAva={() => navigate('/app/ava')}
       />
     </div>
   )

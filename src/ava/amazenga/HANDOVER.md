@@ -1,7 +1,7 @@
 # Fintastic AZ — Amazenga handover
 
 **Route:** `/ava/amazenga` (experimental)  
-**Preserved:** `/ava/surface`, `/migration/ava`, `/migration/mcp`
+**Preserved:** `/ava/surface`, `/ava`, `/mcp`
 
 ## Phase 0 — Reuse inventory
 
@@ -49,8 +49,8 @@ AmazengaShell = AvaRail + WorkSurface + WorkingTray
 
 1. `/ava/amazenga` — rail (Quotes, Policy Management), tray, audience Broker|Customer, layout/theme widget  
 2. `/ava/surface` — prior Surface V1 unchanged  
-3. `/migration/ava` — desk comparison  
-4. `/migration/mcp` — Capabilities / Activity / Coverage honesty  
+3. `/ava` — desk comparison  
+4. `/mcp` — Capabilities / Activity / Coverage honesty  
 5. Amazenga Inspect — five fd-mcp dimensions + gaps  
 
 ## SQL
@@ -75,7 +75,7 @@ AmazengaShell = AvaRail + WorkSurface + WorkingTray
 | Invalid persisted theme | Risk of crash | `sanitizePrefs` + palette fallbacks |
 | Region labeling | Conversation / Work surface / Working context | Shipped |
 | fd-mcp demo refuse | Intact | Live + browser_demo still refuses |
-| Routes preserved | `/ava/surface`, `/migration/ava` | Unchanged; Amazenga at `/ava/amazenga` |
+| Routes preserved | `/ava/surface`, `/ava` | Unchanged; Amazenga at `/ava/amazenga` |
 
 ### Review after upgrade
 

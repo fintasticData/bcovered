@@ -229,6 +229,7 @@ export async function signUpClient(a: {
   full_name: string
   email: string
   password: string
+  confirmPath?: string
 }): Promise<{ status: 'ready'; home: string } | { status: 'needs_confirmation' }> {
   if (!supabase) throw new Error('This build has no Supabase connection. Client accounts require the live database.')
   const email = a.email.trim().toLowerCase()
@@ -237,7 +238,7 @@ export async function signUpClient(a: {
     password: a.password,
     options: {
       data: { full_name: a.full_name.trim(), zone: 'client' },
-      emailRedirectTo: `${window.location.origin}/sign-in?zone=client&next=/my`,
+      emailRedirectTo: `${window.location.origin}${a.confirmPath ?? '/sign-in?zone=client&next=/my'}`,
     },
   })
   if (error) throw new Error(error.message)

@@ -32,7 +32,7 @@ export default function CollectionDetailPage() {
     return (
       <div className="mig-card">
         <p role="alert">{(error as Error)?.message ?? 'Collection not found'}</p>
-        <Link to="/migration/app/collections">Back to collections</Link>
+        <Link to="/app/collections">Back to collections</Link>
       </div>
     )
   }
@@ -43,14 +43,14 @@ export default function CollectionDetailPage() {
       return
     }
     if (action === 'ask_ava') {
-      navigate('/migration/app/my-day')
+      navigate('/app/my-day')
     }
   }
 
   return (
     <div>
       <p className="mig-muted" style={{ marginBottom: 8 }}>
-        <Link to="/migration/app/collections">Collections</Link> / {data.name}
+        <Link to="/app/collections">Collections</Link> / {data.name}
       </p>
 
       {launcher ? (
@@ -69,7 +69,7 @@ export default function CollectionDetailPage() {
               })
               setLauncher(null)
               void refetch()
-              navigate(`/migration/app/processes/${jobId}`)
+              navigate(`/app/processes/${jobId}`)
             }}
           />
         </div>

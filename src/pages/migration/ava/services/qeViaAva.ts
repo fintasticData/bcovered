@@ -53,10 +53,7 @@ function step(
     handled_by: 'ava',
     handed_off: false,
     category,
-    links: [
-      { label: 'Ava Quotes', to: '/migration/ava/quotes' },
-      { label: 'Sample motor quotes UI', to: '/broker/quotes/sample-motor' },
-    ],
+    links: [{ label: 'Ava Quotes', to: '/ava/quotes' }],
     clause: partial.clause,
     status: partial.status,
     title: partial.title,

@@ -230,6 +230,7 @@ export function saveReusableQuotePack(args: {
   roleAtSave: string
   payload: Record<string, unknown>
   title: string
+  summaryPrefix?: string
 }): DemoRecord {
   const id = `QUOTE-${Date.now().toString(36).toUpperCase()}`
   const now = new Date().toISOString()
@@ -237,7 +238,7 @@ export function saveReusableQuotePack(args: {
     id,
     kind: 'saved_quote',
     title: args.title,
-    summary: `Reusable DEMO pack from ${args.fromRequestId}`,
+    summary: `${args.summaryPrefix ? `${args.summaryPrefix} · ` : ''}Reusable DEMO pack from ${args.fromRequestId}`,
     created_at: now,
     role_at_save: args.roleAtSave,
     capability_key: 'demo.call_me_back.request',

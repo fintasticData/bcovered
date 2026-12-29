@@ -42,7 +42,7 @@ const APPLICATION = ['brokerage_applications', 'onboarding_items', 'onboarding_r
 
 export const SCREENS: Screen[] = [
   // ------------------------------------------------------------------ public
-  { route: '/', label: 'Home', area: 'public', roles: [], tables: ['product_categories'], current: 'static_content', content: 'src/data/products.ts' },
+  { route: '/dev', label: 'Development home', area: 'public', roles: [], tables: ['product_categories'], current: 'static_content', content: 'src/data/products.ts' },
   { route: '/insurance/:slug', label: 'Product page', area: 'public', roles: [], tables: ['product_categories'], current: 'static_content', content: 'src/data/products.ts' },
   { route: '/about', label: 'About', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/AboutPage.tsx' },
   { route: '/legal', label: 'Legal and disclosures', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/data/legal.ts' },
@@ -85,7 +85,7 @@ export const SCREENS: Screen[] = [
     gap: 'The form shows a thank-you message but stores nothing. Needs the new enquiries table.',
   },
   { route: '/demo', label: 'Demo Studio', area: 'public', roles: [], tables: ['app_users', 'organisation_memberships', 'organisations'], current: 'service_layer', content: 'src/server/demo/scenarios.ts' },
-  { route: '/sign-in', label: 'Sign in or create an account', area: 'public', roles: [], tables: ['app_users', 'organisation_memberships', 'platform_staff'], current: 'service_layer' },
+  { route: '/dev/sign-in', label: 'Sign in or create an account', area: 'public', roles: [], tables: ['app_users', 'organisation_memberships', 'platform_staff'], current: 'service_layer' },
   { route: '/brokers/join', label: 'Join as a broker', area: 'onboarding', roles: [], tables: ['organisations', 'app_users', 'organisation_memberships', 'brokerage_applications', 'onboarding_status_events', 'onboarding_items', 'audit_events'], current: 'service_layer' },
   { route: '/brokers/invite/:token', label: 'Accept an invitation', area: 'onboarding', roles: [], tables: ['brokerage_invitations', 'organisation_memberships', 'app_users', 'organisations', 'audit_events'], current: 'service_layer' },
   { route: '/brokers/signup', label: 'Broker signup: login, brokerage workspace and referral code (Supabase)', area: 'onboarding', roles: [], tables: ['app_users', 'organisations', 'organisation_memberships', 'brokerage_applications', 'sales_team_members'], current: 'service_layer' },
@@ -125,11 +125,11 @@ export const SCREENS: Screen[] = [
     current: 'service_layer',
   },
   { route: '/platform/invitations', label: 'Invite a brokerage owner', area: 'platform', roles: ['platform_admin'], tables: ['organisations', 'brokerage_invitations', 'brokerage_applications', 'onboarding_status_events', 'audit_events'], current: 'service_layer' },
-  { route: '/business', label: 'Business insurance', area: 'public', roles: [], tables: ['industries', 'cover_classes'], current: 'static_content', content: 'src/data/business.ts' },
-  { route: '/business/industries', label: 'Industries', area: 'public', roles: [], tables: ['industries', 'industry_risk_templates'], current: 'static_content', content: 'src/server/domain/commercial/industryTemplates.ts' },
-  { route: '/business/cover', label: 'Cover areas', area: 'public', roles: [], tables: ['cover_classes'], current: 'static_content', content: 'src/server/domain/commercial/coverClasses.ts' },
+  { route: '/dev/business', label: 'Business insurance', area: 'public', roles: [], tables: ['industries', 'cover_classes'], current: 'static_content', content: 'src/data/business.ts' },
+  { route: '/dev/business/industries', label: 'Industries', area: 'public', roles: [], tables: ['industries', 'industry_risk_templates'], current: 'static_content', content: 'src/server/domain/commercial/industryTemplates.ts' },
+  { route: '/dev/business/cover', label: 'Cover areas', area: 'public', roles: [], tables: ['cover_classes'], current: 'static_content', content: 'src/server/domain/commercial/coverClasses.ts' },
   {
-    route: '/business/risk-review',
+    route: '/dev/business/risk-review',
     label: 'Business risk review (Business Discovery Agent)',
     area: 'public',
     roles: [],
@@ -141,9 +141,10 @@ export const SCREENS: Screen[] = [
   { route: '/portal', label: 'Redirects to My Page', area: 'portal', roles: ['customer'], tables: ['customer_user_access', 'quotes', 'communications', 'tasks', 'jobs'], current: 'service_layer' },
   { route: '/portal/proposals/:quoteId', label: 'Released proposal', area: 'portal', roles: ['customer'], tables: ['quotes', 'quote_options', 'quote_option_terms', 'insurers'], current: 'service_layer' },
   { route: '/my/business', label: 'My Business Page (assets, requests, values)', area: 'portal', roles: ['customer'], tables: ['customer_user_access', 'business_profiles', 'tasks', 'commercial_submissions', 'documents', 'commercial_assets'], current: 'service_layer' },
-  { route: '/migration/business', label: 'Public Business insurance entry (migration site)', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessPage.tsx' },
-  { route: '/migration/business/fleet', label: 'Business fleet register + import + Ava (sample)', area: 'public', roles: [], tables: ['business_profiles', 'commercial_assets', 'vehicle_mileage_readings', 'tracker_fitment_requests', 'business_fleet_resume_tokens'], current: 'browser_storage' },
-  { route: '/migration/business/risks', label: 'Other business risks capture-and-refer', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessRisksPage.tsx' },
+  { route: '/business', label: 'Public Business insurance entry', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessPage.tsx' },
+  { route: '/business/fleet', label: 'Business fleet register + import + Ava (sample)', area: 'public', roles: [], tables: ['business_profiles', 'commercial_assets', 'vehicle_mileage_readings', 'tracker_fitment_requests', 'business_fleet_resume_tokens'], current: 'browser_storage' },
+  { route: '/pets/*', label: 'B-Covered Pets: marketing, quotes, comparison and My Pets (Supabase)', area: 'public', roles: [], tables: ['customers', 'persons', 'policies', 'quotes', 'quote_options', 'claims', 'tasks', 'insurers'], current: 'service_layer' },
+  { route: '/business/risks', label: 'Other business risks capture-and-refer', area: 'public', roles: [], tables: [], current: 'static_content', content: 'src/pages/migration/BusinessRisksPage.tsx' },
   {
     route: '/my/business/risk-profile',
     label: 'Business risk profile (edit declarations)',

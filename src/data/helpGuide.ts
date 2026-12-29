@@ -38,7 +38,7 @@ export const GETTING_STARTED = [
   {
     title: 'Choose Personal or Business',
     body: 'The two menus in the header and the picker on the home page split cover for people and households from cover for businesses in 14 industries.',
-    link: { to: '/', label: 'Go to the home page' },
+    link: { to: '/dev', label: 'Go to the home page' },
   },
   {
     title: 'Open Demo Studio',
@@ -62,7 +62,7 @@ export const ROLES = [
     role: 'Public visitor',
     who: 'Anyone, not signed in',
     can: 'Browse products and business cover, chat with Ava, start a business risk review, use the quote and claims forms, run Demo Studio.',
-    home: { to: '/', label: 'Public site' },
+    home: { to: '/dev', label: 'Public site' },
   },
   {
     role: 'Customer',
@@ -148,7 +148,7 @@ const FULL: AccessCell = { level: 'full' }
 export const ACCESS_MATRIX: AccessRow[] = [
   {
     area: 'Public site, quote and claims forms, help and Demo Studio',
-    link: { to: '/', label: 'Public site' },
+    link: { to: '/dev', label: 'Public site' },
     access: { visitor: FULL, customer: FULL, business: FULL, broker: FULL, manager: FULL, agent: NONE },
   },
   {
@@ -308,8 +308,8 @@ export const CAPABILITIES: Capability[] = [
     ],
     status: 'live',
     links: [
-      { to: '/#personal', label: 'Personal cover' },
-      { to: '/business', label: 'Business insurance' },
+      { to: '/dev#personal', label: 'Personal cover' },
+      { to: '/dev/business', label: 'Business insurance' },
     ],
   },
   {
@@ -336,9 +336,9 @@ export const CAPABILITIES: Capability[] = [
     ],
     status: 'live',
     links: [
-      { to: '/business/risk-review', label: 'Start a review' },
-      { to: '/business/industries', label: '14 industry templates' },
-      { to: '/business/cover', label: '25 cover sections' },
+      { to: '/dev/business/risk-review', label: 'Start a review' },
+      { to: '/dev/business/industries', label: '14 industry templates' },
+      { to: '/dev/business/cover', label: '25 cover sections' },
     ],
   },
   {

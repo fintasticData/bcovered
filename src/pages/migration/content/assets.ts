@@ -7,6 +7,15 @@ function cartrackMedia(...segments: string[]) {
   return `${CARTRACK_MEDIA_BASE}/${segments.map(encodeURIComponent).join('/')}`
 }
 
+const STORAGE_BASE = 'https://cgwgmzpcrvimoqaxgoop.supabase.co/storage/v1/object/public'
+const WEBSITE_TENANT = 'a0000000-0000-4000-8000-000000000001'
+
+/** Public URL of a website image in the media-images bucket. */
+export const websiteImage = (file: string) => `${STORAGE_BASE}/media-images/${WEBSITE_TENANT}/website/${file}`
+
+/** Public URL of a website document in the website-docs bucket. */
+export const websiteDoc = (file: string) => `${STORAGE_BASE}/website-docs/${WEBSITE_TENANT}/${file}`
+
 export const migAssets = {
   logoLight: '/migration/logo-light.png',
   logoDark: '/migration/logo-dark.png',

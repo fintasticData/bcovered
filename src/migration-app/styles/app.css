@@ -33,8 +33,15 @@
   min-width: 0;
 }
 
+@media (max-width: 599px) {
+  .mig-app-topbar .mig-top-wide {
+    display: none;
+  }
+}
+
 .mig-app-topbar .brand h1 {
   margin: 0;
+  white-space: nowrap;
   font-family: var(--font-heading, 'Arial Narrow', Arial, Helvetica, sans-serif);
   font-size: 1rem;
   font-weight: 700;
@@ -484,7 +491,7 @@
   box-shadow: 0 8px 24px rgba(36, 54, 101, 0.25);
 }
 
-.mig-btn {
+.mig-app-shell .mig-btn {
   border: none;
   border-radius: 8px;
   padding: 0.55rem 0.85rem;
@@ -495,19 +502,19 @@
   color: var(--brand-primary, #243665);
 }
 
-.mig-btn.ghost {
+.mig-app-shell .mig-btn.ghost {
   background: transparent;
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-.mig-btn.secondary {
+.mig-app-shell .mig-btn.secondary {
   background: #fff;
   color: var(--brand-primary, #243665);
   border: 1px solid var(--surface-border, #e2e5e9);
 }
 
-.mig-btn.block {
+.mig-app-shell .mig-btn.block {
   display: block;
   width: 100%;
   text-align: center;
@@ -515,7 +522,7 @@
   font-size: 0.9rem;
 }
 
-.mig-btn:disabled {
+.mig-app-shell .mig-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -693,15 +700,17 @@
   .mig-app-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .mig-app-topbar {
     grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   .mig-role-bar {
     grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .mig-app-topbar .working-on {
@@ -713,20 +722,21 @@
 
   .mig-app-canvas {
     grid-column: 1;
+    grid-row: 3;
     width: 100%;
     padding-bottom: calc(var(--mig-tab-h) + 1.5rem);
   }
 
   .mig-tabbar {
     /* Phone chrome stays visible for review; constrain under main column when rail open */
-    right: min(24rem, 30vw);
+    right: 24rem;
   }
 
   .mig-app-shell:not(.has-ava-route) .mig-desktop-rail {
     display: flex;
     flex-direction: column;
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 3;
     border-left: 1px solid var(--surface-border, #e2e5e9);
     background: #fff;
     min-height: 0;

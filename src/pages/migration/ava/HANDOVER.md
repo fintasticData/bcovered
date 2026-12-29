@@ -2,11 +2,13 @@
 
 ## Routes
 
+Canonical paths live in `src/lib/routes.ts`. Old `/migration/...` links redirect here. The former InsureFlow demo is the Development environment at `/dev`, gated by `site_access_roles` ([`20261228_0143_site_access_roles.sql`](../../../../supabase/migrations/20261228_0143_site_access_roles.sql)). The system owner manages roles at `/account/access`.
+
 | Path | Purpose |
 | --- | --- |
-| `/migration/ava` | Ava desktop: permanent **My Day** + work tabs + Ava rail |
-| `/migration/ava/:threadId` | Reopen a persisted local thread |
-| `/migration/mcp` | MCP Capabilities / Activity / Coverage |
+| `/ava` | Ava desktop: permanent **My Day** + work tabs + Ava rail |
+| `/ava/desk/:threadId` | Reopen a persisted local thread |
+| `/mcp` | MCP Capabilities / Activity / Coverage (operator, developer or system owner) |
 | `/broker/ava-desk` | Same desk inside broker shell |
 | `/ava/surface` | **Ava Surface V1** experimental adaptive workspace (does not replace this desk) — see [`src/ava/surface/HANDOVER.md`](../../../ava/surface/HANDOVER.md) |
 
@@ -93,7 +95,7 @@ Applied on **bcovered** (`cgwgmzpcrvimoqaxgoop`) via Supabase MCP as `ava_my_day
 
 ## Review navigation
 
-1. Demo as **Lerato** → `/migration/ava` → My Day → **Build a view** → **Leads** (0 typed) and typed “i want a lead oriented view”.
+1. Demo as **Lerato** → `/ava` → My Day → **Build a view** → **Leads** (0 typed) and typed “i want a lead oriented view”.
 2. Board shows **Leads** tab with broker book rows (same stages as `/broker/leads`).
 3. Hide Ava → reopen → conversation + tab preserved.
 4. MCP activity drawer for model/tool/outcome.

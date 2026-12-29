@@ -4,8 +4,8 @@ import type { SwitchboardMetrics } from '../types'
 
 describe('migration-app Switchboard registry', () => {
   it('includes Hub destinations for Universal Ops', () => {
-    expect(SWITCHBOARD_TILES.some((t) => t.to === '/migration/app/collections')).toBe(true)
-    expect(SWITCHBOARD_TILES.some((t) => t.to === '/migration/app/ava')).toBe(true)
+    expect(SWITCHBOARD_TILES.some((t) => t.to === '/app/collections')).toBe(true)
+    expect(SWITCHBOARD_TILES.some((t) => t.to === '/app/ava')).toBe(true)
     expect(SWITCHBOARD_TILES.some((t) => t.metricKey === 'jobs')).toBe(true)
   })
 
@@ -26,7 +26,7 @@ describe('migration-app Switchboard registry', () => {
 
   it('marks active tile from pathname', () => {
     const hub = SWITCHBOARD_TILES.find((t) => t.key === 'home')!
-    expect(tileIsActive(hub, '/migration/app/my-day')).toBe(true)
-    expect(tileIsActive(hub, '/migration/app/collections')).toBe(false)
+    expect(tileIsActive(hub, '/app/my-day')).toBe(true)
+    expect(tileIsActive(hub, '/app/collections')).toBe(false)
   })
 })

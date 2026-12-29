@@ -95,7 +95,7 @@ function BusinessMenu() {
         <p className="eyebrow flex items-center gap-1.5">
           <Building2 className="h-3.5 w-3.5" /> Business insurance
         </p>
-        <Link to="/business" className="text-xs font-semibold text-brand-600 hover:text-brand-800">
+        <Link to="/dev/business" className="text-xs font-semibold text-brand-600 hover:text-brand-800">
           Business overview <ArrowRight className="inline h-3.5 w-3.5" />
         </Link>
       </div>
@@ -131,7 +131,7 @@ function BusinessMenu() {
         <span className="text-xs text-brand-100">
           From sole traders to multi-site groups: describe how you operate and agents build your Risk Twin for a broker to review.
         </span>
-        <Link to="/business/risk-review" className="btn-primary shrink-0 px-4 py-2 text-xs">
+        <Link to="/dev/business/risk-review" className="btn-primary shrink-0 px-4 py-2 text-xs">
           Start a business risk review <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -159,7 +159,7 @@ export default function Header() {
           ? { to: '/broker/customers', label: 'Customer Area' }
           : null
   const inPersonal = pathname.startsWith('/insurance/')
-  const inBusiness = pathname.startsWith('/business')
+  const inBusiness = pathname.startsWith('/dev/business')
   const onCoverDesk =
     pathname === '/my' ||
     pathname.startsWith('/my/') ||
@@ -190,7 +190,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-brand-800/10 bg-sand/90 backdrop-blur">
       <div className={`${shellX} flex min-h-16 items-center justify-between gap-2 py-3 sm:gap-4`}>
-        <Logo className="min-w-0 shrink" />
+        <Logo to="/dev" className="min-w-0 shrink" />
 
         <nav ref={navRef} className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1" aria-label="Main">
           <div className="relative">
@@ -210,10 +210,10 @@ export default function Header() {
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {!me ? (
             <>
-              <Link to="/sign-in" className="text-sm font-semibold whitespace-nowrap text-brand-800 hover:underline">
+              <Link to="/dev/sign-in" className="text-sm font-semibold whitespace-nowrap text-brand-800 hover:underline">
                 Sign in
               </Link>
-              <Link to="/#zones" className="btn-primary whitespace-nowrap px-4 xl:px-6">
+              <Link to="/dev#zones" className="btn-primary whitespace-nowrap px-4 xl:px-6">
                 Enter
               </Link>
             </>
@@ -256,9 +256,9 @@ export default function Header() {
                 <Building2 className="h-3.5 w-3.5" /> Business
               </p>
               {[
-                ['/business', 'Business insurance overview'],
-                ['/business/industries', 'Industries we cover (14)'],
-                ['/business/cover', 'Cover areas and sections (25)'],
+                ['/dev/business', 'Business insurance overview'],
+                ['/dev/business/industries', 'Industries we cover (14)'],
+                ['/dev/business/cover', 'Cover areas and sections (25)'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="block rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-brand-50">
                   {label}
@@ -275,7 +275,7 @@ export default function Header() {
                   </Link>
                 ))}
               </div>
-              <Link to="/business/risk-review" className="btn-dark mx-3 mt-1 flex">
+              <Link to="/dev/business/risk-review" className="btn-dark mx-3 mt-1 flex">
                 Start a business risk review <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -288,7 +288,7 @@ export default function Header() {
               ['/demo', 'Demo Studio'],
               ['/brokers/join', 'Join as a broker'],
               ['/brokers/invite', 'Have an invite?'],
-              ...(me ? [] : [['/sign-in', 'Sign in'], ['/sign-in?mode=sign_up', 'Create account']]),
+              ...(me ? [] : [['/dev/sign-in', 'Sign in'], ['/dev/sign-in?mode=sign_up', 'Create account']]),
               ['/help', 'Help and capabilities'],
               ['/faq', 'FAQ'],
               ['/updates', 'System updates'],
@@ -301,7 +301,7 @@ export default function Header() {
             <div className="px-3 pt-2">
               <RoleSwitcher align="left" />
             </div>
-            <Link to="/#zones" className="btn-primary mt-3 w-full">Enter a zone</Link>
+            <Link to="/dev#zones" className="btn-primary mt-3 w-full">Enter a zone</Link>
             <a href="tel:0861268373" className="mt-2 flex items-center justify-center gap-2 py-2 text-sm font-semibold text-brand-800">
               <Phone className="h-4 w-4" /> 0861 COVERED
             </a>

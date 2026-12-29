@@ -1,0 +1,30 @@
+.wa-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem}
+.wa-tabs button{padding:.55rem 1rem;border-radius:var(--mig-radius-pill);border:1px solid var(--mig-line);background:var(--mig-paper);color:var(--mig-navy);font-weight:700;cursor:pointer}
+.wa-tabs button[aria-selected=true]{background:var(--mig-navy);border-color:var(--mig-navy);color:var(--mig-paper)}
+.wa-grid{display:grid;gap:1.25rem;align-items:start}
+@media(min-width:960px){.wa-grid{grid-template-columns:minmax(280px,1fr) minmax(0,2fr)}}
+.wa-card{background:var(--mig-paper);border:1px solid var(--mig-line);border-radius:var(--mig-radius);padding:1.25rem;box-shadow:var(--mig-shadow);min-width:0}
+.wa-card+.wa-card{margin-top:1.25rem}
+.wa-list{list-style:none;margin:.75rem 0 0;padding:0;max-height:70vh;overflow:auto}
+.wa-list button{display:grid;gap:.2rem;width:100%;text-align:left;padding:.75rem;border:0;border-bottom:1px solid var(--mig-line);background:none;cursor:pointer;color:var(--mig-ink)}
+.wa-list button:hover,.wa-list button[aria-current=true]{background:var(--mig-mint-soft)}
+.wa-list strong{color:var(--mig-navy)}
+.wa-meta{font-size:.8rem;color:var(--mig-muted)}
+.wa-pill{display:inline-block;width:fit-content;padding:.1rem .55rem;border-radius:var(--mig-radius-pill);background:var(--mig-mist);font-size:.75rem;font-weight:700;color:var(--mig-navy)}
+.wa-pill.is-new,.wa-pill.is-held{background:var(--mig-mint-soft)}
+.wa-pill.is-published{background:var(--mig-mint)}
+.wa-form{display:grid;gap:1rem}
+.wa-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.wa-dl{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:.4rem 1rem;margin:1rem 0}
+.wa-dl dt{color:var(--mig-muted);font-size:.85rem}
+.wa-dl dd{margin:0;overflow-wrap:anywhere}
+.wa-images{display:flex;flex-wrap:wrap;gap:.5rem}
+.wa-images button{padding:0;border:3px solid transparent;border-radius:var(--mig-radius);overflow:hidden;cursor:pointer}
+.wa-images button[aria-pressed=true]{border-color:var(--mig-navy)}
+.wa-images img{width:96px;height:50px;object-fit:cover}
+.wa-preview{border:1px solid var(--mig-line);border-radius:var(--mig-radius);padding:1rem}
+.wa-preview h2{font-size:1.15rem;font-weight:700;color:var(--mig-navy);margin:1rem 0 .4rem}
+.wa-preview p{margin:.5rem 0}
+.wa-preview ul{list-style:disc;padding-left:1.25rem}
+.wa-issues{border-left:4px solid var(--mig-navy);background:var(--mig-mist);padding:.75rem 1rem;margin-bottom:1rem}
+.wa-issues ul{list-style:disc;padding-left:1.25rem;margin:.25rem 0 0}

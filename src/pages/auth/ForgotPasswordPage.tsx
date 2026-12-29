@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { DEV_SIGN_IN, isDevPath, normaliseNext, signInPath } from '@/lib/routes'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { rememberResetNext, requestPasswordReset } from '@/lib/supabase/accounts'
 import { useSupabaseAuth } from '@/lib/supabase/client'
@@ -7,8 +8,11 @@ import { useSupabaseAuth } from '@/lib/supabase/client'
 export default function ForgotPasswordPage() {
   const auth = useSupabaseAuth()
   const [params] = useSearchParams()
-  const next = params.get('next')
-  const signInHref = next?.startsWith('/migration') ? `/migration/sign-in?next=${encodeURIComponent(next)}` : '/sign-in'
+  const { pathname } = useLocation()
+  const inDev = isDevPath(pathname)
+  const rawNext = params.get('next')
+  const next = rawNext ? normaliseNext(rawNext) : inDev ? DEV_SIGN_IN : null
+  const signInHref = inDev ? DEV_SIGN_IN : signInPath(next ?? undefined)
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)

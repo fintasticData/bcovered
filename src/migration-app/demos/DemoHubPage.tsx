@@ -15,10 +15,10 @@ export default function DemoHubPage() {
       </p>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <Link to="/migration/app/process-board" className="mig-chip">
+        <Link to="/app/process-board" className="mig-chip">
           Process at a glance
         </Link>
-        <Link to="/migration/app/help" className="mig-chip">
+        <Link to="/app/help" className="mig-chip">
           Help guide
         </Link>
       </div>
@@ -47,7 +47,7 @@ export default function DemoHubPage() {
             {recent.slice(0, 8).map((r) => (
               <Link
                 key={r.id}
-                to="/migration/app/process-board"
+                to="/app/process-board"
                 className="mig-list-row"
                 style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr) auto' }}
               >

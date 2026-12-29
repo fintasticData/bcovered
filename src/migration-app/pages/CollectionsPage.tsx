@@ -71,7 +71,7 @@ export default function CollectionsPage() {
           New empty
         </button>
       </div>
-      <Link to="/migration/app/ava" className="mig-ask-ava" style={{ marginBottom: 14 }}>
+      <Link to="/app/ava" className="mig-ask-ava" style={{ marginBottom: 14 }}>
         <strong>Ask Ava to build a list</strong>
         <span>e.g. Get me 10 fleet insurance leads in Cape Town</span>
       </Link>
@@ -88,7 +88,7 @@ export default function CollectionsPage() {
         {rows.map((c) => (
           <Link
             key={c.id}
-            to={`/migration/app/collections/${c.id}`}
+            to={`/app/collections/${c.id}`}
             className="mig-list-row"
             style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr) auto' }}
           >

@@ -7,8 +7,10 @@ import {
   DEMO_VEHICLES,
   buildInsurerPayload,
   clearDraft,
+  formatInsurerNames,
   loadDraft,
   saveDraft,
+  selectedInsurers as getSelectedInsurers,
   type CallMeBackDraft,
 } from './data'
 import { saveCallMeBackDemoRecord, saveReusableQuotePack } from '../../services/demoRecordStore'
@@ -16,7 +18,7 @@ import { assertDemoAllowed } from '../../services/demoLiveGate'
 import { useDataCategory } from '@/lib/supabase/category'
 
 const STEPS = [
-  { n: 1, key: 'insurer', label: 'Insurer' },
+  { n: 1, key: 'insurer', label: 'Insurers' },
   { n: 2, key: 'vehicles', label: 'Vehicles' },
   { n: 3, key: 'confirm', label: 'Confirm' },
 ] as const
@@ -87,7 +89,12 @@ export default function CallMeBackWizard() {
   const [done, setDone] = useState(Boolean(draft.submittedAt))
   const [savedPackId, setSavedPackId] = useState<string | null>(null)
 
-  const selectedInsurer = DEMO_INSURERS.find((i) => i.id === draft.insurerId)
+  const selectedInsurers = useMemo(() => getSelectedInsurers(draft), [draft])
+  const insurerCount = selectedInsurers.length
+  const insurerNames = formatInsurerNames(selectedInsurers.map((i) => i.name))
+  const insurerTitle =
+    insurerCount > 2 ? `${selectedInsurers[0].name} + ${insurerCount - 1} more` : insurerNames || 'Insurer'
+  const allInsurersSelected = insurerCount === DEMO_INSURERS.length
   const selectedVehicles = useMemo(
     () => DEMO_VEHICLES.filter((v) => draft.vehicleIds.includes(v.id)),
     [draft.vehicleIds],
@@ -103,7 +110,7 @@ export default function CallMeBackWizard() {
   }
 
   function go(n: number) {
-    navigate(`/migration/app/demos/call-me-back?step=${n}`, { replace: true })
+    navigate(`/app/demos/call-me-back?step=${n}`, { replace: true })
   }
 
   function submit() {
@@ -115,11 +122,10 @@ export default function CallMeBackWizard() {
     setDraft(next)
     setDone(true)
     const payload = buildInsurerPayload(next)
-    const insurerName = selectedInsurer?.name ?? 'Insurer'
     saveCallMeBackDemoRecord({
       requestId,
-      title: `Call me back · ${insurerName}`,
-      summary: `${selectedVehicles.map((v) => v.makeModel).join(', ')} · ${next.callWindow}`,
+      title: `Call me back · ${insurerTitle}`,
+      summary: `${insurerCount > 2 ? `${insurerNames} · ` : ''}${selectedVehicles.map((v) => v.makeModel).join(', ')} · ${next.callWindow}`,
       roleAtSave: roleLabel,
       payload: { ...payload, data_category: 'sample', demo_label: 'DEMO' },
       currentStop: 3,
@@ -140,7 +146,7 @@ export default function CallMeBackWizard() {
             Request sent
           </h2>
           <p className="mig-muted">
-            {selectedInsurer?.name ?? 'The insurer'} will call you during{' '}
+            {insurerNames || 'The insurer'} will {insurerCount > 1 ? 'each ' : ''}call you during{' '}
             <strong style={{ color: 'var(--brand-primary,#243665)' }}>{draft.callWindow}</strong> on{' '}
             <strong style={{ color: 'var(--brand-primary,#243665)' }}>{draft.phone}</strong>.
           </p>
@@ -159,7 +165,7 @@ export default function CallMeBackWizard() {
 
         <div className="mig-card" style={{ marginBottom: 12 }}>
           <p className="mig-muted" style={{ margin: 0, textTransform: 'uppercase', fontSize: 11, letterSpacing: '0.05em' }}>
-            Prepared for insurer · DEMO sample
+            Prepared for {insurerCount > 1 ? `${insurerCount} insurers` : 'insurer'} · DEMO sample
           </p>
           <h3 className="mig-heading" style={{ fontSize: '1.05rem' }}>
             {payload.insurer}
@@ -198,7 +204,8 @@ export default function CallMeBackWizard() {
               fromRequestId: draft.requestId,
               roleAtSave: roleLabel,
               payload: { ...payload, data_category: 'sample', demo_label: 'DEMO' },
-              title: `Saved quote pack · ${payload.insurer}`,
+              title: `Saved quote pack · ${insurerTitle}`,
+              summaryPrefix: insurerCount > 2 ? insurerNames : undefined,
             })
             setSavedPackId(pack.id)
           }}
@@ -209,7 +216,7 @@ export default function CallMeBackWizard() {
         <button
           type="button"
           className="mig-btn block"
-          onClick={() => navigate('/migration/app/process-board')}
+          onClick={() => navigate('/app/process-board')}
         >
           See process at a glance
         </button>
@@ -219,7 +226,7 @@ export default function CallMeBackWizard() {
           style={{ marginTop: 8 }}
           onClick={() => {
             clearDraft()
-            navigate('/migration/app/my-day')
+            navigate('/app/my-day')
           }}
         >
           Done · Home
@@ -231,7 +238,7 @@ export default function CallMeBackWizard() {
   return (
     <div>
       <p className="mig-muted" style={{ marginBottom: 4 }}>
-        <Link to="/migration/app/demos">Demos</Link> / Call me back
+        <Link to="/app/demos">Demos</Link> / Call me back
       </p>
       <h2 className="mig-heading" style={{ fontSize: '1.35rem' }}>
         Call me back — get a quote
@@ -242,26 +249,59 @@ export default function CallMeBackWizard() {
 
       {step === 1 ? (
         <div>
-          <h3 className="mig-heading" style={{ fontSize: '1.05rem' }}>
-            Choose an insurer
-          </h3>
-          <div className="mig-list" style={{ marginTop: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <h3 id="cmb-insurers-heading" className="mig-heading" style={{ fontSize: '1.05rem' }}>
+              Choose insurers
+            </h3>
+            <button
+              type="button"
+              onClick={() => patch({ insurerIds: allInsurersSelected ? [] : DEMO_INSURERS.map((i) => i.id) })}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '4px 0',
+                cursor: 'pointer',
+                fontSize: 13,
+                fontWeight: 600,
+                color: 'var(--brand-primary)',
+                textDecoration: 'underline',
+              }}
+            >
+              {allInsurersSelected ? 'Clear all' : 'Select all'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+            <p className="mig-muted" style={{ margin: 0 }}>
+              Select one or more insurers to get quotes from.
+            </p>
+            <p className="mig-muted" style={{ margin: 0 }} aria-live="polite">
+              {`${insurerCount} ${insurerCount === 1 ? 'insurer' : 'insurers'} selected`}
+            </p>
+          </div>
+          <div className="mig-list" role="group" aria-labelledby="cmb-insurers-heading" style={{ marginTop: 10 }}>
             {DEMO_INSURERS.map((ins) => {
-              const selected = draft.insurerId === ins.id
+              const selected = draft.insurerIds.includes(ins.id)
               return (
                 <button
                   key={ins.id}
                   type="button"
+                  role="checkbox"
+                  aria-checked={selected}
                   className={`mig-list-row${selected ? ' selected' : ''}`}
                   style={{ gridTemplateColumns: '1.5rem minmax(0,1fr)', width: '100%', textAlign: 'left' }}
-                  onClick={() => patch({ insurerId: ins.id })}
+                  onClick={() => {
+                    const ids = selected
+                      ? draft.insurerIds.filter((id) => id !== ins.id)
+                      : [...draft.insurerIds, ins.id]
+                    patch({ insurerIds: ids })
+                  }}
                 >
                   <span
                     aria-hidden
                     style={{
                       width: 20,
                       height: 20,
-                      borderRadius: 999,
+                      borderRadius: 5,
                       border: selected ? 'none' : '2px solid #d1d5db',
                       background: selected ? 'var(--brand-accent,#8bd8bd)' : '#fff',
                       display: 'grid',
@@ -277,7 +317,9 @@ export default function CallMeBackWizard() {
                     {ins.logoUrl ? (
                       <img src={ins.logoUrl} alt="" width={36} height={24} style={{ objectFit: 'contain' }} />
                     ) : (
-                      <span className="mig-badge">{ins.name.slice(0, 2).toUpperCase()}</span>
+                      <span className="mig-badge" aria-hidden>
+                        {ins.name.slice(0, 2).toUpperCase()}
+                      </span>
                     )}
                     <span className="title">{ins.name}</span>
                   </div>
@@ -285,7 +327,7 @@ export default function CallMeBackWizard() {
               )
             })}
           </div>
-          <button type="button" className="mig-btn block" style={{ marginTop: 16 }} disabled={!draft.insurerId} onClick={() => go(2)}>
+          <button type="button" className="mig-btn block" style={{ marginTop: 16 }} disabled={insurerCount === 0} onClick={() => go(2)}>
             Next
           </button>
         </div>
@@ -346,10 +388,10 @@ export default function CallMeBackWizard() {
           </h3>
           <div className="mig-card" style={{ marginTop: 10 }}>
             <p className="mig-muted" style={{ margin: 0 }}>
-              Insurer
+              {insurerCount > 1 ? `Insurers (${insurerCount})` : 'Insurer'}
             </p>
             <p style={{ margin: '4px 0 12px', fontWeight: 700, color: 'var(--brand-primary,#243665)' }}>
-              {selectedInsurer?.name ?? '—'}
+              {insurerNames || '—'}
             </p>
             <p className="mig-muted" style={{ margin: 0 }}>
               Vehicles
@@ -406,7 +448,7 @@ export default function CallMeBackWizard() {
             <button
               type="button"
               className="mig-btn"
-              disabled={!draft.insurerId || !draft.phone.trim()}
+              disabled={insurerCount === 0 || !draft.phone.trim()}
               onClick={submit}
             >
               Request call back

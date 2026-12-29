@@ -195,7 +195,7 @@ export default function MailPage() {
         )}
         {!canSend && mailbox && (
           <p className="mt-1 text-xs text-navy-500">
-            <Link to="/migration/sign-in?next=%2Fmigration%2Fava%2Fmail" className="font-semibold text-brand-700 underline">
+            <Link to="/sign-in?next=%2Fava%2Fmail" className="font-semibold text-brand-700 underline">
               Log in
             </Link>{' '}
             to get your own address and send mail to other app members.

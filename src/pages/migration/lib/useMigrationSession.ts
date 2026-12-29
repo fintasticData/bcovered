@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { clearPersistentConversations } from '@/api/conversations'
 import { useMe, useSignOut } from '@/api/hooks'
 import { humanise } from '@/components/StatusBadge'
+import { normaliseNext, SITE_HOME } from '@/lib/routes'
 import { supabaseAuth, useSupabaseAuth } from '@/lib/supabase/client'
 import { PLATFORM_ROLE_LABEL, ROLE_LABEL } from '@/server/onboarding/config'
 
@@ -36,7 +37,7 @@ export const migrationGuest = {
 
 /** Only same-site paths are accepted as post-auth destinations. */
 export function safeNext(next: string | null | undefined, fallback: string): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : fallback
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? normaliseNext(next) : fallback
 }
 
 export type MigrationSessionStatus = 'signed_in' | 'guest' | 'signed_out'
@@ -68,7 +69,7 @@ export function useMigrationSession() {
         : null
 
   const signOut = useCallback(
-    (to = '/migration') => {
+    (to = SITE_HOME) => {
       signOutMutation.mutate(undefined, {
         onSettled: () => {
           clearPersistentConversations()

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Circle, HelpCircle } from 'lucide-react'
+import { useSiteAccess } from '@/lib/access'
+import { avaPath, MCP_PATH, SITE_HOME } from '@/lib/routes'
 
 const STEPS = [
   {
@@ -16,7 +18,7 @@ const STEPS = [
   },
   {
     title: 'Start a process',
-    body: 'Call me back packs your vehicles and asks an insurer to phone you. Jobs and saved packs appear under Process board.',
+    body: 'Call me back packs your vehicles and asks one or more insurers to phone you. Jobs and saved packs appear under Process board.',
   },
   {
     title: 'Watch the journey',
@@ -29,6 +31,7 @@ const STEPS = [
 ]
 
 export default function HelpGuidePage() {
+  const access = useSiteAccess()
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
@@ -57,24 +60,32 @@ export default function HelpGuidePage() {
 
       <p className="mig-section-label">Quick links</p>
       <div className="mig-quick-grid">
-        <Link to="/migration/app/demos/call-me-back" className="mig-quick">
+        <Link to="/app/demos/call-me-back" className="mig-quick">
           <span className="ico-wrap">
             <Circle className="h-4 w-4" />
           </span>
           Call me back
         </Link>
-        <Link to="/migration/app/process-board" className="mig-quick">
+        <Link to="/app/process-board" className="mig-quick">
           <span className="ico-wrap">
             <CheckCircle2 className="h-4 w-4" />
           </span>
           Process board
         </Link>
-        <Link to="/migration/app/demos" className="mig-quick">
+        <Link to="/app/demos" className="mig-quick">
           Demo hub
         </Link>
-        <Link to="/migration/mcp" className="mig-quick">
-          MCP console
+        <Link to={avaPath('desk')} className="mig-quick">
+          Ava Work
         </Link>
+        <Link to={SITE_HOME} className="mig-quick">
+          BCovered site
+        </Link>
+        {access.can('mcp') && (
+          <Link to={MCP_PATH} className="mig-quick">
+            MCP console
+          </Link>
+        )}
       </div>
 
       <div className="mig-card" style={{ marginTop: 14 }}>

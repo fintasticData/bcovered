@@ -8,7 +8,7 @@ export default function MyVehiclesPage() {
   return (
     <div>
       <p className="mig-muted">
-        <Link to="/migration/app/demos">Demos</Link> / My Vehicles
+        <Link to="/app/demos">Demos</Link> / My Vehicles
       </p>
       <h2 className="mig-heading" style={{ fontSize: '1.45rem' }}>
         My Vehicles
@@ -18,10 +18,10 @@ export default function MyVehiclesPage() {
       </p>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        <Link to="/migration/app/ava" className="mig-chip">
+        <Link to="/app/ava" className="mig-chip">
           Ask Ava · add vehicle
         </Link>
-        <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+        <Link to="/app/demos/call-me-back" className="mig-chip">
           Call me back quote
         </Link>
       </div>
@@ -33,7 +33,7 @@ export default function MyVehiclesPage() {
             {saved.map((r) => (
               <Link
                 key={r.id}
-                to="/migration/app/ava"
+                to="/app/ava"
                 className="mig-list-row"
                 style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr) auto' }}
               >
@@ -53,7 +53,7 @@ export default function MyVehiclesPage() {
         {DEMO_VEHICLES.map((v) => (
           <Link
             key={v.id}
-            to={`/migration/app/items/insured_item/${v.id === 'veh-hilux' ? 'demo-hilux' : v.id}`}
+            to={`/app/items/insured_item/${v.id === 'veh-hilux' ? 'demo-hilux' : v.id}`}
             className="mig-list-row"
             style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr) auto' }}
           >

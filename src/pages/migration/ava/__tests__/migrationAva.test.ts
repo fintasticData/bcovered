@@ -66,12 +66,12 @@ describe('Ava renewal cast', () => {
     const names = listIdentities().map((i) => i.full_name)
     expect(names).toContain('Priya Naidoo')
     const priya = listIdentities().find((i) => i.full_name === 'Priya Naidoo' && i.role === 'customer')
-    expect(priya?.home).toBe('/migration/ava')
+    expect(priya?.home).toBe('/ava')
     expect(priya?.group).toBe('Ava motor renewal')
     const lerato = listIdentities().find(
       (i) => i.full_name === 'Lerato Molefe' && i.role === 'broker' && i.description?.includes('Ava'),
     )
-    expect(lerato?.home).toBe('/migration/ava')
+    expect(lerato?.home).toBe('/ava')
   })
 })
 

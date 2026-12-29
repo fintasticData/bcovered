@@ -1,19 +1,32 @@
-# B-Covered Growth Radar — public Growth pages are indexable; private app is not.
+# B-Covered — public site and Growth pages are indexable; private app and Development are not.
 User-agent: *
 Allow: /growth/
 Allow: /migration/
-Allow: /$
+Allow: /
+Disallow: /dev
 Disallow: /broker/
-Disallow: /ava/
-Disallow: /migration/ava
-Disallow: /migration/mcp
+Disallow: /ava
+Disallow: /app
+Disallow: /mcp
+Disallow: /account
+Disallow: /account/website
 Disallow: /platform/
 Disallow: /onboarding/
 Disallow: /sign-in
+Disallow: /forgot-password
+Disallow: /reset-password
 Disallow: /my/
 Disallow: /demo/
 Disallow: /portal/
 Disallow: /partner/
 Disallow: /outlet/
+Disallow: /insurance/
+Disallow: /assist
+Disallow: /quote
+Disallow: /claims
+Disallow: /help
+Disallow: /faq
+Disallow: /updates
+Disallow: /legal
 
 Sitemap: https://www.bcovered.co.za/sitemap.xml

@@ -60,7 +60,7 @@ function widgetContent(type: MyDayWidgetType): MyDayPayload['widgets'][number] {
       items: [{ id: 'inbox-digest', label: 'Ava digest', detail: digest.text }],
       actionLabel: 'Open Mail',
       actionText: 'Open my inbox',
-      actionHref: '/migration/ava/mail',
+      actionHref: '/ava/mail',
     }
   }
   if (type === 'lead_followups') {

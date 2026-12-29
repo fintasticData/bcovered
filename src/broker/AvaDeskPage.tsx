@@ -1,6 +1,6 @@
 /**
  * Broker-shell entry for the shared Ava desktop work surface.
- * Left rail stays Menu | Filters | Ava; this page hosts the same desk as /migration/ava.
+ * Left rail stays Menu | Filters | Ava; this page hosts the same desk as /ava.
  */
 import { Link } from 'react-router-dom'
 import AvaWorkspacePage from '@/pages/migration/ava/AvaWorkspacePage'
@@ -13,10 +13,10 @@ export default function AvaDeskPage() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Broker desk · Ava work surface</p>
           <p className="text-sm text-navy-600">
-            Same tab/split desk as Migration Ava. Chat continues in the left Ava panel or open the full Ava area.
+            Same tab/split desk as live Ava. Chat continues in the left Ava panel or open the full Ava area.
           </p>
         </div>
-        <Link to="/migration/ava" className="text-xs font-semibold text-brand-700 underline">
+        <Link to="/ava" className="text-xs font-semibold text-brand-700 underline">
           Open full Ava area
         </Link>
       </div>

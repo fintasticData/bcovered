@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils'
 /** Ava Chat ↔ Ava Quotes (QE) ↔ Ava Work. Quotes stays separate from Work. */
 export function AvaModeSwitch({ className }: { className?: string }) {
   const { pathname } = useLocation()
-  const chat = pathname === '/migration/ava' || pathname === '/migration/ava/'
-  const quotes = pathname.startsWith('/migration/ava/quotes')
-  const work = pathname.startsWith('/migration/ava/desk')
+  const chat = pathname === '/ava' || pathname === '/ava/'
+  const quotes = pathname.startsWith('/ava/quotes')
+  const work = pathname.startsWith('/ava/desk')
 
   return (
     <div
@@ -16,7 +16,7 @@ export function AvaModeSwitch({ className }: { className?: string }) {
       aria-label="Ava mode"
     >
       <Link
-        to="/migration/ava"
+        to="/ava"
         role="tab"
         aria-selected={chat}
         className={cn(
@@ -28,7 +28,7 @@ export function AvaModeSwitch({ className }: { className?: string }) {
         Chat
       </Link>
       <Link
-        to="/migration/ava/quotes"
+        to="/ava/quotes"
         role="tab"
         aria-selected={quotes}
         className={cn(
@@ -40,7 +40,7 @@ export function AvaModeSwitch({ className }: { className?: string }) {
         Quotes
       </Link>
       <Link
-        to="/migration/ava/desk"
+        to="/ava/desk"
         role="tab"
         aria-selected={work}
         className={cn(

@@ -3,7 +3,7 @@
 import { session } from '@/api/client'
 import { identity } from '@/server/db/store'
 import { adoptDatabaseUser, isDatabaseUser, rememberDatabaseUser } from './accounts'
-import { supabase, supabaseAuth } from './client'
+import { supabase, supabaseAuth, whenAuthRestored } from './client'
 
 const VIP_DEMO_EMAILS = new Set([
   'naledi.vip@example.demo',
@@ -18,6 +18,8 @@ export function isSeededDemoAuthEmail(email: string | null | undefined) {
   if (!email) return false
   const e = email.toLowerCase()
   if (VIP_DEMO_EMAILS.has(e)) return true
+  // Real logins are mirrored into the local identity store too, so only seeded .demo addresses qualify.
+  if (!e.endsWith('.demo')) return false
   const local = identity.userByEmail(e)
   if (!local) return false
   if (local.role === 'customer') return false
@@ -56,7 +58,7 @@ export function startSupabaseBridge() {
     else if (isDemoBridgeAuthSession()) void supabaseAuth.signOut()
   }
   session.subscribe(follow)
-  follow()
+  void whenAuthRestored().then(follow)
 
   // A restored live login refreshes the mirrored brokerage / client profile.
   // Seeded Demo-as Auth must not be marked as database users — that blocked VIP switches.

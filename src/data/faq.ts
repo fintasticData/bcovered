@@ -44,7 +44,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         q: 'Which personal cover can I compare?',
         a: 'Car, buildings, home contents, motorcycle and portable valuables. Each product page explains what is covered, optional extras and typical exclusions.',
-        link: { to: '/#personal', label: 'Personal cover' },
+        link: { to: '/dev#personal', label: 'Personal cover' },
       },
       {
         q: 'Should I use Ava or the quote form?',
@@ -65,17 +65,17 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         q: 'Which businesses can you help?',
         a: 'Fourteen industries, from restaurants, retail and tourism to manufacturing, construction, transport, technology, healthcare, education, security and property owners. Sole traders, SMEs and multi-site groups are all welcome.',
-        link: { to: '/business/industries', label: 'Industries we cover' },
+        link: { to: '/dev/business/industries', label: 'Industries we cover' },
       },
       {
         q: 'How is business insurance different from personal cover?',
         a: 'A business is usually a portfolio of sections with their own sums insured, limits and conditions: property, business interruption, liability, fleet and transit, specialist cover and Sasria. A broker coordinates them across insurers.',
-        link: { to: '/business/cover', label: 'Cover areas' },
+        link: { to: '/dev/business/cover', label: 'Cover areas' },
       },
       {
         q: 'What happens in a business risk review?',
         a: 'You describe how the business operates. The Business Discovery Agent builds a profile, the Industry Risk Analyst maps a Risk Twin and potential exposures, and a draft submission pack goes to a broker for review.',
-        link: { to: '/business/risk-review', label: 'Start a business risk review' },
+        link: { to: '/dev/business/risk-review', label: 'Start a business risk review' },
       },
       {
         q: 'Does a listed exposure mean I am covered?',

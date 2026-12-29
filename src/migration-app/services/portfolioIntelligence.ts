@@ -32,7 +32,7 @@ export async function buildPortfolioObservations(category: DataCategory): Promis
         { id: 'sample-policy-1', entityType: 'policy', label: 'Motor comprehensive' },
         { id: 'sample-policy-2', entityType: 'policy', label: 'Home buildings' },
       ],
-      collectionPath: '/migration/app/collections?filter=renewals',
+      collectionPath: '/app/collections?filter=renewals',
       verified: false,
     },
     {
@@ -45,7 +45,7 @@ export async function buildPortfolioObservations(category: DataCategory): Promis
         { id: 'sample-item-1', entityType: 'insured_item', label: 'Toyota Hilux 2.8' },
         { id: 'sample-item-2', entityType: 'insured_item', label: 'Ford Ranger' },
       ],
-      collectionPath: '/migration/app/collections?filter=valuations',
+      collectionPath: '/app/collections?filter=valuations',
       verified: false,
     },
     {
@@ -55,7 +55,7 @@ export async function buildPortfolioObservations(category: DataCategory): Promis
       evidence: 'Asset without policy_version_items link.',
       assumptions: [],
       recordRefs: [{ id: 'sample-item-3', entityType: 'insured_item', label: 'Contents schedule' }],
-      collectionPath: '/migration/app/collections?filter=gaps',
+      collectionPath: '/app/collections?filter=gaps',
       verified: false,
     },
     {
@@ -65,7 +65,7 @@ export async function buildPortfolioObservations(category: DataCategory): Promis
       evidence: 'Bundle / excess review candidate set.',
       assumptions: ['Estimates only until QE compare is live for the book.'],
       recordRefs: [],
-      collectionPath: '/migration/app/collections?filter=opportunities',
+      collectionPath: '/app/collections?filter=opportunities',
       verified: false,
     },
   ]

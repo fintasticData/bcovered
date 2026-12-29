@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { KeyRound } from 'lucide-react'
 import { PasswordField } from '@/components/PasswordField'
+import { normaliseNext, SIGN_IN } from '@/lib/routes'
 import { takeResetNext, updatePassword } from '@/lib/supabase/accounts'
 import { supabase, useSupabaseAuth } from '@/lib/supabase/client'
 
@@ -43,7 +44,7 @@ export default function ResetPasswordPage() {
       await updatePassword(password)
       setDone(true)
       const next = takeResetNext()
-      window.setTimeout(() => navigate(next ?? '/sign-in', { replace: true }), 1600)
+      window.setTimeout(() => navigate(next ? normaliseNext(next) : SIGN_IN, { replace: true }), 1600)
     } catch (err) {
       setError((err as Error).message || 'Could not update password.')
     } finally {

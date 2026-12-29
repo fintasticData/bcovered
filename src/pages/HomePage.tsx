@@ -32,7 +32,7 @@ const HERO_INDUSTRIES = BUSINESS_INDUSTRIES.filter((i) =>
 
 const CATEGORY_CARDS = [
   {
-    to: '/#personal',
+    to: '/dev#personal',
     icon: User,
     eyebrow: 'Personal insurance',
     title: 'For people',
@@ -44,7 +44,7 @@ const CATEGORY_CARDS = [
     badge: 'bg-personal-500',
   },
   {
-    to: '/business',
+    to: '/dev/business',
     icon: Building2,
     eyebrow: 'Business insurance',
     title: 'For businesses',
@@ -90,8 +90,8 @@ const ZONES = [
     icon: UserRound,
     title: 'Client zone',
     body: 'Sign in and meet Ava. Your quotes, covers and messages live in My Area.',
-    primary: { to: '/sign-in?mode=sign_up&zone=client', label: 'Create client account' },
-    secondary: { to: '/sign-in?zone=client', label: 'Sign in' },
+    primary: { to: '/dev/sign-in?mode=sign_up&zone=client', label: 'Create client account' },
+    secondary: { to: '/dev/sign-in?zone=client', label: 'Sign in' },
     signedInTo: '/my',
   },
   {
@@ -100,7 +100,7 @@ const ZONES = [
     title: 'Broker zone',
     body: 'Brokerages, agents and BLP# identity. Invite your team and run the book.',
     primary: { to: '/brokers/join', label: 'Join as a brokerage' },
-    secondary: { to: '/sign-in?zone=broker', label: 'Broker sign in' },
+    secondary: { to: '/dev/sign-in?zone=broker', label: 'Broker sign in' },
     signedInTo: '/my',
   },
   {
@@ -109,7 +109,7 @@ const ZONES = [
     title: 'Insurance marketplace',
     body: 'Compare personal and business cover with Ava before a licensed broker approves.',
     primary: { to: '/assist', label: 'Find cover with Ava' },
-    secondary: { to: '/#personal', label: 'Browse products' },
+    secondary: { to: '/dev#personal', label: 'Browse products' },
     signedInTo: '/assist',
   },
 ] as const
@@ -175,9 +175,9 @@ export default function HomePage() {
           </div>
 
           <p className="mt-6 text-center text-sm text-ink/55">
-            Public marketing site clone:{' '}
-            <Link to="/migration" className="font-semibold text-brand-600 underline">
-              Open /migration
+            Development environment:{' '}
+            <Link to="/" className="font-semibold text-brand-600 underline">
+              Open the live BCovered site
             </Link>
             {' · '}
             Have an invite?{' '}
@@ -256,11 +256,11 @@ export default function HomePage() {
                       {i.short}
                     </button>
                   ))}
-                  <Link to="/business/industries" className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-brand-800/20 px-1 py-3 text-center text-[11px] font-medium text-ink/60 hover:bg-white sm:text-xs">
+                  <Link to="/dev/business/industries" className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-brand-800/20 px-1 py-3 text-center text-[11px] font-medium text-ink/60 hover:bg-white sm:text-xs">
                     <Building2 className="h-5 w-5" /> More
                   </Link>
                 </div>
-                <button type="button" onClick={() => navigate('/business/risk-review')} className="btn-dark mt-3 w-full">
+                <button type="button" onClick={() => navigate('/dev/business/risk-review')} className="btn-dark mt-3 w-full">
                   Start a business risk review <ArrowRight className="h-4 w-4" />
                 </button>
               </>
@@ -353,8 +353,8 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to="/business/risk-review" className="btn-primary">Start a business risk review <ArrowRight className="h-4 w-4" /></Link>
-              <Link to="/business" className="btn border border-white/20 text-white hover:bg-white/10">Explore business insurance</Link>
+              <Link to="/dev/business/risk-review" className="btn-primary">Start a business risk review <ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/dev/business" className="btn border border-white/20 text-white hover:bg-white/10">Explore business insurance</Link>
             </div>
           </div>
 

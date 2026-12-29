@@ -50,10 +50,10 @@ export default function BusinessHomePage() {
               one place.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/business/risk-review" className="btn-primary">
+              <Link to="/dev/business/risk-review" className="btn-primary">
                 Start a business risk review <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/business/industries" className="btn-ghost">
+              <Link to="/dev/business/industries" className="btn-ghost">
                 Explore industries
               </Link>
             </div>
@@ -123,7 +123,7 @@ export default function BusinessHomePage() {
               <p className="eyebrow">Industries</p>
               <h2 className="mt-1 font-display text-3xl font-bold text-navy-900">Questions shaped by what your business does</h2>
             </div>
-            <Link to="/business/industries" className="text-sm font-semibold text-brand-600">
+            <Link to="/dev/business/industries" className="text-sm font-semibold text-brand-600">
               All {industries.length} industries <ArrowRight className="inline h-4 w-4" />
             </Link>
           </div>
@@ -153,7 +153,7 @@ export default function BusinessHomePage() {
               <p className="eyebrow">Cover areas</p>
               <h2 className="mt-1 font-display text-3xl font-bold text-navy-900">A portfolio of sections, not one policy</h2>
             </div>
-            <Link to="/business/cover" className="text-sm font-semibold text-brand-600">
+            <Link to="/dev/business/cover" className="text-sm font-semibold text-brand-600">
               All 25 sections <ArrowRight className="inline h-4 w-4" />
             </Link>
           </div>

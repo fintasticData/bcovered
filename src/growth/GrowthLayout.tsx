@@ -20,7 +20,7 @@ export default function GrowthLayout() {
             <Link to="/growth/tools/excess-compare" className="hover:text-brand-500">
               Tools
             </Link>
-            <Link to="/legal" className="text-navy-500 hover:text-navy-800">
+            <Link to="/pi" className="text-navy-500 hover:text-navy-800">
               Privacy
             </Link>
           </nav>
@@ -30,10 +30,12 @@ export default function GrowthLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-navy-900/10 bg-white py-6 text-center text-xs text-navy-600">
-        Public Growth pages are searchable. Staff tools live under the signed-in broker workspace.
+        <Link to="/" className="underline-offset-2 hover:underline">
+          BCovered home
+        </Link>
         <span className="mx-2">·</span>
         <Link to="/sign-in" className="underline-offset-2 hover:underline">
-          Broker sign-in
+          Log in
         </Link>
       </footer>
     </div>

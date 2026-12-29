@@ -7,18 +7,26 @@ import { adoptDatabaseUser, isDatabaseUser, signInDatabase, signUpClient } from 
 import { supabase, supabaseAuth, useSupabaseAuth } from '@/lib/supabase/client'
 import { identity } from '@/server/db/store'
 import { cn } from '@/lib/utils'
+import { devPath, isDevPath } from '@/lib/routes'
+
+const DEV_FORGOT = devPath('forgot-password')
 
 /** Live Client zone auth against Supabase Auth + ensure_client_profile (database is source of truth). */
 export function AuthForm({
   defaultMode = 'sign_in',
   email: fixedEmail,
   onDone,
-  forgotHref = '/forgot-password',
+  forgotHref = typeof window !== 'undefined' && isDevPath(window.location.pathname) ? DEV_FORGOT : '/forgot-password',
+  confirmPath,
+  signInOnly = false,
 }: {
   defaultMode?: 'sign_in' | 'sign_up'
   email?: string
   onDone: (home?: string) => void
   forgotHref?: string
+  /** Where the sign-up confirmation email lands. */
+  confirmPath?: string
+  signInOnly?: boolean
 }) {
   const [mode, setMode] = useState(defaultMode)
   const [email, setEmail] = useState(fixedEmail ?? '')
@@ -48,7 +56,7 @@ export function AuthForm({
         onDone(out.home)
         return
       }
-      const out = await signUpClient({ email, password, full_name: name })
+      const out = await signUpClient({ email, password, full_name: name, confirmPath })
       if (out.status === 'needs_confirmation') {
         setConfirm(true)
         return
@@ -81,7 +89,7 @@ export function AuthForm({
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
-      <div className="flex gap-1 rounded-full bg-sand p-1" role="tablist" aria-label="Account">
+      <div className={cn('gap-1 rounded-full bg-sand p-1', signInOnly ? 'hidden' : 'flex')} role="tablist" aria-label="Account">
         {(['sign_in', 'sign_up'] as const).map((m) => (
           <button
             key={m}
@@ -137,9 +145,11 @@ export function AuthForm({
         {mode === 'sign_in' ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
         {busy ? 'Working…' : mode === 'sign_in' ? 'Sign in' : 'Create account'}
       </button>
-      <p className="text-center text-[11px] text-ink/50">
-        Accounts are stored in Supabase Auth and <code className="rounded bg-sand px-1">app_users</code>. Browser-only demo logins are disabled for Client zone.
-      </p>
+      {!signInOnly && isDevPath(window.location.pathname) && (
+        <p className="text-center text-[11px] text-ink/50">
+          Accounts are stored in Supabase Auth and <code className="rounded bg-sand px-1">app_users</code>. Browser-only demo logins are disabled for Client zone.
+        </p>
+      )}
     </form>
   )
 }
@@ -182,7 +192,7 @@ function DatabaseSignIn({ onDone }: { onDone: (home?: string) => void }) {
         required
       />
       <p className="text-right text-xs">
-        <Link to="/forgot-password" className="font-semibold text-brand-600 underline">Forgot password?</Link>
+        <Link to={DEV_FORGOT} className="font-semibold text-brand-600 underline">Forgot password?</Link>
       </p>
       {auth.status === 'error' && auth.error && <p className="field-error" role="alert">{auth.error}</p>}
       <button type="submit" className="btn-dark w-full" disabled={auth.status === 'signing_in' || adopting || !email || !password}>
@@ -223,7 +233,11 @@ export default function SignInPage() {
           <Link to="/brokers/invite" className="font-semibold text-brand-600 underline">Open your invitation</Link>.
         </p>
         <div className="mt-6">
-          <AuthForm defaultMode={params.get('mode') === 'sign_up' ? 'sign_up' : 'sign_in'} onDone={(home) => void done(home)} />
+          <AuthForm
+            defaultMode={params.get('mode') === 'sign_up' ? 'sign_up' : 'sign_in'}
+            forgotHref={DEV_FORGOT}
+            onDone={(home) => void done(home)}
+          />
         </div>
         {zone !== 'client' && (
           <div className="mt-8 border-t border-ink/10 pt-6">

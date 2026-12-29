@@ -35,6 +35,19 @@ Approved software extensions beyond Brand Guidelines 2025 v1.1. These must never
 | Arial Narrow webfont | System/fallback until licensed asset available |
 | Component dimensions | Fintastic standards + token control heights |
 
+## Public website (approved 29 Dec 2026)
+
+The approved public website redesign has its own exception, scoped to `.bc-site` in `src/pages/migration/website.css`.
+
+| Item | Value |
+| --- | --- |
+| Headings | Baloo 2 (`/fonts/baloo-2-latin-wght-normal.woff2`) |
+| Body text | Montserrat (`/fonts/montserrat-latin-wght-normal.woff2`) |
+| Navy / deep navy | `#243665` / `#1A2850` |
+| Mint | `#8BD8BD` for "Compare quotes" buttons |
+| Coral | `#F84C39` for small touches and "Start your quote" buttons; text on coral `#0A1430` |
+| Logos | `logo-light.webp`, `logo-dark.webp`, `icon.png` in `media-images/a0000000-0000-4000-8000-000000000001/website/` |
+
 ## Segment accents (not brand)
 
 Personal (`personal-*`), business (`business-*`), short-term and long-term term colours remain product segment cues. They must not override immutable `--brand-*` tokens on branded chrome.

@@ -1,0 +1,6 @@
+{
+  "compilerOptions": { "lib": ["deno.window", "deno.ns"], "strict": true },
+  "imports": {
+    "zod": "npm:zod@4.1.12"
+  }
+}

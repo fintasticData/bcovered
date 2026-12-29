@@ -6,8 +6,8 @@
 | --- | --- |
 | `/ava/surface` | Independent experimental adaptive workspace |
 | `/ava/amazenga` | Fintastic AZ Amazenga shell (rail · surface · tray) — see `src/ava/amazenga/HANDOVER.md` |
-| `/migration/ava` | Existing Migration Ava desk (unchanged) |
-| `/migration/mcp` | MCP inventory (unchanged) |
+| `/ava` | Existing Migration Ava desk (unchanged) |
+| `/mcp` | MCP inventory (unchanged) |
 
 ## Architecture
 
@@ -49,7 +49,7 @@ CREATE TABLE public.surface_bulk_jobs (...);
 5. Ask: `Identify vehicles insured for more than market value` → `Prepare endorsements…` → `Apply these to the selected customers`.  
 6. Inspect → Capabilities / Entities / Components / Bulk / Gaps.  
 7. Toggle **Live** — demo capabilities must refuse (error_state), not fall back.  
-8. Migration Ava still at `/migration/ava`.
+8. Migration Ava still at `/ava`.
 
 ## Tests
 

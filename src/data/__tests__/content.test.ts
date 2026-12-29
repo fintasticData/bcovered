@@ -33,7 +33,7 @@ function resolves(to: string) {
   if (!pathMatchesKnown(path)) return false
   if (path === '/legal' && hash) return LEGAL_SECTIONS.some((s) => s.id === hash)
   if (path === '/help' && hash) return HELP_ANCHORS.includes(hash)
-  if (path === '/' && hash) return hash === 'personal'
+  if (path === '/dev' && hash) return hash === 'personal'
   return true
 }
 

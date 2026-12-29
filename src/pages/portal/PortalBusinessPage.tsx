@@ -23,7 +23,7 @@ export default function PortalBusinessPage() {
             reviews the findings. In Demo Studio, Scenario A creates a fictional restaurant group you can explore as Nomsa Dlamini.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link to="/business/risk-review" className="btn-dark px-4 py-2 text-xs">
+            <Link to="/dev/business/risk-review" className="btn-dark px-4 py-2 text-xs">
               Start a business risk review <ArrowRight className="h-4 w-4" />
             </Link>
             <Link to="/portal" className="btn-ghost px-4 py-2 text-xs">Back to my portal</Link>

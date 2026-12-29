@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { MIGRATION_BASE } from '../content/site'
+import { SITE_HOME } from '../content/site'
 
 type Crumb = { label: string; to?: string }
 
@@ -9,7 +9,7 @@ export function PageHero({ title, crumbs }: { title: string; crumbs: Crumb[] }) 
       <div className="mig-wrap mig-page-hero-inner">
         <h1>{title}</h1>
         <nav className="mig-breadcrumb" aria-label="Breadcrumb">
-          <Link to={MIGRATION_BASE}>Home</Link>
+          <Link to={SITE_HOME}>Home</Link>
           {crumbs.map((c) => (
             <span key={c.label} style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
               <span aria-hidden>»</span>

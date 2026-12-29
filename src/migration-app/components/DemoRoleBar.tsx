@@ -6,7 +6,7 @@ import { supabaseAuth } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { DEMO_ROLE_PRESETS } from '../config/demoRoles'
 
-/** One-tap role switch for Migration App demos — stays inside `/migration/app`. */
+/** One-tap role switch for Migration App demos — stays inside `/app`. */
 export function DemoRoleBar({ className }: { className?: string }) {
   const { data: me } = useMe()
   const navigate = useNavigate()

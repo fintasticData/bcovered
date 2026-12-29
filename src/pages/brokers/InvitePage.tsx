@@ -54,7 +54,7 @@ export default function InvitePage() {
                       Continue to your workspace
                     </Link>
                   ) : (
-                    <Link to="/sign-in" className="font-semibold underline">
+                    <Link to="/dev/sign-in" className="font-semibold underline">
                       Sign in
                     </Link>
                   ))}

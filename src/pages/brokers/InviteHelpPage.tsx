@@ -20,14 +20,14 @@ export default function InviteHelpPage() {
         <ul className="mt-6 space-y-2 text-sm text-ink/80">
           <li>
             Already have an account?{' '}
-            <Link to="/sign-in" className="font-semibold text-brand-600 underline">
+            <Link to="/dev/sign-in" className="font-semibold text-brand-600 underline">
               Sign in
             </Link>
             , then open your invite link again.
           </li>
           <li>
             New here?{' '}
-            <Link to="/sign-in?mode=sign_up" className="font-semibold text-brand-600 underline">
+            <Link to="/dev/sign-in?mode=sign_up" className="font-semibold text-brand-600 underline">
               Create an account
             </Link>{' '}
             with the invited email, then accept the invitation.

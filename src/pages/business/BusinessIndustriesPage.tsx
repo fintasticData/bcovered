@@ -82,7 +82,7 @@ export default function BusinessIndustriesPage() {
         </div>
 
         <div className="mt-10 text-center">
-          <Link to="/business/risk-review" className="btn-primary">
+          <Link to="/dev/business/risk-review" className="btn-primary">
             Start a business risk review <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

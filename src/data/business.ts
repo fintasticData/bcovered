@@ -85,5 +85,5 @@ export const BUSINESS_COVER_AREAS: BusinessCoverArea[] = [
   { group: 'special_risk', title: 'Sasria special risks', short: 'Riot, strike and civil commotion', icon: Siren },
 ]
 
-export const industryHref = (key: string) => `/business/industries#${key}`
-export const coverAreaHref = (group: string) => `/business/cover#${group}`
+export const industryHref = (key: string) => `/dev/business/industries#${key}`
+export const coverAreaHref = (group: string) => `/dev/business/cover#${group}`

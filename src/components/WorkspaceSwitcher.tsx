@@ -96,7 +96,7 @@ export function WorkspaceSwitcher({
           <button
             type="button"
             role="menuitem"
-            onClick={() => signOut.mutate(undefined, { onSuccess: () => navigate('/') })}
+            onClick={() => signOut.mutate(undefined, { onSuccess: () => navigate('/dev') })}
             className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-lg border-t border-navy-800/10 px-2 py-2 text-left text-sm text-navy-700 hover:bg-navy-50"
           >
             <LogOut className="h-4 w-4" /> Sign out

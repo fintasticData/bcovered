@@ -4,25 +4,25 @@
 
 | Path | Purpose |
 | --- | --- |
-| `/migration/app` | Redirect → My Day (mobile Home) |
-| `/migration/app/my-day` | Mobile Home: greeting, AI Helpers strip, quick tiles, Ask Ava, exception KPIs |
-| `/migration/app/switchboard` | **Fintastic Switchboard Hub** — dense icon grid (see · select · initiate) |
-| `/migration/app/ai-helpers` | AI Helpers Club — Meet your team (Ava, Russ, JBhai, Dino, Tino) |
-| `/migration/app/ai-helpers/:characterKey` | Character detail — jobs, capabilities, deep links |
-| `/migration/app/ava` | Full-screen Ask Ava (bottom-tab centre) |
-| `/migration/app/collections` | List / generate work collections |
-| `/migration/app/collections/:id` | DynamicCollectionView + bulk ProcessLauncher |
-| `/migration/app/processes` | automation_jobs monitor |
-| `/migration/app/processes/:jobId` | Process View |
-| `/migration/app/items/:entityType/:id` | Universal Item View |
-| `/migration/app/concierge` | Concierge workspace + event→process map |
-| `/migration/app/journeys` | Validation journeys + coverage |
-| `/migration/app/demos` | Runnable demo process hub |
-| `/migration/app/demos/call-me-back` | Call me back — targeted quote (3-step wizard) |
-| `/migration/app/demos/my-vehicles` | Demo My Vehicles collection |
-| `/migration/app/help` | Help & process guide |
-| `/migration/app/process-board` | Trix-style client process at a glance |
-| `/migration/mcp` | MCP Capabilities / Activity / Coverage (unchanged) |
+| `/app` | Redirect → My Day (mobile Home) |
+| `/app/my-day` | Mobile Home: greeting, AI Helpers strip, quick tiles, Ask Ava, exception KPIs |
+| `/app/switchboard` | **Fintastic Switchboard Hub** — dense icon grid (see · select · initiate) |
+| `/app/ai-helpers` | AI Helpers Club — Meet your team (Ava, Russ, JBhai, Dino, Tino) |
+| `/app/ai-helpers/:characterKey` | Character detail — jobs, capabilities, deep links |
+| `/app/ava` | Full-screen Ask Ava (bottom-tab centre) |
+| `/app/collections` | List / generate work collections |
+| `/app/collections/:id` | DynamicCollectionView + bulk ProcessLauncher |
+| `/app/processes` | automation_jobs monitor |
+| `/app/processes/:jobId` | Process View |
+| `/app/items/:entityType/:id` | Universal Item View |
+| `/app/concierge` | Concierge workspace + event→process map |
+| `/app/journeys` | Validation journeys + coverage |
+| `/app/demos` | Runnable demo process hub |
+| `/app/demos/call-me-back` | Call me back — targeted quote (3-step wizard) |
+| `/app/demos/my-vehicles` | Demo My Vehicles collection |
+| `/app/help` | Help & process guide |
+| `/app/process-board` | Trix-style client process at a glance |
+| `/mcp` | MCP Capabilities / Activity / Coverage (unchanged) |
 
 **Mobile chrome:** bottom tabs Home · **Hub** (Switchboard) · Ava · Lists · Process. Role chips on Home (`Try as`). Always **DEMO** / sample until live cutover. Item/process overlays are full-screen on phone; Ava is a dedicated route.
 
@@ -30,7 +30,7 @@
 
 **DEMO persistence:** `src/migration-app/services/demoRecordStore.ts` (localStorage, `data_category: sample`). Call me back writes quote requests + reusable packs. Ava in-chat CRUD: say “add a vehicle…” → thin form (`InlineItemForm`) → `demo.vehicle.upsert` (demo-only). Quote counts by status on Home, Jobs, and Ava (“quote counts”). MCP keys `demo.call_me_back.request` / `demo.vehicle.upsert` are **demo-only** — no Edge jobs invented.
 
-**Frozen (do not modify for this programme):** `/migration` marketing, `/migration/ava` desk, `/broker/*`, `/my/*`.
+**Frozen (do not modify for this programme):** `/` marketing, `/ava` desk, `/broker/*`, `/my/*`.
 
 ## Package
 
@@ -56,9 +56,9 @@ CREATE TABLE public.work_collections ( ... );
 
 ## First E2E (lead discovery)
 
-1. Open `/migration/app` (sign in for tenant RPCs).
+1. Open `/app` (sign in for tenant RPCs).
 2. Ava rail: “Get me 10 fleet insurance leads in Cape Town” **or** Collections → Generate fleet prospects.
-3. Opens `/migration/app/collections/:id` with selectable prospects.
+3. Opens `/app/collections/:id` with selectable prospects.
 4. Bulk → Run process → ProcessLauncher → `ava.leads.run_now` → JobMonitor.
 5. My Day “New qualified prospects” deep-links to latest prospect collection.
 
@@ -78,9 +78,9 @@ npx vitest run src/migration-app/__tests__/framework.test.ts
 
 - [ ] Parity on six journeys for entitled roles
 - [ ] MCP Coverage gaps closed or honestly planned
-- [ ] `/migration/app` set as primary authenticated entry
+- [ ] `/app` set as primary authenticated entry
 - [ ] Legacy `/broker` retained until decommission plan
-- [ ] Marketing `/migration` remains public site until DNS cutover
+- [ ] Marketing `/` remains public site until DNS cutover
 
 ## Docs
 

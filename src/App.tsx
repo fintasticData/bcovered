@@ -4,6 +4,9 @@ import { LATEST_UPDATE_HEADLINE } from './data/latestUpdate'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import { RequireRole } from './components/RequireRole'
+import { AccessGate } from './components/AccessGate'
+import { DevEnvironmentBadge } from './components/DevEnvironmentBadge'
+import { DEV_BUSINESS, documentTitleFor, fromLegacyMigration, normaliseNext, SITE_HOME } from './lib/routes'
 import HomePage from './pages/HomePage'
 import NotFound from './pages/NotFound'
 import { LoadingState } from './broker/PageHeader'
@@ -138,8 +141,12 @@ const MigrationLayout = lazy(() => import('./pages/migration/MigrationLayout'))
 const MigrationHomePage = lazy(() => import('./pages/migration/HomePage'))
 const MigrationProductPage = lazy(() => import('./pages/migration/ProductPage'))
 const MigrationCartrackPage = lazy(() => import('./pages/migration/CartrackPage'))
+const PetsApp = lazy(() => import('./pets/PetsApp'))
 const MigrationAboutPage = lazy(() => import('./pages/migration/AboutPage'))
 const MigrationNewsPage = lazy(() => import('./pages/migration/NewsPage'))
+const MigrationArticlePage = lazy(() => import('./pages/migration/ArticlePage'))
+const MigrationOtherPage = lazy(() => import('./pages/migration/OtherPage'))
+const MigrationWebsiteAdminPage = lazy(() => import('./pages/migration/admin/WebsiteAdminPage'))
 const MigrationContactPage = lazy(() => import('./pages/migration/ContactPage'))
 const MigrationPiPage = lazy(() => import('./pages/migration/PiPage'))
 const MigrationTermsPage = lazy(() => import('./pages/migration/TermsPage'))
@@ -149,6 +156,8 @@ const MigrationBusinessRisksPage = lazy(() => import('./pages/migration/Business
 const MigrationFleetWorkspacePage = lazy(() => import('./pages/migration/FleetWorkspacePage'))
 const MigrationSignInPage = lazy(() => import('./pages/migration/SignInPage'))
 const MigrationAccountPage = lazy(() => import('./pages/migration/AccountPage'))
+const MigrationAccessPage = lazy(() => import('./pages/migration/AccessPage'))
+const MigrationNotFoundPage = lazy(() => import('./pages/migration/NotFoundPage'))
 const MigrationAvaMailPage = lazy(() => import('./pages/migration/ava/MailPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
 const MigrationAvaChatPage = lazy(() => import('./pages/migration/ava/AvaChatPage'))
@@ -189,6 +198,16 @@ const InsurersPage = lazy(() => import('./broker/settings/InsurersPage'))
 const ClientBookImportsPage = lazy(() => import('./broker/imports/ClientBookImportsPage'))
 const ClientBookImportPage = lazy(() => import('./broker/imports/ClientBookImportPage'))
 
+function DocumentTitle() {
+  const { pathname } = useLocation()
+  const title = documentTitleFor(pathname)
+  const growth = pathname.startsWith('/growth')
+  useEffect(() => {
+    if (!growth) document.title = title
+  }, [title, growth])
+  return null
+}
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
@@ -211,7 +230,7 @@ function ScrollToTop() {
 }
 
 function routeIdentity(pathname: string): 'personal' | 'business' | undefined {
-  if (pathname.startsWith('/business') || pathname.startsWith('/portal/business')) return 'business'
+  if (pathname.startsWith(DEV_BUSINESS) || pathname.startsWith('/portal/business')) return 'business'
   if (pathname.startsWith('/insurance/') || pathname === '/quote' || pathname.startsWith('/portal')) return 'personal'
   return undefined
 }
@@ -227,8 +246,11 @@ function PublicLayout() {
     <div className="flex min-h-screen flex-col">
       {!customerPortal && (
         <div className="bg-brand-900 px-4 py-1.5 text-center text-xs text-brand-100">
-          <span className="hidden sm:inline">InsureFlow AI demo · BCovered is a fictional brokerage. All people, insurers and figures are synthetic. </span>
-          <span className="sm:hidden">Fictional demo brokerage · synthetic data. </span>
+          <strong className="mr-1 rounded bg-gold-300 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-brand-900">Development</strong>
+          <Link to={SITE_HOME} className="mr-2 font-semibold text-white underline hover:text-gold-300">
+            Go to live site
+          </Link>
+          <span className="hidden sm:inline">InsureFlow AI demo · synthetic data. </span>
           <Link to={`/updates#${LATEST_UPDATE_HEADLINE.id}`} className="ml-1 font-semibold text-gold-300 hover:text-gold-400">
             What’s new<span className="hidden md:inline">: {LATEST_UPDATE_HEADLINE.title}</span> →
           </Link>
@@ -293,6 +315,25 @@ function LensRedirect({ lens }: { lens: string }) {
   return <Navigate to={`/broker/workspace?${q.toString()}`} replace />
 }
 
+function DevEnvironment() {
+  return (
+    <AccessGate area="development">
+      <Outlet />
+      <DevEnvironmentBadge />
+    </AccessGate>
+  )
+}
+
+/** Keeps old bookmarks working, including their query string and anchor. */
+function LegacyRedirect({ to }: { to?: string }) {
+  const { pathname, search, hash, state } = useLocation()
+  const q = new URLSearchParams(search)
+  const next = q.get('next')
+  if (next) q.set('next', normaliseNext(next))
+  const qs = next ? `?${q.toString()}` : search
+  return <Navigate to={`${to ?? fromLegacyMigration(pathname)}${qs}${hash}`} replace state={state} />
+}
+
 const systems = (
   <RequireRole roles={['manager', 'admin']} area="Systems">
     <SystemsPage />
@@ -302,6 +343,7 @@ const systems = (
 export default function App() {
   return (
     <Suspense fallback={<AppLoading />}>
+      <DocumentTitle />
       <ScrollToTop />
       <Routes>
         {/* Public Ava Growth Radar surfaces — prerendered for SEO; separate from authenticated app */}
@@ -311,11 +353,18 @@ export default function App() {
           <Route path="cover/:slug" element={<GrowthLandingPage />} />
           <Route path="tools/:slug" element={<GrowthToolPage />} />
         </Route>
-        {/* Public www.bcovered.co.za clone — isolated chrome, not InsuroFlow PublicLayout */}
-        <Route path="/migration" element={<MigrationLayout />}>
+        <Route path="/migration/*" element={<LegacyRedirect />} />
+        <Route path="/business/industries" element={<LegacyRedirect to={`${DEV_BUSINESS}/industries`} />} />
+        <Route path="/business/cover" element={<LegacyRedirect to={`${DEV_BUSINESS}/cover`} />} />
+        <Route path="/business/risk-review" element={<LegacyRedirect to={`${DEV_BUSINESS}/risk-review`} />} />
+        {/* Live public B-Covered site */}
+        <Route path="/" element={<MigrationLayout />}>
           <Route index element={<MigrationHomePage />} />
           <Route path="about-us" element={<MigrationAboutPage />} />
           <Route path="news" element={<MigrationNewsPage />} />
+          <Route path="news/:slug" element={<MigrationArticlePage />} />
+          <Route path="result/Articles/:slug" element={<MigrationArticlePage />} />
+          <Route path="other" element={<MigrationOtherPage />} />
           <Route path="contact-us" element={<MigrationContactPage />} />
           <Route path="pi" element={<MigrationPiPage />} />
           <Route path="terms" element={<MigrationTermsPage />} />
@@ -324,25 +373,52 @@ export default function App() {
           <Route path="home-contents-insurance" element={<MigrationProductPage />} />
           <Route path="building-insurance" element={<MigrationProductPage />} />
           <Route path="cartrack" element={<MigrationCartrackPage />} />
+          <Route path="/pets/*" element={<PetsApp />} />
           <Route path="business" element={<MigrationBusinessPage />} />
           <Route path="business/fleet" element={<MigrationFleetWorkspacePage />} />
           <Route path="business/risks" element={<MigrationBusinessRisksPage />} />
           <Route path="sign-in" element={<MigrationSignInPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="account" element={<MigrationAccountPage />} />
+          <Route
+            path="account/access"
+            element={
+              <AccessGate area="access_admin">
+                <MigrationAccessPage />
+              </AccessGate>
+            }
+          />
+          <Route
+            path="account/website"
+            element={
+              <AccessGate area="website_admin">
+                <MigrationWebsiteAdminPage />
+              </AccessGate>
+            }
+          />
+          <Route path="*" element={<MigrationNotFoundPage />} />
         </Route>
-        {/* Ava: Chat → Quotes (QE) → Work desk — open in dev (no identity gate) */}
-        <Route path="/migration/ava" element={<MigrationAvaLayout />}>
+        {/* Ava: Chat → Quotes (QE) → Work desk */}
+        <Route path="/ava" element={<MigrationAvaLayout />}>
           <Route index element={<MigrationAvaChatPage />} />
           <Route path="quotes" element={<MigrationAvaQuotesPage />} />
           <Route path="desk" element={<MigrationAvaWorkspacePage />} />
           <Route path="desk/:threadId" element={<MigrationAvaWorkspacePage />} />
           <Route path="mail" element={<MigrationAvaMailPage />} />
         </Route>
-        <Route path="/migration/mcp" element={<MigrationAvaLayout />}>
+        <Route
+          path="/mcp"
+          element={
+            <AccessGate area="mcp">
+              <MigrationAvaLayout />
+            </AccessGate>
+          }
+        >
           <Route index element={<MigrationMcpPage />} />
         </Route>
-        {/* Universal Operations shell — future live product; does not replace marketing or /migration/ava */}
-        <Route path="/migration/app" element={<MigrationAppLayout />}>
+        {/* My App — Universal Operations shell */}
+        <Route path="/app" element={<MigrationAppLayout />}>
           <Route index element={<MigrationAppHome />} />
           <Route path="my-day" element={<MigrationAppMyDay />} />
           <Route path="switchboard" element={<MigrationAppSwitchboard />} />
@@ -362,13 +438,15 @@ export default function App() {
           <Route path="ai-helpers" element={<MigrationAppAiHelpers />} />
           <Route path="ai-helpers/:characterKey" element={<MigrationAppAiHelpers />} />
         </Route>
-        {/* Ava Surface — independent experimental adaptive workspace (does not replace Migration Ava) */}
+        {/* Development environment — the former InsureFlow demo, limited to access roles */}
+        <Route element={<DevEnvironment />}>
+        {/* Ava Surface — independent experimental adaptive workspace */}
         <Route path="/ava/surface" element={<AvaSurfaceLayout />}>
           <Route index element={<AvaSurfacePage />} />
         </Route>
         <Route path="/ava/amazenga" element={<AmazengaLayout />} />
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/dev" element={<HomePage />} />
           <Route path="/insurance/:slug" element={<ProductPage />} />
           <Route path="/assist" element={<AssistPage />} />
           <Route path="/quote" element={<QuotePage />} />
@@ -381,9 +459,8 @@ export default function App() {
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/updates" element={<UpdatesPage />} />
           <Route path="/legal" element={<LegalPage />} />
-          <Route path="/sign-in" element={<SignInPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/dev/sign-in" element={<SignInPage />} />
+          <Route path="/dev/forgot-password" element={<ForgotPasswordPage />} />
           <Route
             element={
               <RequireRole roles={['customer', 'broker', 'manager', 'admin']} area="My Page">
@@ -438,10 +515,10 @@ export default function App() {
           <Route path="/partners/tracking" element={<PartnerTrackingPage />} />
           <Route path="/outlet" element={<OutletPortalPage />} />
           <Route path="/outlet/join/:token" element={<OutletJoinPage />} />
-          <Route path="/business" element={<BusinessHomePage />} />
-          <Route path="/business/industries" element={<BusinessIndustriesPage />} />
-          <Route path="/business/cover" element={<BusinessCoverPage />} />
-          <Route path="/business/risk-review" element={<BusinessRiskReviewPage />} />
+          <Route path="/dev/business" element={<BusinessHomePage />} />
+          <Route path="/dev/business/industries" element={<BusinessIndustriesPage />} />
+          <Route path="/dev/business/cover" element={<BusinessCoverPage />} />
+          <Route path="/dev/business/risk-review" element={<BusinessRiskReviewPage />} />
           <Route path="/portal/business" element={<Navigate to="/my/business" replace />} />
           <Route path="/portal/business/risk-profile" element={<Navigate to="/my/business/risk-profile" replace />} />
           <Route path="/portal" element={<Navigate to="/my" replace />} />
@@ -477,7 +554,8 @@ export default function App() {
               </RequireRole>
             }
           />
-          <Route path="*" element={<NotFound />} />
+          <Route path="/dev/*" element={<NotFound />} />
+          <Route path="/my/*" element={<NotFound />} />
         </Route>
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/onboarding/:section" element={<OnboardingPage />} />
@@ -595,6 +673,7 @@ export default function App() {
           <Route path="systems/workflows" element={systems} />
           <Route path="systems/audit" element={systems} />
           <Route path="*" element={<NotFound />} />
+        </Route>
         </Route>
       </Routes>
     </Suspense>

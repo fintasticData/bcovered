@@ -60,7 +60,7 @@ export const CALL_WINDOWS = [
 ] as const
 
 export type CallMeBackDraft = {
-  insurerId: string | null
+  insurerIds: string[]
   vehicleIds: string[]
   callWindow: string
   phone: string
@@ -73,12 +73,25 @@ const STORAGE_KEY = 'mig-app-demo-call-me-back'
 export function loadDraft(): CallMeBackDraft {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as CallMeBackDraft
+    if (raw) {
+      // Older drafts stored a single insurerId.
+      const { insurerId, ...saved } = JSON.parse(raw) as Partial<CallMeBackDraft> & { insurerId?: string | null }
+      const ids = Array.isArray(saved.insurerIds) ? saved.insurerIds : insurerId ? [insurerId] : []
+      return {
+        ...defaultDraft(),
+        ...saved,
+        insurerIds: DEMO_INSURERS.filter((i) => ids.includes(i.id)).map((i) => i.id),
+      }
+    }
   } catch {
     /* ignore */
   }
+  return defaultDraft()
+}
+
+function defaultDraft(): CallMeBackDraft {
   return {
-    insurerId: null,
+    insurerIds: [],
     vehicleIds: DEMO_VEHICLES.slice(0, 2).map((v) => v.id),
     callWindow: CALL_WINDOWS[0],
     phone: '082 555 0142',
@@ -93,15 +106,25 @@ export function clearDraft() {
   localStorage.removeItem(STORAGE_KEY)
 }
 
-/** Demo “process” payload packaged for the insurer — no live MCP required. */
+export function selectedInsurers(draft: CallMeBackDraft): DemoInsurer[] {
+  return DEMO_INSURERS.filter((i) => draft.insurerIds.includes(i.id))
+}
+
+export function formatInsurerNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** Demo “process” payload packaged for the insurer(s) — no live MCP required. */
 export function buildInsurerPayload(draft: CallMeBackDraft) {
-  const insurer = DEMO_INSURERS.find((i) => i.id === draft.insurerId)
+  const insurers = selectedInsurers(draft).map((i) => i.name)
   const vehicles = DEMO_VEHICLES.filter((v) => draft.vehicleIds.includes(v.id))
   return {
     process: 'demo.call_me_back.targeted_quote',
     capability_key: 'demo.call_me_back.request',
     processing_mode: 'grouped' as const,
-    insurer: insurer?.name ?? null,
+    insurer: insurers.length ? formatInsurerNames(insurers) : null,
+    insurers,
     call_window: draft.callWindow,
     contact_number: draft.phone,
     vehicles: vehicles.map((v) => ({

@@ -81,7 +81,7 @@ export default function DemoStudioPage() {
         <ScenarioCard
           s={RESTAURANT_GROUP}
           badge={RESTAURANT_GROUP.code ?? 'A'}
-          onStart={() => asVisitor(`/business/risk-review?scenario=${RESTAURANT_GROUP.id}`)}
+          onStart={() => asVisitor(`/dev/business/risk-review?scenario=${RESTAURANT_GROUP.id}`)}
           secondary={{ label: 'Open Russ · Commercial', onClick: () => asBroker('/broker/workspace?lens=commercial'), disabled: !broker }}
           steps={[
             'Start the scenario and press Play. The fictional owner describes the business.',

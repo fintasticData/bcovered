@@ -98,19 +98,6 @@ for (const page of pages) {
   console.log('prerendered', page.path, '→', outFile.replace(root + '\\', '').replace(root + '/', ''))
 }
 
-// Refresh sitemap beside dist copy (vite already copies public/)
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages
-  .map(
-    (p) => `  <url>
-    <loc>${origin}${p.path}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`,
-  )
-  .join('\n')}
-</urlset>
-`
-writeFileSync(join(dist, 'sitemap.xml'), sitemap, 'utf8')
-console.log('growth-prerender: wrote', pages.length, 'pages + sitemap.xml')
+// sitemap.xml is written by scripts/website-prerender.mjs, which also lists these pages.
+writeFileSync(join(dist, 'growth-paths.json'), JSON.stringify(pages.map((p) => p.path)), 'utf8')
+console.log('growth-prerender: wrote', pages.length, 'pages')

@@ -3,7 +3,7 @@ export function DemoLockBadge() {
   return (
     <span
       className="mig-demo-lock"
-      title="Migration App is demo-only until live cutover. All records save as sample / DEMO."
+      title="My App is demo-only until live cutover. All records save as sample / DEMO."
     >
       DEMO
     </span>

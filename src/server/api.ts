@@ -210,7 +210,7 @@ export interface DemoIdentity {
 
 /** Where a staff member lands: Customer Area when active; onboarding until the brokerage is active. */
 function staffHome(p: Principal): string {
-  if (!p.membership) return p.platform ? '/platform/onboarding' : '/'
+  if (!p.membership) return p.platform ? '/platform/onboarding' : '/dev'
   return p.organisation?.lifecycle_status === 'active' ? '/broker/customers' : '/onboarding'
 }
 
@@ -260,7 +260,7 @@ function bcoveredIdentities(): DemoIdentity[] {
         u.role === 'insurer_partner'
           ? '/partner/concierge'
           : isLeratoMolefe || isPriyaMotor
-            ? '/migration/ava'
+            ? '/ava'
             : u.role !== 'customer'
               ? u.email === 'lerato.mokoena@bcovered.demo'
                 ? '/broker/concierge'
@@ -313,7 +313,7 @@ export function listIdentities(): DemoIdentity[] {
       }
     })
   return [
-    { user_id: null, customer_id: null, full_name: 'Public visitor', role: 'visitor' as Role, description: 'Public website', group: 'Public', home: '/' },
+    { user_id: null, customer_id: null, full_name: 'Public visitor', role: 'visitor' as Role, description: 'Public website', group: 'Public', home: '/dev' },
     ...bcoveredIdentities(),
     ...others,
   ]

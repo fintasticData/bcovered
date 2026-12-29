@@ -364,7 +364,7 @@ export const ENDPOINTS: Endpoint[] = [
 /** Where each assistant or copilot is used in the app. Agents run inside jobs; these are the conversational surfaces. */
 export const COPILOT_SURFACES: Array<{ name: string; agent: string; route: string; audience: string }> = [
   { name: 'Ava', agent: 'ava', route: '/assist', audience: 'Public visitors and customers' },
-  { name: 'Business Discovery Agent', agent: 'business_discovery', route: '/business/risk-review', audience: 'Business owners' },
+  { name: 'Business Discovery Agent', agent: 'business_discovery', route: '/dev/business/risk-review', audience: 'Business owners' },
   { name: 'AR · database copilot', agent: 'ar', route: '/broker/workspace', audience: 'Brokers, advisers and managers: clients, accounts and policies through MCP jobs' },
   { name: 'Ava · people (records)', agent: 'ava', route: '/broker/workspace?copilot=ava', audience: 'Brokers and advisers working with personal clients; also “Ask Ava” on Person 360 and policies' },
   { name: 'Russ · business (records)', agent: 'russ', route: '/broker/workspace?copilot=russ', audience: 'Brokers working with business accounts and group schemes; also “Ask Russ” on business clients' },

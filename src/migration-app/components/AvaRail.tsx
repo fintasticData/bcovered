@@ -94,7 +94,7 @@ export function AvaRail() {
           result.collection.record_count ?? result.collection.record_refs?.length ?? 0,
           result.collection.entity_type,
         )
-        navigate(`/migration/app/collections/${result.collection.id}`)
+        navigate(`/app/collections/${result.collection.id}`)
       }
       if (result.form) {
         working.setItem({
@@ -135,12 +135,12 @@ export function AvaRail() {
                   title: row.title,
                   subtitle: row.summary,
                   badge: 'DEMO',
-                  to: '/migration/app/demos/my-vehicles',
+                  to: '/app/demos/my-vehicles',
                 },
               ],
               links: [
-                { label: 'My Vehicles', to: '/migration/app/demos/my-vehicles' },
-                { label: 'Call me back', to: '/migration/app/demos/call-me-back' },
+                { label: 'My Vehicles', to: '/app/demos/my-vehicles' },
+                { label: 'Call me back', to: '/app/demos/call-me-back' },
               ],
             }
           : msg,
@@ -184,7 +184,7 @@ export function AvaRail() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <strong style={{ color: 'var(--brand-primary,#243665)', fontSize: 13 }}>Ava</strong>
             <Link
-              to="/migration/app/ai-helpers"
+              to="/app/ai-helpers"
               className="mig-muted"
               style={{ fontSize: 11, fontWeight: 600, textDecoration: 'none' }}
             >

@@ -101,7 +101,7 @@ function CapabilitiesPanel() {
                   {c.example_utterance && (
                     <Link
                       className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 underline"
-                      to={`/migration/ava?prefill=${encodeURIComponent(c.example_utterance)}`}
+                      to={`/ava?prefill=${encodeURIComponent(c.example_utterance)}`}
                     >
                       Try in Ava <ExternalLink className="h-3 w-3" />
                     </Link>
@@ -163,7 +163,7 @@ function ActivityPanel() {
                     </p>
                   ))}
                   {r.thread_id && (
-                    <Link className="text-xs font-semibold text-brand-700 underline" to={`/migration/ava/${r.thread_id}`}>
+                    <Link className="text-xs font-semibold text-brand-700 underline" to={`/ava/desk/${r.thread_id}`}>
                       Open thread
                     </Link>
                   )}

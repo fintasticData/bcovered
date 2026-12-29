@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { PageHero } from './components/PageHero'
 import { resumeHref } from './business/resumeHandoff'
-import { MIGRATION_BASE } from './content/site'
 
 const FAMILIES = [
   {
@@ -43,7 +42,7 @@ export default function MigrationBusinessRisksPage() {
       <PageHero
         title="Other business risks"
         crumbs={[
-          { label: 'Business insurance', to: `${MIGRATION_BASE}/business` },
+          { label: 'Business insurance', to: '/business' },
           { label: 'Other risks' },
         ]}
       />
@@ -66,7 +65,7 @@ export default function MigrationBusinessRisksPage() {
             <Link className="mig-btn mig-btn-navy" to={resumeHref('fleet_open')}>
               Back to fleet register <ArrowRight size={16} />
             </Link>
-            <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/contact-us`}>
+            <Link className="mig-btn mig-btn-ghost" to="/contact-us">
               Concierge / Call Back <ArrowRight size={16} />
             </Link>
           </div>

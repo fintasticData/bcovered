@@ -67,7 +67,7 @@ export default function CustomerInvitePage() {
               </Button>
             ) : (
               <Button variant="accent" asChild>
-                <Link to={`/sign-in?zone=client&next=${encodeURIComponent(`/invite/c/${token}`)}`}>Sign in to continue</Link>
+                <Link to={`/dev/sign-in?zone=client&next=${encodeURIComponent(`/invite/c/${token}`)}`}>Sign in to continue</Link>
               </Button>
             )}
           </div>

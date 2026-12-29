@@ -2,10 +2,10 @@ import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
-  { to: '/business', label: 'Overview', end: true },
-  { to: '/business/industries', label: 'Industries' },
-  { to: '/business/cover', label: 'Cover types' },
-  { to: '/business/risk-review', label: 'Risk review' },
+  { to: '/dev/business', label: 'Overview', end: true },
+  { to: '/dev/business/industries', label: 'Industries' },
+  { to: '/dev/business/cover', label: 'Cover types' },
+  { to: '/dev/business/risk-review', label: 'Risk review' },
 ]
 
 export function BusinessSubnav() {

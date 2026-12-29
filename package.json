@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/growth-prerender.mjs",
+    "build": "tsc -b && vite build && node scripts/growth-prerender.mjs && node scripts/website-prerender.mjs",
+    "prerender:website": "node scripts/website-prerender.mjs",
     "prerender:growth": "node scripts/growth-prerender.mjs",
     "preview": "vite preview",
     "test": "vitest run",

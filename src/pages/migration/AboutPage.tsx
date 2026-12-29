@@ -1,57 +1,35 @@
-import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import { PageHero } from './components/PageHero'
-import { migAssets } from './content/assets'
-import { about, MIGRATION_BASE, partners } from './content/site'
+import { Benefits, CoverCards, Hero, HowItWorks, Partners } from './components/site'
+import { ART } from './content/website'
 
 export default function MigrationAboutPage() {
   return (
     <>
-      <PageHero title="About Us" crumbs={[{ label: 'About Us' }]} />
-      <section className="mig-section">
-        <div className="mig-wrap mig-split">
-          <div className="mig-panel mig-panel-media">
-            <img src={migAssets.aboutFeature} alt="" />
-          </div>
+      <Hero title="About us" lead="We are specialised in digital insurance." art={ART.contents} />
+      <section className="band tight">
+        <div className="wrap split">
+          <h2>People back at the centre of insurance</h2>
           <div>
-            <span className="mig-eyebrow">About Us</span>
-            <h2 className="mig-title">{about.pageTitle}</h2>
-            <p className="mig-lead" style={{ margin: 0, textAlign: 'left', maxWidth: 'none' }}>
-              {about.pageBody}
+            <p>
+              BCovered was created to put people back at the centre of the insurance experience. We’ve built client-first solutions that bring car, home contents and building insurance into one easy-to-use space. From streamlined comparisons to centralised management, we’re here to remove the guesswork and give you back control.
+            </p>
+            <p style={{ marginTop: 16 }}>
+              Our brand is built on trust, accessibility, and modern simplicity, so you can feel empowered, protected, and informed at every step.
             </p>
           </div>
         </div>
       </section>
-      <section className="mig-section mig-section-mist">
-        <div className="mig-wrap mig-center">
-          <span className="mig-eyebrow">Our trusted partners</span>
-          <h2 className="mig-title" style={{ marginBottom: '1.25rem' }}>
-            Insurance panel and Trackers partner
-          </h2>
-          <div className="mig-partners">
-            {partners.map((p) => {
-              const logo = migAssets.partners[p.name as keyof typeof migAssets.partners]
-              return (
-                <div key={p.name} className="mig-partner-logo">
-                  {logo ? <img src={logo} alt={p.name} /> : <span style={{ color: p.color }}>{p.name}</span>}
-                </div>
-              )
-            })}
-          </div>
-          <p className="mig-fine" style={{ marginTop: '1rem' }}>
-            Insurance partners hold valid FSP licences. Cartrack appears here as our tracking partner.
-          </p>
+      <Partners />
+      <HowItWorks />
+      <section className="band">
+        <div className="wrap why">
+          <h2>What you get</h2>
+          <Benefits />
         </div>
       </section>
-      <section className="mig-section">
-        <div className="mig-wrap mig-center">
-          <h2 className="mig-title">{about.trustTitle}</h2>
-          <p className="mig-lead">{about.trustBody}</p>
-          <div style={{ marginTop: '1.5rem' }}>
-            <Link className="mig-btn mig-btn-mint" to={`${MIGRATION_BASE}/car-insurance#quote`}>
-              Compare quotes in under 3 minutes <ArrowRight size={16} />
-            </Link>
-          </div>
+      <section className="band mist">
+        <div className="wrap">
+          <h2>Choose your cover</h2>
+          <CoverCards />
         </div>
       </section>
     </>

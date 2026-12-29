@@ -24,7 +24,7 @@ export type AiHelperGenderPresentation = 'feminine' | 'masculine' | 'neutral'
 
 export type AiHelperSuggestedAction = {
   label: string
-  /** Navigate here, or use as Ava chat prompt via /migration/app/ava?prompt= */
+  /** Navigate here, or use as Ava chat prompt via /app/ava?prompt= */
   to: string
   /** When set, opens Ava with this starter utterance. */
   prompt?: string

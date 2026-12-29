@@ -6,7 +6,7 @@ import NotFound from './NotFound'
 
 export default function ProductPage() {
   const { slug } = useParams()
-  if (slug === 'business') return <Navigate to="/business" replace />
+  if (slug === 'business') return <Navigate to="/dev/business" replace />
   const product = getProduct(slug)
   if (!product) return <NotFound />
 
@@ -96,7 +96,7 @@ export default function ProductPage() {
           ))}
         </div>
         <Link
-          to="/business"
+          to="/dev/business"
           className="group mt-5 flex flex-col gap-3 rounded-3xl bg-brand-900 p-6 text-white transition hover:bg-brand-800 sm:flex-row sm:items-center"
         >
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-gold-300"><Building2 className="h-6 w-6" /></span>

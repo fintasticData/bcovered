@@ -46,17 +46,17 @@ export default function JourneysPage() {
                 </span>
               ))}
               {j.key === 'lead_discovery' ? (
-                <Link to="/migration/app/collections" className="mig-chip">
+                <Link to="/app/collections" className="mig-chip">
                   Open collections
                 </Link>
               ) : null}
               {j.key === 'call_me_back' ? (
-                <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+                <Link to="/app/demos/call-me-back" className="mig-chip">
                   Run demo
                 </Link>
               ) : null}
               {j.key === 'concierge_onboarding' || j.key === 'claim_concierge' ? (
-                <Link to="/migration/app/concierge" className="mig-chip">
+                <Link to="/app/concierge" className="mig-chip">
                   Concierge
                 </Link>
               ) : null}

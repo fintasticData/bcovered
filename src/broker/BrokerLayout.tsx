@@ -321,7 +321,8 @@ const HELP_LINKS = [
   { to: '/demo', label: 'Demo Studio', icon: FlaskConical },
   { to: '/help', label: 'Help and capabilities', icon: CircleHelp },
   { to: '/updates', label: 'System updates', icon: Newspaper },
-  { to: '/', label: 'Public site', icon: ExternalLink },
+  { to: '/dev', label: 'Development home', icon: ExternalLink },
+  { to: '/', label: 'Live BCovered site', icon: ExternalLink },
 ]
 
 function HelpMenu({ collapsed }: { collapsed: boolean }) {

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useSiteAccess } from '@/lib/access'
 import { cn } from '@/lib/utils'
 import { badgeForTile, SWITCHBOARD_TILES, tileIsActive } from './registry'
 import { useSwitchboardMetrics } from './useSwitchboardMetrics'
@@ -10,12 +11,16 @@ type Props = {
 }
 
 /**
- * Fintastic Switchboard Hub for /migration/app — dense icon grid over Universal Ops destinations.
+ * Fintastic Switchboard Hub for /app — dense icon grid over Universal Ops destinations.
  * Compact Adaptive Surfaces = layout modes of this Switchboard (Hub shipped; others follow-on).
  */
 export function SwitchboardHub({ onNavigate, compact }: Props) {
   const { pathname } = useLocation()
   const metrics = useSwitchboardMetrics()
+  const access = useSiteAccess()
+  const tiles = SWITCHBOARD_TILES.filter(
+    (t) => (t.key !== 'mcp' || access.can('mcp')) && (t.key !== 'development' || access.can('development')),
+  )
 
   return (
     <nav className={cn('mig-switchboard', compact && 'compact')} aria-label="Fintastic Switchboard">
@@ -26,7 +31,7 @@ export function SwitchboardHub({ onNavigate, compact }: Props) {
       </header>
 
       <div className="mig-switchboard-grid" role="list">
-        {SWITCHBOARD_TILES.map((tile) => {
+        {tiles.map((tile) => {
           const active = tileIsActive(tile, pathname)
           const badge = badgeForTile(tile, metrics)
           const Icon = tile.icon

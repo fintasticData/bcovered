@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Car, FileText, Phone, Route, Users } from 'lucide-react'
+import { Car, FileText, PawPrint, Phone, Route, Users } from 'lucide-react'
 import { useDataCategory } from '@/lib/supabase/category'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
@@ -56,7 +56,7 @@ export default function MyDayPage() {
       </div>
       <p className="mig-muted">
         Switch roles above · ask Ava to add items in chat ·{' '}
-        <Link to="/migration/app/help" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
+        <Link to="/app/help" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
           help guide
         </Link>
       </p>
@@ -71,36 +71,42 @@ export default function MyDayPage() {
           ) : null,
         )}
         {quoteCounts.total === 0 ? (
-          <Link to="/migration/app/demos/call-me-back" className="pill">
+          <Link to="/app/demos/call-me-back" className="pill">
             Start a quote
           </Link>
         ) : (
-          <Link to="/migration/app/process-board" className="pill">
+          <Link to="/app/process-board" className="pill">
             Process board
           </Link>
         )}
       </div>
 
       <div className="mig-quick-grid">
-        <Link to="/migration/app/demos/my-vehicles" className="mig-quick">
+        <Link to="/app/demos/my-vehicles" className="mig-quick">
           <span className="ico-wrap">
             <Car className="h-4 w-4" />
           </span>
           My Vehicles ({vehicleCount})
         </Link>
-        <Link to="/migration/app/concierge?tab=policies" className="mig-quick">
+        <Link to="/pets/my" className="mig-quick">
+          <span className="ico-wrap">
+            <PawPrint className="h-4 w-4" />
+          </span>
+          My Pets
+        </Link>
+        <Link to="/app/concierge?tab=policies" className="mig-quick">
           <span className="ico-wrap">
             <FileText className="h-4 w-4" />
           </span>
           My Cover
         </Link>
-        <Link to="/migration/app/process-board" className="mig-quick">
+        <Link to="/app/process-board" className="mig-quick">
           <span className="ico-wrap">
             <Route className="h-4 w-4" />
           </span>
           Process ({demoRecords.length})
         </Link>
-        <Link to="/migration/app/ai-helpers" className="mig-quick">
+        <Link to="/app/ai-helpers" className="mig-quick">
           <span className="ico-wrap">
             <Users className="h-4 w-4" />
           </span>
@@ -121,7 +127,7 @@ export default function MyDayPage() {
       ) : null}
 
       <Link
-        to="/migration/app/demos/call-me-back"
+        to="/app/demos/call-me-back"
         className="mig-btn block"
         style={{
           textDecoration: 'none',
@@ -142,12 +148,12 @@ export default function MyDayPage() {
       <p className="mig-section-label">Other options</p>
       <div className="mig-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 14 }}>
         {[
-          { to: '/migration/app/ava', label: 'Chat with Ava' },
-          { to: '/migration/app/ai-helpers', label: 'Meet your AI team' },
-          { to: '/migration/app/process-board', label: 'Client process at a glance' },
-          { to: '/migration/app/demos', label: 'All demo processes' },
-          { to: '/migration/app/collections', label: 'Collections & bulk jobs' },
-          { to: '/migration/app/concierge?tab=for-you', label: 'Compare / optimise cover' },
+          { to: '/app/ava', label: 'Chat with Ava' },
+          { to: '/app/ai-helpers', label: 'Meet your AI team' },
+          { to: '/app/process-board', label: 'Client process at a glance' },
+          { to: '/app/demos', label: 'All demo processes' },
+          { to: '/app/collections', label: 'Collections & bulk jobs' },
+          { to: '/app/concierge?tab=for-you', label: 'Compare / optimise cover' },
         ].map((row) => (
           <Link
             key={row.to}
@@ -170,7 +176,7 @@ export default function MyDayPage() {
         ))}
       </div>
 
-      <Link to="/migration/app/ava" className="mig-ask-ava">
+      <Link to="/app/ava" className="mig-ask-ava">
         <strong>Ask Ava</strong>
         <span>Add a vehicle in chat, edit with a thin form, or build lead collections — DEMO saves only.</span>
       </Link>

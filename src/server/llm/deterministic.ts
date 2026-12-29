@@ -178,7 +178,7 @@ export function deterministicTurn(prev: IntakeState, raw: string): IntakeTurn {
         { ...state, intent: null },
         'For business insurance, our Business Discovery Agent builds a picture of how your business operates and a licensed broker reviews it. Would you like to start a business risk review?',
         null,
-        { quick_replies: ['I need car insurance instead'], links: [{ label: 'Start a business risk review', to: '/business/risk-review' }] },
+        { quick_replies: ['I need car insurance instead'], links: [{ label: 'Start a business risk review', to: '/dev/business/risk-review' }] },
       )
     }
     if (intent === 'other_product') {

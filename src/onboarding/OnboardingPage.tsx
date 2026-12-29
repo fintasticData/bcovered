@@ -128,7 +128,7 @@ export default function OnboardingPage() {
       </div>
     )
   }
-  if (!me) return <Navigate to="/sign-in?next=/onboarding" replace />
+  if (!me) return <Navigate to="/dev/sign-in?next=/onboarding" replace />
   if (!me.member_role || error || !view) {
     return (
       <div className="grid min-h-dvh place-items-center bg-mist p-6">
@@ -175,8 +175,8 @@ export default function OnboardingPage() {
         </div>
         <SectionNav view={view} collapsed={navCollapsed} />
         <div className="border-t border-white/10 px-2 py-3">
-          <Link to="/" className="block rounded-lg px-3 py-2 text-sm text-navy-200 hover:bg-white/5 hover:text-white">
-            {navCollapsed ? '←' : 'Public site'}
+          <Link to="/dev" className="block rounded-lg px-3 py-2 text-sm text-navy-200 hover:bg-white/5 hover:text-white">
+            {navCollapsed ? '←' : 'Development home'}
           </Link>
           <button type="button" onClick={() => setNavCollapsed((c) => !c)} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-navy-300 hover:bg-white/5 hover:text-white" aria-label={navCollapsed ? 'Expand navigation' : 'Collapse navigation'}>
             {navCollapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}

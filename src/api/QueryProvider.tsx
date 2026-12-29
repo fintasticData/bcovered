@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApiError, session, subscribeToChanges } from './client'
 
+const OWN_REFRESH = new Set<unknown>(['pets', 'website', 'website-admin'])
+
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(
     () =>
@@ -19,7 +21,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     let timer: number | undefined
     const refresh = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => void client.invalidateQueries(), 60)
+      // Pets and website data come straight from Supabase and refresh after their own writes.
+      timer = window.setTimeout(() => void client.invalidateQueries({ predicate: (q) => !OWN_REFRESH.has(q.queryKey[0]) }), 60)
     }
     const offData = subscribeToChanges(refresh)
     const offSession = session.subscribe(refresh)

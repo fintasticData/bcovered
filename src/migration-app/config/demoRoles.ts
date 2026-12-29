@@ -1,6 +1,6 @@
 import { SEED_IDS } from '@/server/db/seed'
 
-/** Quick role chips for Migration App demos — stay inside `/migration/app`. */
+/** Quick role chips for Migration App demos — stay inside `/app`. */
 export type DemoRolePreset = {
   key: string
   label: string
@@ -20,7 +20,7 @@ export const DEMO_ROLE_PRESETS: DemoRolePreset[] = [
     userId: SEED_IDS.users.priyaNaidoo,
     email: 'priya.naidoo@example.demo',
     connectDemo: false,
-    homeInApp: '/migration/app/my-day',
+    homeInApp: '/app/my-day',
   },
   {
     key: 'broker',
@@ -29,7 +29,7 @@ export const DEMO_ROLE_PRESETS: DemoRolePreset[] = [
     userId: SEED_IDS.users.leratoMolefe,
     email: 'lerato.molefe@bcovered.demo',
     connectDemo: false,
-    homeInApp: '/migration/app/my-day',
+    homeInApp: '/app/my-day',
   },
   {
     key: 'concierge',
@@ -38,7 +38,7 @@ export const DEMO_ROLE_PRESETS: DemoRolePreset[] = [
     userId: SEED_IDS.users.proteaDesk,
     email: 'protea.desk@bcovered.demo',
     connectDemo: true,
-    homeInApp: '/migration/app/concierge',
+    homeInApp: '/app/concierge',
   },
   {
     key: 'manager',
@@ -47,6 +47,6 @@ export const DEMO_ROLE_PRESETS: DemoRolePreset[] = [
     userId: SEED_IDS.users.manager,
     email: 'naledi.mokoena@bcovered.demo',
     connectDemo: false,
-    homeInApp: '/migration/app/collections',
+    homeInApp: '/app/collections',
   },
 ]

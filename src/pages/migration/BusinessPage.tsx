@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Building2, FileSpreadsheet, MessageSquare, Plus, Truck } from 'lucide-react'
 import { PageHero } from './components/PageHero'
 import { resumeHref } from './business/resumeHandoff'
-import { businessInsurance, MIGRATION_BASE } from './content/site'
+import { businessInsurance } from './content/site'
 
 export default function MigrationBusinessPage() {
   const fleetUpload = resumeHref('fleet_upload')
@@ -107,7 +107,7 @@ export default function MigrationBusinessPage() {
               legal entity keeps its own register, documents and Ava session scope.
             </p>
             <div className="mig-form-actions" style={{ marginTop: '1.15rem' }}>
-              <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}#cover`}>
+              <Link className="mig-btn mig-btn-ghost" to="/#cover">
                 Personal insurance <ArrowRight size={16} />
               </Link>
             </div>

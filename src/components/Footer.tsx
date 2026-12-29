@@ -10,7 +10,7 @@ export default function Footer() {
     <footer className="bg-brand-900 text-brand-100">
       <div className="container-x grid grid-cols-1 gap-10 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.2fr]">
         <div className="space-y-4">
-          <Logo light />
+          <Logo light to="/dev" />
           <p className="max-w-xs text-sm leading-relaxed text-brand-100/70">
             Independent short-term insurance brokers for people and businesses. We compare, advise and fight your corner at claim time.
           </p>
@@ -38,10 +38,10 @@ export default function Footer() {
           </h3>
           <ul className="space-y-2 text-sm">
             {[
-              ['/business', 'Business insurance'],
-              ['/business/industries', 'Industries we cover'],
-              ['/business/cover', 'Cover areas'],
-              ['/business/risk-review', 'Business risk review'],
+              ['/dev/business', 'Business insurance'],
+              ['/dev/business/industries', 'Industries we cover'],
+              ['/dev/business/cover', 'Cover areas'],
+              ['/dev/business/risk-review', 'Business risk review'],
               [industryHref('restaurants_hospitality'), 'Restaurants and hospitality'],
               [industryHref('manufacturing'), 'Manufacturing'],
               [industryHref('transport_logistics'), 'Transport and logistics'],

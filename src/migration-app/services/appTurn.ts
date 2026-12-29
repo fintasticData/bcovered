@@ -86,7 +86,7 @@ function recordToItemCard(r: DemoRecord): ItemCard {
     title: r.title,
     subtitle: r.summary,
     badge: r.status ? QUOTE_STATUS_LABEL[r.status] ?? r.status : 'DEMO',
-    to: r.kind === 'vehicle' ? `/migration/app/demos/my-vehicles` : `/migration/app/process-board`,
+    to: r.kind === 'vehicle' ? `/app/demos/my-vehicles` : `/app/process-board`,
   }
 }
 
@@ -109,7 +109,7 @@ export async function runAppTurn(opts: {
       summary: `I drafted a DEMO vehicle from what you said — ${fields.makeModel}. Tweak the thin form and tap Save. Nothing goes live.`,
       form: vehicleToForm(formId, fields, 'create'),
       chips: ['Save vehicle', 'List my vehicles', 'Call me back quote', 'Quote counts'],
-      links: [{ label: 'My Vehicles', to: '/migration/app/demos/my-vehicles' }],
+      links: [{ label: 'My Vehicles', to: '/app/demos/my-vehicles' }],
     }
   }
 
@@ -121,7 +121,7 @@ export async function runAppTurn(opts: {
         job: 'demo.vehicle.upsert',
         summary: 'No DEMO vehicles saved yet. Say “add a new vehicle, Mercedes Benz C180” and I’ll open an inline form.',
         chips: ['Add Mercedes-Benz C180', 'Add Toyota Hilux', 'Open My Vehicles'],
-        links: [{ label: 'My Vehicles', to: '/migration/app/demos/my-vehicles' }],
+        links: [{ label: 'My Vehicles', to: '/app/demos/my-vehicles' }],
       }
     }
     return {
@@ -130,7 +130,7 @@ export async function runAppTurn(opts: {
       summary: `${vehicles.length} DEMO vehicle${vehicles.length === 1 ? '' : 's'} saved. Tap one to edit in chat, or open My Vehicles.`,
       items: vehicles.map(recordToItemCard),
       chips: ['Add another vehicle', 'Call me back quote', 'Quote counts'],
-      links: [{ label: 'My Vehicles', to: '/migration/app/demos/my-vehicles' }],
+      links: [{ label: 'My Vehicles', to: '/app/demos/my-vehicles' }],
     }
   }
 
@@ -149,8 +149,8 @@ export async function runAppTurn(opts: {
       quoteCounts: counts,
       chips: ['Call me back quote', 'Process board', 'List my vehicles'],
       links: [
-        { label: 'Process board', to: '/migration/app/process-board' },
-        { label: 'Call me back', to: '/migration/app/demos/call-me-back' },
+        { label: 'Process board', to: '/app/process-board' },
+        { label: 'Call me back', to: '/app/demos/call-me-back' },
       ],
     }
   }
@@ -196,7 +196,7 @@ export async function runAppTurn(opts: {
       status: 'retrieved',
       job: 'demo.call_me_back.request',
       summary: 'Open Call me back to package vehicles and request an insurer callback. Saves as DEMO with status Requested.',
-      links: [{ label: 'Call me back', to: '/migration/app/demos/call-me-back' }],
+      links: [{ label: 'Call me back', to: '/app/demos/call-me-back' }],
       chips: ['List my vehicles', 'Quote counts', 'Process board'],
     }
   }
@@ -219,7 +219,7 @@ export async function runAppTurn(opts: {
       job: 'ava.leads.discover_businesses',
       summary: result.summary,
       collection: result.collection,
-      links: [{ label: 'Open collection', to: `/migration/app/collections/${result.collection.id}` }],
+      links: [{ label: 'Open collection', to: `/app/collections/${result.collection.id}` }],
       chips: ['Qualify selected', 'Open My Day', 'Add a vehicle', 'Quote counts'],
     }
   }
@@ -228,7 +228,7 @@ export async function runAppTurn(opts: {
     return {
       status: 'retrieved',
       summary: 'I have prepared your priority collections. Open My Day to review exceptions, quote counts, or run processes.',
-      links: [{ label: 'Open My Day', to: '/migration/app/my-day' }],
+      links: [{ label: 'Open My Day', to: '/app/my-day' }],
       chips: ['Show renewals', 'Quote counts', 'Add a vehicle'],
       quoteCounts: quoteCountsByStatus(),
     }
@@ -239,7 +239,7 @@ export async function runAppTurn(opts: {
       status: 'retrieved',
       summary:
         'Renewal review is available as a journey. Open the renewals attention collection or start the renewal comparison process when a policy is selected.',
-      links: [{ label: 'Renewals attention', to: '/migration/app/collections?filter=renewals' }],
+      links: [{ label: 'Renewals attention', to: '/app/collections?filter=renewals' }],
       chips: JOURNEY_REGISTRY.find((j) => j.key === 'renewal_compare')?.chips ?? [],
     }
   }
@@ -248,7 +248,7 @@ export async function runAppTurn(opts: {
     return {
       status: 'retrieved',
       summary: 'Concierge workspace covers assets, policies, claims and service requests. Open Concierge to continue.',
-      links: [{ label: 'Concierge', to: '/migration/app/concierge' }],
+      links: [{ label: 'Concierge', to: '/app/concierge' }],
       chips: ['Service requests', 'My assets', 'Add a vehicle'],
     }
   }
@@ -257,7 +257,7 @@ export async function runAppTurn(opts: {
     return {
       status: 'retrieved',
       summary: 'Open Lists for work collections, or ask me to build fleet prospects.',
-      links: [{ label: 'Collections', to: '/migration/app/collections' }],
+      links: [{ label: 'Collections', to: '/app/collections' }],
       chips: ['Get 10 Cape Town fleet leads', 'Add a vehicle', 'Quote counts'],
     }
   }
@@ -267,8 +267,8 @@ export async function runAppTurn(opts: {
       status: 'retrieved',
       summary: 'Process board shows Trix-style stops for DEMO journeys. Jobs lists saved quotes and server automation.',
       links: [
-        { label: 'Process board', to: '/migration/app/process-board' },
-        { label: 'Jobs', to: '/migration/app/processes' },
+        { label: 'Process board', to: '/app/process-board' },
+        { label: 'Jobs', to: '/app/processes' },
       ],
       chips: ['Quote counts', 'Call me back quote'],
       quoteCounts: quoteCountsByStatus(),

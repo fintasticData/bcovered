@@ -372,7 +372,7 @@ export const UPDATE_THREADS: UpdateThread[] = [
           'Live customers only see their own rows',
         ],
         links: [
-          { to: '/sign-in', label: 'Sign in' },
+          { to: '/dev/sign-in', label: 'Sign in' },
           { to: '/my', label: 'My area' },
           { to: '/portal', label: 'Classic portal' },
         ],
@@ -565,7 +565,7 @@ export const UPDATE_THREADS: UpdateThread[] = [
           'Indicative demo pricing compared across a panel of fictional insurers',
         ],
         links: [
-          { to: '/#personal', label: 'Personal cover' },
+          { to: '/dev#personal', label: 'Personal cover' },
           { to: '/assist', label: 'Find my cover with Ava' },
         ],
       },
@@ -580,9 +580,9 @@ export const UPDATE_THREADS: UpdateThread[] = [
           'Business risk review: the Business Discovery Agent asks only what your industry needs',
         ],
         links: [
-          { to: '/business', label: 'Business insurance' },
-          { to: '/business/industries', label: 'Industries' },
-          { to: '/business/cover', label: 'Cover areas' },
+          { to: '/dev/business', label: 'Business insurance' },
+          { to: '/dev/business/industries', label: 'Industries' },
+          { to: '/dev/business/cover', label: 'Cover areas' },
         ],
       },
       {
@@ -1015,14 +1015,14 @@ export const UPDATE_THREADS: UpdateThread[] = [
         area: 'business',
         title: 'Personal and Business menus',
         body: 'Two menus replace the single Insurance menu. Business groups the 14 industries into three families and lists the six cover areas, with a direct start to a risk review.',
-        links: [{ to: '/business', label: 'Business insurance' }],
+        links: [{ to: '/dev/business', label: 'Business insurance' }],
       },
       {
         kind: 'new',
         area: 'personal',
         title: 'Choose Personal or Business on the home page',
         body: 'The “What would you like to insure?” picker now switches between personal products and business industries.',
-        links: [{ to: '/', label: 'Home page' }],
+        links: [{ to: '/dev', label: 'Home page' }],
       },
       {
         kind: 'improved',
@@ -1030,8 +1030,8 @@ export const UPDATE_THREADS: UpdateThread[] = [
         title: 'Business landing page shows the full breadth',
         body: 'All 14 industries with icons, who we cover (sole traders to multi-site groups) and the six cover areas, each linking straight to the detail.',
         links: [
-          { to: '/business/industries', label: 'Industries' },
-          { to: '/business/cover', label: 'Cover areas' },
+          { to: '/dev/business/industries', label: 'Industries' },
+          { to: '/dev/business/cover', label: 'Cover areas' },
         ],
       },
       {
@@ -1156,7 +1156,7 @@ export const UPDATE_THREADS: UpdateThread[] = [
         area: 'business',
         title: 'Business risk review',
         body: 'The Business Discovery Agent interviews the owner and builds the company profile: entities, locations, assets, stock, backup power, security, current cover and claims.',
-        links: [{ to: '/business/risk-review', label: 'Start a review' }],
+        links: [{ to: '/dev/business/risk-review', label: 'Start a review' }],
       },
       {
         kind: 'new',

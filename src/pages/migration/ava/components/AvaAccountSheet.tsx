@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { KeyRound, LayoutGrid, LogIn, LogOut, Network, Sparkles, UserRound, X } from 'lucide-react'
+import { AppWindow, Code2, Home, KeyRound, LayoutGrid, LogIn, LogOut, Network, Sparkles, UserRound, X } from 'lucide-react'
+import { useSiteAccess } from '@/lib/access'
+import { ACCOUNT, APP_BASE, DEV_BASE, MCP_PATH, signInPath, SITE_HOME } from '@/lib/routes'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { cn } from '@/lib/utils'
@@ -12,6 +14,7 @@ export function AvaAccountSheet() {
   const ref = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   const s = useMigrationSession()
+  const access = useSiteAccess()
 
   useEffect(() => setOpen(false), [pathname])
 
@@ -67,10 +70,10 @@ export function AvaAccountSheet() {
             <div className="ava-acct-actions">
               {s.status === 'signed_in' ? (
                 <>
-                  <Link to="/migration/account" className="ava-acct-link">
+                  <Link to={ACCOUNT} className="ava-acct-link">
                     <UserRound className="h-4 w-4" /> Account &amp; role
                   </Link>
-                  <Link to="/migration/account#password" className="ava-acct-link">
+                  <Link to={`${ACCOUNT}#password`} className="ava-acct-link">
                     <KeyRound className="h-4 w-4" /> Change password
                   </Link>
                   <button type="button" className="ava-acct-link" onClick={() => s.signOut()} disabled={s.signingOut}>
@@ -78,7 +81,7 @@ export function AvaAccountSheet() {
                   </button>
                 </>
               ) : (
-                <Link to={`/migration/sign-in?next=${encodeURIComponent(pathname)}`} className="ava-acct-link is-primary">
+                <Link to={signInPath(pathname)} className="ava-acct-link is-primary">
                   <LogIn className="h-4 w-4" /> Log in
                 </Link>
               )}
@@ -95,11 +98,18 @@ export function AvaAccountSheet() {
 
             <div className="ava-acct-section ava-acct-more">
               <p className="ava-acct-label">More</p>
-              <Link to="/migration/app" className="ava-acct-link"><LayoutGrid className="h-4 w-4" /> Migration App</Link>
-              <Link to="/migration/mcp" className="ava-acct-link"><Network className="h-4 w-4" /> MCP</Link>
-              <Link to="/ava/surface" className="ava-acct-link"><Sparkles className="h-4 w-4" /> Surface</Link>
-              <Link to="/broker/workspace" className="ava-acct-link"><LayoutGrid className="h-4 w-4" /> Broker desk</Link>
+              <Link to={SITE_HOME} className="ava-acct-link"><Home className="h-4 w-4" /> BCovered home</Link>
+              <Link to={APP_BASE} className="ava-acct-link"><AppWindow className="h-4 w-4" /> My App</Link>
+              {access.can('mcp') && <Link to={MCP_PATH} className="ava-acct-link"><Network className="h-4 w-4" /> MCP</Link>}
             </div>
+            {access.can('development') && (
+              <div className="ava-acct-section ava-acct-more">
+                <p className="ava-acct-label">Development</p>
+                <Link to={DEV_BASE} className="ava-acct-link"><Code2 className="h-4 w-4" /> Development home</Link>
+                <Link to="/ava/surface" className="ava-acct-link"><Sparkles className="h-4 w-4" /> Surface</Link>
+                <Link to="/broker/workspace" className="ava-acct-link"><LayoutGrid className="h-4 w-4" /> Broker desk</Link>
+              </div>
+            )}
           </div>
         </>
       )}

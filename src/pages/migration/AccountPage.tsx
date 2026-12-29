@@ -7,6 +7,9 @@ import { supabase } from '@/lib/supabase/client'
 import { PageHero } from './components/PageHero'
 import { ensureMyMailbox } from './ava/services/mailbox'
 import { useMigrationSession } from './lib/useMigrationSession'
+import { useRestrictedLinks } from './lib/useRestrictedLinks'
+import { ACCESS_ROLE_LABEL } from '@/lib/access'
+import { ACCOUNT, APP_BASE, avaPath, signInPath } from '@/lib/routes'
 
 function ChangePasswordForm({ email }: { email: string }) {
   const [current, setCurrent] = useState('')
@@ -79,7 +82,7 @@ function ChangePasswordForm({ email }: { email: string }) {
       </button>
       <p className="mig-fine">
         Forgot your current password?{' '}
-        <Link to={`/forgot-password?next=${encodeURIComponent('/migration/account')}`} style={{ color: 'var(--mig-navy)', fontWeight: 700 }}>
+        <Link to={`/forgot-password?next=${encodeURIComponent(ACCOUNT)}`} style={{ color: 'var(--mig-navy)', fontWeight: 700 }}>
           Send a reset link
         </Link>
       </p>
@@ -90,6 +93,7 @@ function ChangePasswordForm({ email }: { email: string }) {
 /** Role-test panel: who the live login is, what role the app resolves, and password management. */
 export default function MigrationAccountPage() {
   const s = useMigrationSession()
+  const { access, links } = useRestrictedLinks()
   const { hash } = useLocation()
 
   useEffect(() => {
@@ -112,6 +116,7 @@ export default function MigrationAccountPage() {
     ['Status', s.status === 'signed_in' ? 'Signed in' : s.status === 'guest' ? 'Guest (this browser session)' : 'Signed out'],
     ['Name', s.me?.full_name],
     ['Role', s.roleLabel],
+    ...(access.role ? ([['Site access', ACCESS_ROLE_LABEL[access.role]]] as [string, string][]) : []),
     ['Login email', s.status === 'signed_in' ? s.email : null],
     ['Member mail', mailAddress],
     ['Workspace', s.me?.organisation?.name],
@@ -160,19 +165,30 @@ export default function MigrationAccountPage() {
             <div className="mig-form-actions" style={{ marginTop: '1.25rem' }}>
               {s.status === 'signed_in' ? (
                 <>
-                  <Link className="mig-btn mig-btn-navy" to="/migration/ava/desk">
+                  <Link className="mig-btn mig-btn-navy" to={avaPath('desk')}>
                     Open Ava Work <ArrowRight size={16} />
                   </Link>
+                  <Link className="mig-btn mig-btn-ghost" to={APP_BASE}>
+                    My App
+                  </Link>
+                  <Link className="mig-btn mig-btn-ghost" to="/pets/my">
+                    My Pets
+                  </Link>
+                  {links.map((l) => (
+                    <Link key={l.to} className="mig-btn mig-btn-ghost" to={l.to}>
+                      {l.label}
+                    </Link>
+                  ))}
                   <button type="button" className="mig-btn mig-btn-ghost" onClick={() => s.signOut()} disabled={s.signingOut}>
                     Sign out
                   </button>
                 </>
               ) : (
                 <>
-                  <Link className="mig-btn mig-btn-navy" to="/migration/sign-in?next=%2Fmigration%2Faccount">
+                  <Link className="mig-btn mig-btn-navy" to={signInPath(ACCOUNT)}>
                     <LogIn size={16} aria-hidden /> Log in
                   </Link>
-                  <Link className="mig-btn mig-btn-ghost" to="/migration/ava/desk">
+                  <Link className="mig-btn mig-btn-ghost" to={avaPath('desk')}>
                     Open Ava Work <ArrowRight size={16} />
                   </Link>
                 </>

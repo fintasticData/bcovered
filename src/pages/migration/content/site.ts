@@ -1,6 +1,8 @@
-/** Content baseline from www.bcovered.co.za — Phase 1 clone under /migration */
+/** Content baseline from www.bcovered.co.za — the live public site at `/`. */
 
-export const MIGRATION_BASE = '/migration'
+import { APP_BASE, AVA_BASE, SITE_HOME } from '@/lib/routes'
+
+export { SITE_HOME }
 
 export const brand = {
   name: 'BCovered',
@@ -38,7 +40,7 @@ export const products: {
     title: 'Car Insurance Made Simple',
     body:
       'Get the protection you need, without the hassle. BCovered connects you to a range of trusted car insurance providers so you can compare options, find competitive pricing, and choose cover that fits your lifestyle and budget. Whether you want comprehensive protection or basic third-party cover, we make it easy.',
-    href: `${MIGRATION_BASE}/car-insurance`,
+    href: '/car-insurance',
   },
   {
     slug: 'home-contents-insurance',
@@ -48,7 +50,7 @@ export const products: {
     title: 'Home Contents Insurance Made Simple',
     body:
       'Your home is filled with the things that matter most. From appliances and furniture to electronics and valuables, BCovered helps you secure your belongings against theft, loss, and damage. Compare top-rated home contents policies and choose the cover that suits your space and your budget.',
-    href: `${MIGRATION_BASE}/home-contents-insurance`,
+    href: '/home-contents-insurance',
   },
   {
     slug: 'building-insurance',
@@ -58,7 +60,7 @@ export const products: {
     title: 'Building Insurance Made Simple',
     body:
       'Your property is one of your most valuable assets, and it deserves strong, reliable protection. BCovered gives you access to building insurance options that cover the physical structure of your home against life’s unexpected events, from storms and floods to fire or accidental damage.',
-    href: `${MIGRATION_BASE}/building-insurance`,
+    href: '/building-insurance',
   },
 ]
 
@@ -73,12 +75,12 @@ export const coverChoices: {
   {
     slug: 'pets-insurance',
     shortLabel: 'Pets',
-    comingSoon: true,
+    href: '/pets',
   },
   {
     slug: 'vehicle-tracking',
     shortLabel: 'Trackers',
-    href: `${MIGRATION_BASE}/cartrack`,
+    href: '/cartrack',
   },
 ]
 
@@ -258,7 +260,7 @@ export const carTrackingDevice = {
   ],
   cta: 'Ask about tracking in your quote',
   partnerCta: 'Explore Cartrack options',
-  partnerHref: `${MIGRATION_BASE}/cartrack`,
+  partnerHref: '/cartrack',
 }
 
 /**
@@ -267,7 +269,7 @@ export const carTrackingDevice = {
  * Outbound landing has no linked API — a click is a referral handoff only.
  */
 export const cartrack = {
-  href: `${MIGRATION_BASE}/cartrack`,
+  href: '/cartrack',
   brochurePdf: '/migration/docs/BCovered_Cartrack_Brochure.pdf',
   landingUrl: 'https://landing.cartrack.co.za/cartrack-x-bcovered/',
   partner: {
@@ -370,9 +372,9 @@ export type NavGroupItem = { label: string; children: { label: string; to: strin
 export type NavItem = NavLinkItem | NavGroupItem
 
 export const businessInsurance = {
-  href: `${MIGRATION_BASE}/business`,
-  fleetHref: `${MIGRATION_BASE}/business/fleet`,
-  risksHref: `${MIGRATION_BASE}/business/risks`,
+  href: '/business',
+  fleetHref: '/business/fleet',
+  risksHref: '/business/risks',
   eyebrow: 'Business insurance',
   title: 'Cover for fleets, premises and commercial risks',
   lead:
@@ -385,24 +387,26 @@ export const businessInsurance = {
 }
 
 export const nav: NavItem[] = [
-  { label: 'Home', to: MIGRATION_BASE },
+  { label: 'Home', to: SITE_HOME },
   {
     label: 'Personal',
     children: [
       ...products.map((p) => ({ label: p.label, to: p.href })),
-      { label: 'Trackers', to: `${MIGRATION_BASE}/cartrack` },
+      { label: 'Pet Insurance', to: '/pets' },
+      { label: 'Trackers', to: '/cartrack' },
     ],
   },
   {
     label: 'Business',
     children: [
-      { label: 'Business insurance', to: `${MIGRATION_BASE}/business` },
-      { label: 'Fleet & vehicle cover', to: `${MIGRATION_BASE}/business/fleet` },
-      { label: 'Other business risks', to: `${MIGRATION_BASE}/business/risks` },
+      { label: 'Business insurance', to: '/business' },
+      { label: 'Fleet & vehicle cover', to: '/business/fleet' },
+      { label: 'Other business risks', to: '/business/risks' },
     ],
   },
-  { label: 'Ava', to: `${MIGRATION_BASE}/ava` },
-  { label: 'About Us', to: `${MIGRATION_BASE}/about-us` },
-  { label: 'News', to: `${MIGRATION_BASE}/news` },
-  { label: 'Contact Us', to: `${MIGRATION_BASE}/contact-us` },
+  { label: 'Ava', to: AVA_BASE },
+  { label: 'My App', to: APP_BASE },
+  { label: 'About Us', to: '/about-us' },
+  { label: 'News', to: '/news' },
+  { label: 'Contact Us', to: '/contact-us' },
 ]

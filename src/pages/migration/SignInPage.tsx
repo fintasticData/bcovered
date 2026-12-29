@@ -1,5 +1,6 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, UserRound } from 'lucide-react'
+import { ACCOUNT, avaPath, DEV_SIGN_IN, isDevSignInRequest, SIGN_IN, signInPath, SITE_HOME } from '@/lib/routes'
 import { AuthForm } from '@/pages/auth/SignInPage'
 import { PageHero } from './components/PageHero'
 import { initials, migrationGuest, safeNext, useMigrationSession } from './lib/useMigrationSession'
@@ -9,11 +10,13 @@ export default function MigrationSignInPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const s = useMigrationSession()
-  const next = safeNext(params.get('next'), '/migration')
-  const afterLogin = safeNext(params.get('next'), '/migration/account')
+  const next = safeNext(params.get('next'), SITE_HOME)
+  const afterLogin = safeNext(params.get('next'), ACCOUNT)
   const signUp = params.get('mode') === 'sign_up'
   const signedIn = s.status === 'signed_in'
-  const continueTo = params.get('next') ? afterLogin : '/migration/ava/desk'
+  const continueTo = params.get('next') ? afterLogin : avaPath('desk')
+
+  if (isDevSignInRequest(params)) return <Navigate to={`${DEV_SIGN_IN}?${params.toString()}`} replace />
 
   const continueAsGuest = () => {
     migrationGuest.set(true)
@@ -47,11 +50,11 @@ export default function MigrationSignInPage() {
                   <Link className="mig-btn mig-btn-navy" to={continueTo}>
                     Continue <ArrowRight size={16} />
                   </Link>
-                  <Link className="mig-btn mig-btn-ghost" to="/migration/account">
+                  <Link className="mig-btn mig-btn-ghost" to={ACCOUNT}>
                     Account &amp; role
                   </Link>
                 </div>
-                <button type="button" className="mig-auth-link" onClick={() => s.signOut('/migration/sign-in')}>
+                <button type="button" className="mig-auth-link" onClick={() => s.signOut(SIGN_IN)}>
                   Not you? Sign out
                 </button>
               </div>
@@ -59,7 +62,8 @@ export default function MigrationSignInPage() {
               <>
                 <AuthForm
                   defaultMode={signUp ? 'sign_up' : 'sign_in'}
-                  forgotHref={`/forgot-password?next=${encodeURIComponent('/migration/account')}`}
+                  forgotHref={`/forgot-password?next=${encodeURIComponent(afterLogin)}`}
+                  confirmPath={signInPath(afterLogin)}
                   onDone={() => {
                     migrationGuest.set(false)
                     navigate(afterLogin)

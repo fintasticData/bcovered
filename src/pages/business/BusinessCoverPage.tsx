@@ -46,7 +46,7 @@ export default function BusinessCoverPage() {
         </div>
 
         <div className="mt-10 text-center">
-          <Link to="/business/risk-review" className="btn-primary">
+          <Link to="/dev/business/risk-review" className="btn-primary">
             Find out which sections to discuss <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

@@ -59,7 +59,7 @@ export function AgentTeamView({
   const openCharacter = useCallback(
     (key: AiHelperKey, activity?: AgentActivitySummary) => {
       setPeekKey(null)
-      navigate(activity?.deepLink || `/migration/app/ai-helpers/${key}`)
+      navigate(activity?.deepLink || `/app/ai-helpers/${key}`)
     },
     [navigate],
   )

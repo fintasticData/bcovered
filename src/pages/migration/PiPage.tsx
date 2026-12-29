@@ -1,102 +1,168 @@
-import { FormEvent, useState } from 'react'
-import { PageHero } from './components/PageHero'
-import { brand } from './content/site'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Hero } from './components/site'
+import { websiteDoc } from './content/assets'
+import { EMAIL, isPhone } from './forms/validate'
+import { requestPrivacyLookup, usePrivacyEmail, WebsiteError } from './lib/websiteApi'
 
-export default function MigrationPiPage() {
-  const [lookupMsg, setLookupMsg] = useState<string | null>(null)
+const PAIA = [
+  { file: 'paia-form-02-request-for-access-to-record.pdf', label: 'Form 02: Request for Access to Record [Regulation 7]' },
+  { file: 'paia-form-03-outcome-of-request-and-fees.pdf', label: 'Form 03: Outcome of request and of fees payable [Regulation 8]' },
+  { file: 'paia-form-04-internal-appeal-form.pdf', label: 'Form 04: Internal Appeal Form [Regulation 9]' },
+]
 
-  const onLookup = (e: FormEvent) => {
+function Lookup() {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [failure, setFailure] = useState('')
+  const [sending, setSending] = useState(false)
+  const [reference, setReference] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const done = useRef<HTMLHeadingElement>(null)
+  const busy = useRef(false)
+
+  useEffect(() => {
+    if (reference) done.current?.focus()
+  }, [reference])
+
+  const check = (v: string) => (!v ? 'Enter your email or cell.' : EMAIL.test(v) || isPhone(v) ? '' : 'Enter an email address or a South African cell number.')
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    setLookupMsg(
-      'Identity verification is required before any personal information can be shown or changed. Email/phone lookup alone will never reveal customer records on this platform.',
-    )
+    if (busy.current) return
+    const v = value.trim()
+    const m = check(v)
+    setError(m)
+    if (m) return input.current?.focus()
+    busy.current = true
+    setSending(true)
+    setFailure('')
+    try {
+      const res = await requestPrivacyLookup(v)
+      if (!res?.ok) throw new Error('Not saved')
+      setReference(res.reference)
+    } catch (err) {
+      setFailure(err instanceof WebsiteError ? err.message : 'We couldn’t log your request. Please try again.')
+    } finally {
+      busy.current = false
+      setSending(false)
+    }
   }
 
   return (
-    <>
-      <PageHero title="Personal Information" crumbs={[{ label: 'Personal Information' }]} />
-      <section className="mig-section">
-        <div className="mig-wrap mig-prose">
-          <h2>Are we storing your personal information?</h2>
-          <p>
-            We value the personal data of all our website visitors. We adhere to all regulations and guarantee that none
-            of your information will be used unlawfully or unethically. For full transparency, you can request a review
-            of whether we hold your details. From there, and after verification, you may view, edit and remove your
-            consent if you wish.
-          </p>
-
-          <form className="mig-form mig-quote-box" onSubmit={onLookup} style={{ maxWidth: 480 }}>
-            <div className="mig-field">
-              <label htmlFor="pi-email">Email or cell number</label>
-              <input id="pi-email" name="lookup" required placeholder="Email or cell number" />
+    <div className="bc-card" style={{ marginTop: 24 }}>
+      {reference ? (
+        <div className="done" role="status">
+          <h3 tabIndex={-1} ref={done}>
+            We have your request
+          </h3>
+          <p>Our team will contact you to confirm your identity before sharing or changing any details.</p>
+          <p className="hint">Reference: {reference}</p>
+        </div>
+      ) : (
+        <form noValidate onSubmit={submit} aria-busy={sending}>
+          <div className="stage">
+            <h3 tabIndex={-1}>Look up your details</h3>
+            <p>Use the email or cell number you gave us.</p>
+            <div className="f">
+              <label htmlFor="pi-lookup">Email or cell</label>
+              <input
+                ref={input}
+                id="pi-lookup"
+                name="pi-lookup"
+                type="text"
+                required
+                maxLength={160}
+                value={value}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'pi-lookup-err' : undefined}
+                onChange={(e) => {
+                  setValue(e.target.value)
+                  if (error) setError(check(e.target.value.trim()))
+                }}
+              />
+              {error && (
+                <p className="bad" id="pi-lookup-err">
+                  {error}
+                </p>
+              )}
             </div>
-            <button type="submit" className="mig-btn mig-btn-navy">
-              Request secure review
-            </button>
-            {lookupMsg && <div className="mig-notice">{lookupMsg}</div>}
-          </form>
+            {failure && (
+              <p className="bad form-error" role="alert">
+                {failure}
+              </p>
+            )}
+            <div className="acts">
+              <button className="bc-btn navy" type="submit" disabled={sending}>
+                {sending ? 'Sending…' : 'Look up'}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
 
-          <h3>Responsible Party</h3>
-          <p>
-            <strong>{brand.legalName}</strong>
-            <br />
-            {brand.address}
-            <br />
-            Tel: <em>Confirm with BCovered — live site still shows unresolved placeholder text.</em>
-            <br />
-            Email:{' '}
-            <a href={`mailto:${brand.email}`} style={{ color: 'var(--mig-navy)', fontWeight: 700 }}>
-              {brand.email}
-            </a>
-          </p>
-          <p className="mig-fine" style={{ textAlign: 'left', maxWidth: 'none' }}>
-            Note: the production page currently renders literal placeholders <code>popiaphone</code> and{' '}
-            <code>popiamail</code>. This clone uses the verified contact email from the live Contact page instead of
-            shipping those placeholders as working contacts.
-          </p>
-
-          <h3>3rd Party Operators</h3>
-          <p>
-            We utilize the services of 3rd party software service providers to process your personal information. Please
-            contact the Responsible Party for a list of these.
-          </p>
-
-          <h3>Duration</h3>
-          <p>
-            We will remove your personal information after 365 days, unless you purchase from us, in which case we may
-            need to keep your information for warranty and service purposes, or you consent to receive marketing
-            communication.
-          </p>
-
-          <h3>Overseas</h3>
-          <p>
-            At times we use overseas software service providers to process your information. These operators are
-            contracted to abide by POPIA regulations.
-          </p>
-
-          <h3>Information Regulator</h3>
-          <p>
-            The Protection of Personal Information Act, 2013 (POPI Act) aims to promote the protection of personal
-            information processed by public and private bodies.
-          </p>
-          <p>
-            Physical address: JD House, 27 Stiemens Street, Braamfontein, Johannesburg, 2001
-            <br />
-            Postal address: Box 31533, Braamfontein, Johannesburg, 2017
-            <br />
-            Complaints: complaints.IR@justice.gov.za
-            <br />
-            General enquiries: inforeg@justice.gov.za
-          </p>
-
-          <h3>Promotion of Access to Information Act (PAIA)</h3>
-          <p>
-            Form 02: Request for Access to Record [Regulation 7]
-            <br />
-            Form 03: Outcome of request and of fees payable [Regulation 8]
-            <br />
-            Form 04: Internal Appeal Form [Regulation 9]
-          </p>
+export default function MigrationPiPage() {
+  const email = usePrivacyEmail()
+  return (
+    <>
+      <Hero title="Personal Information" lead="You can view, edit and remove your consent." />
+      <section className="band tight">
+        <div className="wrap">
+          <div className="prose">
+            <h2 style={{ marginTop: 0 }}>Are we storing your personal information?</h2>
+            <p>
+              We value the personal data of all our website visitors. We adhere to all regulations and guarantee that none of your information will be used unlawfully or unethically. For full transparency, you can search your email or cell number below to see if we have stored your details. From there, you have the ability to view, edit and remove your consent if you wish.
+            </p>
+            <Lookup />
+            <h2>Responsible Party</h2>
+            <p>
+              B-Covered (PTY) LTD
+              <br />
+              2nd floor
+              <br />
+              3 Dorethea Street,
+              <br />
+              Annlin
+              <br />
+              Pretoria
+            </p>
+            <p>
+              Tel: <a href="tel:+27738183344">073 818 3344</a>
+              <br />
+              Email: {email ? <a href={`mailto:${email}`}>{email}</a> : 'to be added before launch'}
+            </p>
+            <h2>3rd Party Operators</h2>
+            <p>We utilise the services of 3rd party software service providers to process your personal information. Please contact the Responsible Party for a list of these</p>
+            <h2>Duration</h2>
+            <p>
+              We will remove your personal information after 365 days, unless you purchase from us, in which case we may need to keep your information for warranty and service purposes, or you consent to receive marketing communication
+            </p>
+            <h2>Overseas</h2>
+            <p>At times we use overseas software service providers to process your information. These operators are contracted to abide by POPIA regulations.</p>
+            <h2>Information Regulator</h2>
+            <p>
+              The Protection of Personal Information Act, 2013 (POPI Act) aims to promote the protection of personal information processed by public and private bodies by, among others, introducing certain conditions for the lawful processing of personal information to establish minimum requirements for the processing of such information. The Information Regulator (South Africa) is, among others, empowered to monitor and enforce compliance by public and private bodies with the provisions of the POPI Act.
+            </p>
+            <p>
+              Physical address: JD House, 27 Stiemens Street, Braamfontein, Johannesburg, 2001
+              <br />
+              Postal address: Box 31533, Braamfontein, Johannesburg, 2017
+              <br />
+              Complaints: <a href="mailto:complaints.IR@justice.gov.za">complaints.IR@justice.gov.za</a>
+              <br />
+              General enquiries: <a href="mailto:inforeg@justice.gov.za">inforeg@justice.gov.za</a>
+            </p>
+            <h2>Promotion of Access to Information Act (PAIA)</h2>
+            <ul className="links">
+              {PAIA.map((d) => (
+                <li key={d.file}>
+                  <a href={websiteDoc(d.file)}>{d.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
     </>

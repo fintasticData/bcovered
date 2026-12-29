@@ -2,7 +2,7 @@ import { AvaSideChat } from './components/AvaSideChat'
 
 /**
  * Bare Ava Chat — B Covered logo, conversation, composer.
- * Ava Work (/migration/ava/desk) keeps the full migration shell.
+ * Ava Work (/ava/desk) keeps the full migration shell.
  */
 export default function AvaChatPage() {
   return (

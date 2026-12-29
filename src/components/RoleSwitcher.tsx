@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { DEV_BASE, isAppPath, isAvaPath, isDevPath, isUnder, MCP_PATH, SITE_HOME } from '@/lib/routes'
 import { Check, ChevronDown, ChevronRight, LogOut, Search, UserCircle2 } from 'lucide-react'
 import { clearPersistentConversations } from '@/api/conversations'
 import { session } from '@/api/client'
@@ -60,6 +61,9 @@ export function RoleSwitcher({
   const { data: me } = useMe()
   const signOut = useSignOut()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const inDev = isDevPath(pathname)
+  const stayHere = isAvaPath(pathname) || isAppPath(pathname) || isUnder(pathname, MCP_PATH)
 
   const searching = query.trim().length > 0
 
@@ -122,11 +126,12 @@ export function RoleSwitcher({
     // VIP Concierge + insurer desks need Supabase Auth immediately; bridge also follows session.
     if (local && (VIP_DEMO_EMAILS.has(local.email.toLowerCase()) || local.role === 'insurer_partner')) {
       void supabaseAuth.connectDemo(local.email)
-    } else if (!userId) {
+    } else if (!userId && /\.demo$/i.test(supabaseAuth.get().email ?? '')) {
       void supabaseAuth.signOut().catch(() => undefined)
     }
     setOpen(false)
-    navigate(home)
+    if (stayHere) return
+    navigate(inDev && !isDevPath(home) && !isAvaPath(home) ? DEV_BASE : home)
   }
 
   const leave = () => {
@@ -135,7 +140,7 @@ export function RoleSwitcher({
       onSuccess: () => {
         clearPersistentConversations()
         void supabaseAuth.signOut().catch(() => undefined)
-        navigate('/')
+        navigate(SITE_HOME)
       },
     })
   }

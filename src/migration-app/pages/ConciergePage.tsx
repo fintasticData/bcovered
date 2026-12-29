@@ -45,7 +45,7 @@ export default function ConciergePage() {
             </ul>
           </div>
           <div style={{ padding: '0.85rem' }}>
-            <Link to="/migration/app/ava" className="mig-btn block" style={{ textDecoration: 'none' }}>
+            <Link to="/app/ava" className="mig-btn block" style={{ textDecoration: 'none' }}>
               Ask Ava about my cover
             </Link>
           </div>
@@ -73,7 +73,7 @@ export default function ConciergePage() {
       {tab === 'overview' ? (
         <>
           <div className="mig-kpi-grid">
-            <Link to="/migration/app/items/person/demo-person-1" className="mig-kpi">
+            <Link to="/app/items/person/demo-person-1" className="mig-kpi">
               <div className="value">R18.5m</div>
               <div className="label">Total cover</div>
             </Link>
@@ -113,10 +113,10 @@ export default function ConciergePage() {
       {tab === 'for-you' ? (
         <div className="mig-list">
           {[
-            { t: 'Renewal coming up', s: 'Home Building · 30 days', to: '/migration/app/collections?filter=renewals' },
-            { t: 'Cover gap identified', s: 'No household contents cover', to: '/migration/app/collections?filter=gaps' },
-            { t: 'Optimisation opportunity', s: 'Save up to R4,200 / year', to: '/migration/app/ava' },
-            { t: 'Claim update', s: 'Claim #CL-10456 · In progress', to: '/migration/app/concierge?tab=requests' },
+            { t: 'Renewal coming up', s: 'Home Building · 30 days', to: '/app/collections?filter=renewals' },
+            { t: 'Cover gap identified', s: 'No household contents cover', to: '/app/collections?filter=gaps' },
+            { t: 'Optimisation opportunity', s: 'Save up to R4,200 / year', to: '/app/ava' },
+            { t: 'Claim update', s: 'Claim #CL-10456 · In progress', to: '/app/concierge?tab=requests' },
           ].map((c) => (
             <Link key={c.t} to={c.to} className="mig-list-row" style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr)' }}>
               <div>
@@ -125,7 +125,7 @@ export default function ConciergePage() {
               </div>
             </Link>
           ))}
-          <Link to="/migration/app/ava" className="mig-btn block" style={{ textDecoration: 'none', marginTop: 8 }}>
+          <Link to="/app/ava" className="mig-btn block" style={{ textDecoration: 'none', marginTop: 8 }}>
             Review with Ava / adviser
           </Link>
         </div>
@@ -190,7 +190,7 @@ function EntityLinks({
       {items.map((i) => (
         <Link
           key={i.id}
-          to={`/migration/app/items/${i.entityType}/${i.id}`}
+          to={`/app/items/${i.entityType}/${i.id}`}
           className="mig-list-row"
           style={{ textDecoration: 'none', gridTemplateColumns: 'minmax(0,1fr)' }}
         >

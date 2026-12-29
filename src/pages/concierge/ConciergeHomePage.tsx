@@ -129,7 +129,7 @@ export default function ConciergeHomePage() {
                 <Link to="/my">Back to My Page</Link>
               </Button>
               <Button size="sm" variant="accent" asChild>
-                <Link to="/sign-in?zone=client&next=/my/concierge">Sign in</Link>
+                <Link to="/dev/sign-in?zone=client&next=/my/concierge">Sign in</Link>
               </Button>
             </div>
           </section>

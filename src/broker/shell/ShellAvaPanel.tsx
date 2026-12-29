@@ -24,7 +24,7 @@ type AvaInnerTab = 'chat' | 'findings' | 'approvals' | 'results' | 'suggestions'
 /**
  * Shell-level Ava for the left panel. Stays mounted when other shell tabs are active
  * so conversation and in-flight turns survive Menu ↔ Filters ↔ Ava switches.
- * Desktop work surface (tabs/split) lives at /broker/ava-desk — same desk model as /migration/ava.
+ * Desktop work surface (tabs/split) lives at /broker/ava-desk — same desk model as /ava.
  */
 export function ShellAvaPanel({ hidden }: { hidden?: boolean }) {
   const [tab, setTab] = useState<AvaInnerTab>('chat')

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Download, ExternalLink } from 'lucide-react'
 import { PageHero } from './components/PageHero'
 import { migAssets } from './content/assets'
-import { cartrack, MIGRATION_BASE } from './content/site'
+import { cartrack } from './content/site'
 
 const packageImages = {
   roadVision: migAssets.cartrack.roadVision,
@@ -132,7 +132,7 @@ export default function MigrationCartrackPage() {
             <a className="mig-btn mig-btn-ghost" href={brochurePdf} download>
               Download brochure <Download size={16} />
             </a>
-            <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/car-insurance#tracking-device`}>
+            <Link className="mig-btn mig-btn-ghost" to="/car-insurance#tracking-device">
               Tracking &amp; car cover notes <ArrowRight size={16} />
             </Link>
           </div>

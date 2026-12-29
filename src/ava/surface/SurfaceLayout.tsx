@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router-dom'
+import { documentTitleFor } from '@/lib/routes'
 import { useEffect, useMemo, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ChevronsLeft,
@@ -43,7 +44,7 @@ export default function SurfaceLayout() {
   useEffect(() => {
     document.title = 'Ava Surface · B-Covered'
     return () => {
-      document.title = 'BCovered on InsureFlow AI | Agentic insurance brokerage demo'
+      document.title = documentTitleFor(window.location.pathname)
     }
   }, [])
 
@@ -128,9 +129,9 @@ export default function SurfaceLayout() {
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {!snap.navCollapsed && 'Amazenga'}
           </Link>
-          <Link to="/migration/ava" className="sf-nav-link" title="Migration Ava">
+          <Link to="/ava" className="sf-nav-link" title="Live Ava">
             <Home className="h-4 w-4 shrink-0" aria-hidden />
-            {!snap.navCollapsed && 'Migration Ava'}
+            {!snap.navCollapsed && 'Live Ava'}
           </Link>
         </nav>
 

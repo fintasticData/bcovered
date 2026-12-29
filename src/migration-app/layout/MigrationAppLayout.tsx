@@ -5,11 +5,13 @@ import {
   HelpCircle,
   Home,
   Layers,
+  LayoutGrid,
   Route,
   Sparkles,
 } from 'lucide-react'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { cn } from '@/lib/utils'
+import { appPath, avaPath, isUnder, SITE_HOME } from '@/lib/routes'
 import { WorkingOnProvider, useWorkingOn } from '../context/WorkingOnContext'
 import { AvaRail } from '../components/AvaRail'
 import { DemoLockBadge } from '../components/DemoLockBadge'
@@ -19,26 +21,26 @@ import '../styles/app.css'
 
 const TABS = [
   {
-    to: '/migration/app/my-day',
+    to: '/app/my-day',
     label: 'Home',
     icon: Home,
     match: (p: string) => p.includes('/my-day') || p.endsWith('/app') || p.endsWith('/app/'),
   },
   {
-    to: '/migration/app/switchboard',
+    to: '/app/switchboard',
     label: 'Hub',
     icon: Grid2X2,
     match: (p: string) => p.includes('/switchboard'),
   },
-  { to: '/migration/app/ava', label: 'Ava', icon: Bot, ava: true, match: (p: string) => p.includes('/ava') },
+  { to: '/app/ava', label: 'Ava', icon: Bot, ava: true, match: (p: string) => p.includes('/ava') },
   {
-    to: '/migration/app/collections',
+    to: '/app/collections',
     label: 'Lists',
     icon: Layers,
     match: (p: string) => p.includes('/collections') || p.includes('/items'),
   },
   {
-    to: '/migration/app/process-board',
+    to: '/app/process-board',
     label: 'Process',
     icon: Route,
     match: (p: string) => p.includes('/process-board') || p.includes('/processes'),
@@ -50,13 +52,13 @@ function Shell() {
   const working = useWorkingOn()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const avaRoute = pathname.includes('/migration/app/ava')
+  const avaRoute = isUnder(pathname, appPath('ava'))
   const showRoleBar = !avaRoute
 
   return (
     <div className={cn('mig-app-shell', avaRoute && 'has-ava-route')}>
       <header className="mig-app-topbar">
-        <div className="brand">
+        <Link to={SITE_HOME} className="brand" title="Back to BCovered home" aria-label="Back to BCovered home" style={{ color: 'inherit', textDecoration: 'none' }}>
           <span
             className="grid h-8 w-8 shrink-0 place-items-center rounded-md"
             style={{ background: 'var(--brand-accent,#8bd8bd)', color: 'var(--brand-primary,#243665)' }}
@@ -65,13 +67,16 @@ function Shell() {
           </span>
           <div style={{ minWidth: 0 }}>
             <h1>B-Covered</h1>
-            <p>Demo · Universal Ops</p>
+            <p>My App · Demo</p>
           </div>
-        </div>
+        </Link>
         <span className="working-on">{working.banner}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
           <DemoLockBadge />
-          <Link to="/migration/app/help" className="mig-top-help" aria-label="Help guide" title="Help guide">
+          <Link to={avaPath('desk')} className="mig-top-help mig-top-wide" aria-label="Open Ava Work" title="Open Ava Work">
+            <LayoutGrid className="h-4 w-4" />
+          </Link>
+          <Link to={appPath('help')} className="mig-top-help" aria-label="Help guide" title="Help guide">
             <HelpCircle className="h-4 w-4" />
           </Link>
           <RoleSwitcher dark compact />

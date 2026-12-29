@@ -7,7 +7,13 @@
     { "source": "/growth/b/:slug", "destination": "/growth/b/:slug/index.html" },
     { "source": "/growth/cover/:slug", "destination": "/growth/cover/:slug/index.html" },
     { "source": "/growth/tools/:slug", "destination": "/growth/tools/:slug/index.html" },
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/:page(about-us|car-insurance|home-contents-insurance|building-insurance|news|other|contact-us|pi|terms|sitemap)", "destination": "/:page/index.html" },
+    { "source": "/news/:slug", "destination": "/app.html" },
+    { "source": "/result/Articles/:slug", "destination": "/app.html" },
+    { "source": "/:page(cartrack|business|sign-in|forgot-password|reset-password|account|quote|claims|about|contact|help|faq|updates|legal|assist|enquire|mcp|growth)", "destination": "/app.html" },
+    { "source": "/business/:page(fleet|risks|industries|cover|risk-review)", "destination": "/app.html" },
+    { "source": "/account/:page(access|website)", "destination": "/app.html" },
+    { "source": "/:area(pets|ava|app|migration|dev|broker|my|demo|portal|partner|partners|p|brokers|team|r|invite|outlet|onboarding|platform|insurance|claims)/:rest*", "destination": "/app.html" }
   ],
   "headers": [
     {
@@ -16,6 +22,10 @@
     },
     {
       "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/app.html",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

@@ -16,9 +16,9 @@ export const AI_HELPERS: Record<AiHelperKey, AiHelperCharacter> = {
     isOrchestrator: true,
     tagline: 'Your main copilot — routes work and keeps you moving.',
     suggestedActions: [
-      { label: 'Ask Ava', to: '/migration/app/ava' },
-      { label: 'Add a vehicle', to: '/migration/app/ava', prompt: 'Add a vehicle Mercedes Benz C180' },
-      { label: 'Quote counts', to: '/migration/app/ava', prompt: 'Quote counts' },
+      { label: 'Ask Ava', to: '/app/ava' },
+      { label: 'Add a vehicle', to: '/app/ava', prompt: 'Add a vehicle Mercedes Benz C180' },
+      { label: 'Quote counts', to: '/app/ava', prompt: 'Quote counts' },
     ],
   },
   russ: {
@@ -35,8 +35,8 @@ export const AI_HELPERS: Record<AiHelperKey, AiHelperCharacter> = {
     isOrchestrator: false,
     tagline: 'Digs into cover, markets and knowledge when you need depth.',
     suggestedActions: [
-      { label: 'Ask Ava about cover', to: '/migration/app/ava', prompt: 'What cover gaps should I review?' },
-      { label: 'Open quotes', to: '/migration/app/process-board' },
+      { label: 'Ask Ava about cover', to: '/app/ava', prompt: 'What cover gaps should I review?' },
+      { label: 'Open quotes', to: '/app/process-board' },
     ],
   },
   tino: {
@@ -53,7 +53,7 @@ export const AI_HELPERS: Record<AiHelperKey, AiHelperCharacter> = {
     isOrchestrator: false,
     tagline: 'Helps with creative drafts, media and expressive content.',
     suggestedActions: [
-      { label: 'Draft a tip', to: '/migration/app/ava', prompt: 'Help me draft a short customer tip about renewals' },
+      { label: 'Draft a tip', to: '/app/ava', prompt: 'Help me draft a short customer tip about renewals' },
       { label: 'Brand design system', to: '/broker/admin/design-system' },
     ],
   },
@@ -73,7 +73,7 @@ export const AI_HELPERS: Record<AiHelperKey, AiHelperCharacter> = {
     suggestedActions: [
       {
         label: '10 fleet leads',
-        to: '/migration/app/ava',
+        to: '/app/ava',
         prompt: 'Get me 10 fleet insurance leads in Cape Town',
       },
       { label: 'Lead intelligence', to: '/ava-leads' },
@@ -93,9 +93,9 @@ export const AI_HELPERS: Record<AiHelperKey, AiHelperCharacter> = {
     isOrchestrator: false,
     tagline: 'Watches bulk work, checklists and process progress.',
     suggestedActions: [
-      { label: 'Job monitor', to: '/migration/app/processes' },
-      { label: 'Process board', to: '/migration/app/process-board' },
-      { label: 'Collections', to: '/migration/app/collections' },
+      { label: 'Job monitor', to: '/app/processes' },
+      { label: 'Process board', to: '/app/process-board' },
+      { label: 'Collections', to: '/app/collections' },
     ],
   },
 }

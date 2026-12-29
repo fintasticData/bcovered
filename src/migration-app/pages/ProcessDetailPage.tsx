@@ -28,7 +28,7 @@ export default function ProcessDetailPage() {
     return (
       <div className="mig-card">
         <p>Job not found.</p>
-        <Link to="/migration/app/processes">Back</Link>
+        <Link to="/app/processes">Back</Link>
       </div>
     )
   }
@@ -36,7 +36,7 @@ export default function ProcessDetailPage() {
   return (
     <div>
       <p className="mig-muted" style={{ marginBottom: 8 }}>
-        <Link to="/migration/app/processes">Processes</Link> / {q.data.title}
+        <Link to="/app/processes">Processes</Link> / {q.data.title}
       </p>
       <JobMonitor
         job={q.data}

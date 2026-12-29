@@ -92,19 +92,19 @@ export function buildTeamActivity(input: {
       headline =
         approvalCount === 1 ? '1 decision waiting for you' : `${approvalCount} decisions waiting for you`
       detail = approvals[0]?.title
-      deepLink = '/migration/app/processes'
+      deepLink = '/app/processes'
     } else if (failed.length > 0) {
       state = 'error'
       headline = failed[0].title ?? 'Something needs attention'
       detail = 'Open the job to recover'
-      deepLink = `/migration/app/processes/${failed[0].id}`
+      deepLink = `/app/processes/${failed[0].id}`
       jobIds.push(...failed.map((j) => j.id))
     } else if (waitingMine.length > 0) {
       state = 'waiting_approval'
       helperApprovals = waitingMine.length
       headline = waitingMine[0].title ?? 'Needs your approval'
       progress = progressLabel(waitingMine[0])
-      deepLink = `/migration/app/processes/${waitingMine[0].id}`
+      deepLink = `/app/processes/${waitingMine[0].id}`
     } else if (active.length > 0) {
       const top = active[0]
       state = jobState(top.status)
@@ -115,7 +115,7 @@ export function buildTeamActivity(input: {
       headline = top.title ?? 'Working on a job'
       progress = progressLabel(top)
       if (active.length > 1) detail = `+${active.length - 1} more active`
-      deepLink = `/migration/app/processes/${top.id}`
+      deepLink = `/app/processes/${top.id}`
     } else if (helper.key === 'ava' && input.thinking) {
       state = 'thinking'
       headline = 'Analysing your request'
@@ -125,7 +125,7 @@ export function buildTeamActivity(input: {
     } else if (recentDone.length > 0 && Date.now() - Date.parse(recentDone[0].updatedAt ?? '') < 120_000) {
       state = 'celebrating'
       headline = recentDone[0].title ?? 'Just finished'
-      deepLink = `/migration/app/processes/${recentDone[0].id}`
+      deepLink = `/app/processes/${recentDone[0].id}`
     } else if (mine.length === 0 && helper.key !== 'ava') {
       state = 'idle'
       headline = `Available for ${helper.roleLabel.toLowerCase()}`
@@ -137,7 +137,7 @@ export function buildTeamActivity(input: {
       helperApprovals = approvalCount
       headline =
         approvalCount === 1 ? '1 record awaiting approval' : `${approvalCount} records awaiting approval`
-      deepLink = '/migration/app/processes'
+      deepLink = '/app/processes'
     }
 
     return {

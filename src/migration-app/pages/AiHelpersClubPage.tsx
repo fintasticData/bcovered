@@ -19,7 +19,7 @@ export default function AiHelpersClubPage() {
     return (
       <div>
         <p className="mig-muted" style={{ marginBottom: 8 }}>
-          <Link to="/migration/app/ai-helpers" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
+          <Link to="/app/ai-helpers" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
             ← AI Helpers Club
           </Link>
         </p>
@@ -82,7 +82,7 @@ export default function AiHelpersClubPage() {
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {AI_HELPER_LIST.map((h) => (
-            <Link key={h.key} to={`/migration/app/ai-helpers/${h.key}`} style={{ textDecoration: 'none' }}>
+            <Link key={h.key} to={`/app/ai-helpers/${h.key}`} style={{ textDecoration: 'none' }}>
               <AgentCharacter
                 agentId={h.key}
                 state={rows.find((r) => r.characterKey === h.key)?.state ?? 'idle'}
@@ -100,7 +100,7 @@ export default function AiHelpersClubPage() {
   return (
     <div>
       <p className="mig-muted" style={{ marginBottom: 4 }}>
-        <Link to="/migration/app/my-day" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
+        <Link to="/app/my-day" style={{ color: 'var(--brand-primary,#243665)', fontWeight: 600 }}>
           ← My Day
         </Link>
       </p>
@@ -112,7 +112,7 @@ export default function AiHelpersClubPage() {
       <p className="mig-muted" style={{ marginTop: 16, fontSize: 12 }}>
         Playful personalities. Serious capabilities. Ask Ava to delegate — you don’t need to pick a specialist.
       </p>
-      <Link to="/migration/app/ava" className="mig-ask-ava" style={{ marginTop: 12 }}>
+      <Link to="/app/ava" className="mig-ask-ava" style={{ marginTop: 12 }}>
         <strong>Ask Ava</strong>
         <span>She’s the orchestrator for Russ, JBhai, Dino, Tino and the rest of the club.</span>
       </Link>

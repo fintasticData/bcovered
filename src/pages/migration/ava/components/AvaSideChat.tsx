@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Loader2, RotateCcw, Send, Sparkles, X } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Home, Loader2, RotateCcw, Send, Sparkles, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { SITE_HOME } from '@/lib/routes'
+import { AvaAccountSheet } from './AvaAccountSheet'
 import type { StepResult } from '@/copilot/api'
 import { falApi } from '@/lib/fal/api'
 import Logo from '@/components/Logo'
@@ -680,7 +682,7 @@ export function AvaSideChat({
         {bare ? (
           <>
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Logo variant="landscape" to="/" className="shrink-0" />
+              <Logo variant="landscape" to={SITE_HOME} className="shrink-0" />
               <div className="hidden min-w-0 sm:block">
                 <h2 className="text-base font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
                   {quotes ? 'Ava Quotes' : 'Ava'}
@@ -694,17 +696,29 @@ export function AvaSideChat({
             </div>
             <div className="flex items-center justify-between gap-2 sm:justify-end">
               <AvaModeSwitch />
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="New conversation"
-                onClick={() => {
-                  avaWorkspaceStore.newThread()
-                  setMessages([])
-                }}
-              >
-                <RotateCcw className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Link
+                  to={SITE_HOME}
+                  aria-label="Back to BCovered home"
+                  title="Back to BCovered home"
+                  className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-navy-700 hover:bg-navy-50"
+                >
+                  <Home className="h-4 w-4" aria-hidden />
+                  <span className="hidden sm:inline">Home</span>
+                </Link>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="New conversation"
+                  onClick={() => {
+                    avaWorkspaceStore.newThread()
+                    setMessages([])
+                  }}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+                <AvaAccountSheet />
+              </div>
             </div>
           </>
         ) : (
@@ -752,7 +766,7 @@ export function AvaSideChat({
           >
             {quotes ? (
               <>
-                <Logo variant="stacked" to="/" className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
+                <Logo variant="stacked" to={SITE_HOME} className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
                 <div className="space-y-1.5">
                   <h3 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
                     Ava Quotes
@@ -776,7 +790,7 @@ export function AvaSideChat({
               </>
             ) : simple ? (
               <>
-                <Logo variant="stacked" to="/" className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
+                <Logo variant="stacked" to={SITE_HOME} className="justify-center [&_img]:max-h-16 [&_img]:max-w-[11rem]" />
                 <div className="space-y-1.5">
                   <h3 className="text-xl font-bold text-navy-900" style={{ fontFamily: 'var(--font-heading)' }}>
                     Chat with Ava

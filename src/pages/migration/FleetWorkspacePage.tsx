@@ -30,7 +30,6 @@ import {
 } from './business/fleetStore'
 import type { FleetVehicle, ImportJob, QuotePrepPreview } from './business/fleetTypes'
 import { consumeResume, resolveResume } from './business/resumeHandoff'
-import { MIGRATION_BASE } from './content/site'
 
 type CountKey = 'all' | 'confirmed' | 'quote' | 'tracking' | 'renewals'
 
@@ -174,7 +173,7 @@ export default function MigrationFleetWorkspacePage() {
       <PageHero
         title="Fleet register"
         crumbs={[
-          { label: 'Business insurance', to: `${MIGRATION_BASE}/business` },
+          { label: 'Business insurance', to: '/business' },
           { label: 'Fleet' },
         ]}
       />
@@ -218,7 +217,7 @@ export default function MigrationFleetWorkspacePage() {
               >
                 <Upload size={16} /> Upload fleet list
               </button>
-              <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/ava`}>
+              <Link className="mig-btn mig-btn-ghost" to="/ava">
                 <MessageSquare size={16} /> Ask Ava desk
               </Link>
             </div>
@@ -669,7 +668,7 @@ function VehicleDrawer({
               >
                 Request fitment
               </button>
-              <Link className="mig-btn mig-btn-ghost" to={`${MIGRATION_BASE}/cartrack`}>
+              <Link className="mig-btn mig-btn-ghost" to="/cartrack">
                 Cartrack packages <ArrowRight size={14} />
               </Link>
             </div>

@@ -43,13 +43,13 @@ export default function ProcessesPage() {
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        <Link to="/migration/app/process-board" className="mig-chip">
+        <Link to="/app/process-board" className="mig-chip">
           Process at a glance
         </Link>
-        <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+        <Link to="/app/demos/call-me-back" className="mig-chip">
           New Call me back
         </Link>
-        <Link to="/migration/app/ava" className="mig-chip">
+        <Link to="/app/ava" className="mig-chip">
           Ask Ava · add vehicle
         </Link>
       </div>
@@ -78,7 +78,7 @@ export default function ProcessesPage() {
       ) : (
         <div className="mig-card mig-muted" style={{ marginBottom: 14 }}>
           No DEMO quote packs yet. Run{' '}
-          <Link to="/migration/app/demos/call-me-back" style={{ fontWeight: 600 }}>
+          <Link to="/app/demos/call-me-back" style={{ fontWeight: 600 }}>
             Call me back
           </Link>{' '}
           to save one.
@@ -101,7 +101,7 @@ export default function ProcessesPage() {
               onOpenThread={() => undefined}
             />
             <p style={{ marginTop: 6 }}>
-              <Link to={`/migration/app/processes/${job.id}`} className="mig-chip">
+              <Link to={`/app/processes/${job.id}`} className="mig-chip">
                 Open process view
               </Link>
             </p>

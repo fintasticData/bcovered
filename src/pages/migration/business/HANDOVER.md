@@ -1,6 +1,6 @@
 # Business & Fleet — review handover
 
-**Entry requirement:** all customer journeys start from `/migration` (Personal | Business).
+**Entry requirement:** all customer journeys start from `/` (Personal | Business).
 
 ## Data / provider modes
 
@@ -14,15 +14,15 @@
 
 | Path | Purpose |
 | --- | --- |
-| `/migration` | Public homepage (personal cover). Business is menu-only: Personal / Business expanders |
-| `/migration/business` | Business front door; Fleet first; other risks beside |
-| `/migration/business/fleet` | Scoped fleet register, import review, Ava ask, quote preview |
-| `/migration/business/risks` | Capture-and-refer commercial families |
-| `/migration/cartrack` | Marketing / product handoff (not live fitment API) |
-| `/migration/ava` | Ava desk — fleet capabilities registered in MCP inventory |
-| `/migration/mcp` | Capability coverage including fleet.* |
+| `/` | Public homepage (personal cover). Business is menu-only: Personal / Business expanders |
+| `/business` | Business front door; Fleet first; other risks beside |
+| `/business/fleet` | Scoped fleet register, import review, Ava ask, quote preview |
+| `/business/risks` | Capture-and-refer commercial families |
+| `/cartrack` | Marketing / product handoff (not live fitment API) |
+| `/ava` | Ava desk — fleet capabilities registered in MCP inventory |
+| `/mcp` | Capability coverage including fleet.* |
 
-Deep link override: `VITE_BUSINESS_FLEET_DEEP_LINK` (defaults to `/migration/business/fleet`). Resume uses opaque `?resume=` token only — no customer PII in the URL.
+Deep link override: `VITE_BUSINESS_FLEET_DEEP_LINK` (defaults to `/business/fleet`). Resume uses opaque `?resume=` token only — no customer PII in the URL.
 
 ## Review navigation
 
@@ -33,8 +33,8 @@ Deep link override: `VITE_BUSINESS_FLEET_DEEP_LINK` (defaults to `/migration/bus
 5. Ask Ava: “Which vans still need tracker evidence?” → tracking filter.
 6. Select quote-ready + held → **Prepare quotes for eligible** → partial preview (sample / gated).
 7. Vehicle drawer → Mileage (newer vs older mi) · Cartrack (request fitment) · Cover.
-8. Personal journey regression: `/migration/car-insurance#quote` unchanged.
-9. MCP: `/migration/mcp` search `fleet`.
+8. Personal journey regression: `/car-insurance#quote` unchanged.
+9. MCP: `/mcp` search `fleet`.
 
 ## SQL
 

@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { KeyRound, LayoutGrid, LogIn, LogOut, UserRound } from 'lucide-react'
+import { AppWindow, KeyRound, LayoutGrid, LogIn, LogOut, PawPrint, UserRound } from 'lucide-react'
+import { ACCESS_ROLE_LABEL } from '@/lib/access'
+import { ACCOUNT, APP_BASE, avaPath, SIGN_IN, signInPath, SITE_HOME } from '@/lib/routes'
 import { initials, migrationGuest, useMigrationSession } from '../lib/useMigrationSession'
+import { useRestrictedLinks } from '../lib/useRestrictedLinks'
 
 function signInHref(pathname: string) {
-  return `/migration/sign-in?next=${encodeURIComponent(pathname)}`
+  return signInPath(pathname === SITE_HOME || pathname === SIGN_IN ? undefined : pathname)
 }
 
 /** Header login entry: "Log in" when signed out, "Guest" chip for guests, avatar menu when signed in. */
 export function MigrationAccountButton() {
   const s = useMigrationSession()
+  const { access, links } = useRestrictedLinks()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -24,7 +28,7 @@ export function MigrationAccountButton() {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open])
 
-  if (pathname.startsWith('/migration/sign-in')) return null
+  if (pathname.startsWith(SIGN_IN)) return null
 
   if (s.status === 'signed_out') {
     return (
@@ -61,17 +65,32 @@ export function MigrationAccountButton() {
           <div className="mig-acct-who">
             <strong>{s.name}</strong>
             <span>{s.email}</span>
-            {s.roleLabel && <span className="mig-acct-role">{s.roleLabel}</span>}
+            {access.role ? (
+              <span className="mig-acct-role">{ACCESS_ROLE_LABEL[access.role]}</span>
+            ) : (
+              s.roleLabel && <span className="mig-acct-role">{s.roleLabel}</span>
+            )}
           </div>
-          <Link to="/migration/account" role="menuitem">
+          <Link to={ACCOUNT} role="menuitem">
             <UserRound size={16} aria-hidden /> Account &amp; role
           </Link>
-          <Link to="/migration/account#password" role="menuitem">
+          <Link to={`${ACCOUNT}#password`} role="menuitem">
             <KeyRound size={16} aria-hidden /> Change password
           </Link>
-          <Link to="/migration/ava/desk" role="menuitem">
+          <Link to={APP_BASE} role="menuitem">
+            <AppWindow size={16} aria-hidden /> My App
+          </Link>
+          <Link to="/pets/my" role="menuitem">
+            <PawPrint size={16} aria-hidden /> My Pets
+          </Link>
+          <Link to={avaPath('desk')} role="menuitem">
             <LayoutGrid size={16} aria-hidden /> Ava Work
           </Link>
+          {links.map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} role="menuitem">
+              <Icon size={16} aria-hidden /> {label}
+            </Link>
+          ))}
           <button type="button" role="menuitem" onClick={() => s.signOut()} disabled={s.signingOut}>
             <LogOut size={16} aria-hidden /> Sign out
           </button>
@@ -84,6 +103,7 @@ export function MigrationAccountButton() {
 /** Top-of-menu account block for the phone burger panel. */
 export function MigrationMobileAccount() {
   const s = useMigrationSession()
+  const { access, links } = useRestrictedLinks()
   const { pathname } = useLocation()
 
   if (s.status === 'signed_in') {
@@ -91,14 +111,23 @@ export function MigrationMobileAccount() {
       <div className="mig-mobile-account">
         <p className="mig-mobile-account-who">
           <strong>{s.name}</strong>
-          <span>{[s.email, s.roleLabel].filter(Boolean).join(' · ')}</span>
+          <span>{[s.email, access.role ? ACCESS_ROLE_LABEL[access.role] : s.roleLabel].filter(Boolean).join(' · ')}</span>
         </p>
         <div className="mig-mobile-account-actions">
-          <Link to="/migration/account" className="mig-btn mig-btn-mint">Account</Link>
+          <Link to={ACCOUNT} className="mig-btn mig-btn-mint">Account</Link>
           <button type="button" className="mig-btn mig-btn-outline-light" onClick={() => s.signOut()}>
             Sign out
           </button>
         </div>
+        {links.length > 0 && (
+          <div className="mig-mobile-sub is-open" style={{ padding: 0 }}>
+            {links.map(({ to, label }) => (
+              <Link key={to} to={to}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     )
   }

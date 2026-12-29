@@ -29,14 +29,14 @@ export function RequireRole({ roles, area, children }: { roles: Role[]; area: st
         <div className="mt-6 flex flex-col items-center gap-3">
           <RoleSwitcher align="left" />
           <div className="flex flex-wrap justify-center gap-3 text-xs font-semibold">
-            <Link to="/#zones" className="text-brand-600 underline">
+            <Link to="/dev#zones" className="text-brand-600 underline">
               Choose a zone
             </Link>
-            <Link to="/sign-in?mode=sign_up&zone=client" className="text-brand-600 underline">
+            <Link to="/dev/sign-in?mode=sign_up&zone=client" className="text-brand-600 underline">
               Create client account
             </Link>
-            <Link to="/" className="text-navy-500 underline">
-              Public site
+            <Link to="/dev" className="text-navy-500 underline">
+              Development home
             </Link>
           </div>
           <p className="max-w-sm text-[11px] leading-snug text-navy-500">

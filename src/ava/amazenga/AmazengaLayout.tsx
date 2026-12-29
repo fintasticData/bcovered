@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
+import { documentTitleFor } from '@/lib/routes'
 import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { useMe } from '@/api/hooks'
 import { surfaceStore } from '../surface/engine/surfaceStore'
@@ -35,7 +36,7 @@ export default function AmazengaLayout() {
     setUtterDispatchOverride((text) => amazengaStore.submit(text))
     return () => {
       setUtterDispatchOverride(null)
-      document.title = 'BCovered on InsureFlow AI | Agentic insurance brokerage demo'
+      document.title = documentTitleFor(window.location.pathname)
     }
   }, [])
 
@@ -160,8 +161,8 @@ export default function AmazengaLayout() {
             <Link to="/ava/surface" className="az-btn">
               Surface V1
             </Link>
-            <Link to="/migration/ava" className="az-btn">
-              Migration Ava
+            <Link to="/ava" className="az-btn">
+              Live Ava
             </Link>
           </div>
         </header>

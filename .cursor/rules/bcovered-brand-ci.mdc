@@ -22,6 +22,7 @@ alwaysApply: true
 8. Do not change database schemas, MCP, auth, permissions, or workflow definitions for branding work.
 9. Personal/business segment accents use `personal-*` / `business-*` — do not override immutable `--brand-*` on branded chrome.
 10. Review surface: `/broker/admin/design-system`. Docs: `docs/brand/`.
+11. Public website exception: the approved redesign under `.bc-site` (`src/pages/migration/website.css`) uses Baloo 2 headings, Montserrat text, coral `#F84C39` accents and the website logos in the `media-images` bucket. Keep these inside that scope.
 
 ## Fintastic
 

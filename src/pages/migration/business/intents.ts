@@ -14,32 +14,32 @@ export const BUSINESS_FLEET_INTENTS: Record<
   fleet_upload: {
     label: 'Upload a fleet list',
     description: 'Drop in the spreadsheet your company already uses.',
-    workspacePath: '/migration/business/fleet?panel=import',
+    workspacePath: '/business/fleet?panel=import',
   },
   fleet_add_vehicle: {
     label: 'Add a vehicle',
     description: 'Register one vehicle into the company fleet.',
-    workspacePath: '/migration/business/fleet?panel=add',
+    workspacePath: '/business/fleet?panel=add',
   },
   fleet_ask_ava: {
     label: 'Ask Ava',
     description: 'Tell Ava what you need for fleet cover.',
-    workspacePath: '/migration/business/fleet?panel=ava',
+    workspacePath: '/business/fleet?panel=ava',
   },
   business_other_risks: {
     label: 'Insure other business risks',
     description: 'Premises, stock, transit, interruption or liability.',
-    workspacePath: '/migration/business/risks',
+    workspacePath: '/business/risks',
   },
   fleet_open: {
     label: 'Open fleet register',
     description: 'Company fleet with cover and tracking readiness.',
-    workspacePath: '/migration/business/fleet',
+    workspacePath: '/business/fleet',
   },
 }
 
-export const FLEET_WORKSPACE_PATH = '/migration/business/fleet'
-export const BUSINESS_PAGE_PATH = '/migration/business'
+export const FLEET_WORKSPACE_PATH = '/business/fleet'
+export const BUSINESS_PAGE_PATH = '/business'
 
 /** Env-configured destination after opaque resume (defaults to migration fleet workspace). */
 export function fleetDeepLinkBase(): string {

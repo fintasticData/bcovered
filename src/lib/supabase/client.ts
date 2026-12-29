@@ -58,7 +58,10 @@ export const supabaseAuth = {
   /** Signs the demo staff identity in to Supabase Auth with the seeded demo password. */
   async connectDemo(email: string) {
     if (!supabase) return set({ status: 'unconfigured' })
+    await whenAuthRestored()
     if (state.status === 'signed_in' && state.email?.toLowerCase() === email.toLowerCase()) return
+    // A real login keeps its session (and site access role) while previewing demo personas.
+    if (state.status === 'signed_in' && state.email && !/\.demo$/i.test(state.email)) return
     if (!DEMO_PASSWORD) return set({ status: 'error', error: 'Set VITE_DEMO_STAFF_PASSWORD, or sign in at /sign-in with your own login.' })
     await supabaseAuth.signIn(email, DEMO_PASSWORD)
   },
@@ -69,14 +72,46 @@ export const supabaseAuth = {
   },
 }
 
+let restored = !supabase
+const restoreListeners = new Set<() => void>()
+
 if (supabase) {
-  void supabase.auth.getSession().then(({ data }) => {
-    if (data.session) set({ status: 'signed_in', email: data.session.user.email ?? null, userId: data.session.user.id })
-  })
+  void supabase.auth
+    .getSession()
+    .then(({ data }) => {
+      if (data.session) set({ status: 'signed_in', email: data.session.user.email ?? null, userId: data.session.user.id })
+    })
+    .finally(() => {
+      restored = true
+      restoreListeners.forEach((l) => l())
+    })
   supabase.auth.onAuthStateChange((_event, session) => {
     if (session) set({ status: 'signed_in', email: session.user.email ?? null, userId: session.user.id, error: null })
     else if (state.status === 'signed_in') set({ status: 'signed_out', email: null, userId: null })
   })
+}
+
+const subscribeRestored = (fn: () => void) => {
+  restoreListeners.add(fn)
+  return () => {
+    restoreListeners.delete(fn)
+  }
+}
+const getRestored = () => restored
+
+export function whenAuthRestored(): Promise<void> {
+  if (restored) return Promise.resolve()
+  return new Promise((resolve) => {
+    const off = subscribeRestored(() => {
+      off()
+      resolve()
+    })
+  })
+}
+
+/** True once the stored Supabase session has been checked on page load. */
+export function useAuthRestored(): boolean {
+  return useSyncExternalStore(subscribeRestored, getRestored, getRestored)
 }
 
 export function useSupabaseAuth(): AuthState {

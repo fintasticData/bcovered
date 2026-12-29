@@ -110,7 +110,7 @@ export default function ClientProcessBoardPage() {
             Stop {selected.currentStop + 1} of {selected.stages.length}: {selected.stages[selected.currentStop]?.label}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <Link to="/migration/app/demos/call-me-back" className="mig-chip">
+            <Link to="/app/demos/call-me-back" className="mig-chip">
               Open Call me back
             </Link>
             {selected.id !== 'example-cmb' ? (
@@ -134,7 +134,7 @@ export default function ClientProcessBoardPage() {
                 Advance stop (demo)
               </button>
             ) : null}
-            <Link to="/migration/app/help" className="mig-chip">
+            <Link to="/app/help" className="mig-chip">
               Help guide
             </Link>
           </div>

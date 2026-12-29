@@ -44,6 +44,25 @@ describe('Universal Operations framework config', () => {
     expect(row?.implementation_coverage).toBe('browser_demo')
   })
 
+  it('packages one or more insurers in a Call me back request', async () => {
+    const { buildInsurerPayload, loadDraft, saveDraft, clearDraft } = await import('../demos/callMeBack/data')
+    const draft = { ...loadDraft(), insurerIds: ['santam', 'outsurance'] }
+    const payload = buildInsurerPayload(draft)
+    expect(payload.insurers).toEqual(['Santam', 'OUTsurance'])
+    expect(payload.insurer).toBe('Santam and OUTsurance')
+    expect(buildInsurerPayload({ ...draft, insurerIds: ['miway'] }).insurer).toBe('MiWay')
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(
+        'mig-app-demo-call-me-back',
+        JSON.stringify({ ...draft, insurerIds: undefined, insurerId: 'budget' }),
+      )
+      expect(loadDraft().insurerIds).toEqual(['budget'])
+      saveDraft(draft)
+      expect(loadDraft().insurerIds).toEqual(['santam', 'outsurance'])
+      clearDraft()
+    }
+  })
+
   it('tags demo records as sample only', async () => {
     const { demoRecordStore } = await import('../services/demoRecordStore')
     const row = demoRecordStore.upsert({
