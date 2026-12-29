@@ -6,6 +6,7 @@
 export const SITE_HOME = '/'
 export const SIGN_IN = '/sign-in'
 export const ACCOUNT = '/account'
+export const SYSTEMS = '/account/systems'
 export const AVA_BASE = '/ava'
 export const APP_BASE = '/app'
 export const MCP_PATH = '/mcp'
@@ -87,6 +88,7 @@ export function documentTitleFor(pathname: string) {
   if (isAppPath(pathname)) return 'My App · BCovered'
   if (isUnder(pathname, MCP_PATH)) return 'MCP · BCovered'
   if (isUnder(pathname, '/pets')) return 'Pet Insurance · BCovered'
+  if (pathname === SYSTEMS) return 'Systems · BCovered'
   return SITE_TITLE
 }
 

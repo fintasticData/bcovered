@@ -1,6 +1,9 @@
 import { Link, useLocation } from 'react-router-dom'
 import { NAV, QUOTE_LINK } from '../content/website'
+import { MigrationAccountButton, MigrationMobileAccount } from './MigrationAccountButton'
 import { Icon, Logo } from './site'
+
+export const DESKTOP_NAV = '(min-width: 1140px)'
 
 export function MigrationHeader({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const { pathname } = useLocation()
@@ -30,7 +33,9 @@ export function MigrationHeader({ open, onToggle }: { open: boolean; onToggle: (
           <Link to={QUOTE_LINK} className="bc-btn">
             Compare quotes
           </Link>
+          {open && <MigrationMobileAccount />}
         </nav>
+        <MigrationAccountButton />
       </div>
     </header>
   )

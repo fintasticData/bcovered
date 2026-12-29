@@ -9,7 +9,7 @@ import { ensureMyMailbox } from './ava/services/mailbox'
 import { useMigrationSession } from './lib/useMigrationSession'
 import { useRestrictedLinks } from './lib/useRestrictedLinks'
 import { ACCESS_ROLE_LABEL } from '@/lib/access'
-import { ACCOUNT, APP_BASE, avaPath, signInPath } from '@/lib/routes'
+import { ACCOUNT, APP_BASE, avaPath, signInPath, SYSTEMS } from '@/lib/routes'
 
 function ChangePasswordForm({ email }: { email: string }) {
   const [current, setCurrent] = useState('')
@@ -174,11 +174,11 @@ export default function MigrationAccountPage() {
                   <Link className="mig-btn mig-btn-ghost" to="/pets/my">
                     My Pets
                   </Link>
-                  {links.map((l) => (
-                    <Link key={l.to} className="mig-btn mig-btn-ghost" to={l.to}>
-                      {l.label}
+                  {links.length > 0 && (
+                    <Link className="mig-btn mig-btn-ghost" to={SYSTEMS}>
+                      Systems
                     </Link>
-                  ))}
+                  )}
                   <button type="button" className="mig-btn mig-btn-ghost" onClick={() => s.signOut()} disabled={s.signingOut}>
                     Sign out
                   </button>

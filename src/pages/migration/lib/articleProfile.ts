@@ -1,0 +1,1 @@
+export * from '../../../../supabase/functions/website-news-worker/profile'

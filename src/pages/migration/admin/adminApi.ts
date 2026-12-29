@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client'
 import type { FormType } from '../forms/formSpec'
+import type { ArticleProfile } from '../lib/articleProfile'
 import type { Answers, NewsSource } from '../lib/websiteApi'
 
 export const TENANT = 'a0000000-0000-4000-8000-000000000001'
@@ -62,6 +63,7 @@ export type Article = {
   body: string
   image_url: string | null
   sources: NewsSource[]
+  profile: Partial<ArticleProfile>
   status: ArticleStatus
   origin: 'imported' | 'generated' | 'staff'
   topic: string | null
@@ -70,7 +72,7 @@ export type Article = {
   created_at: string
   updated_at: string
 }
-export type Revision = Pick<Article, 'id' | 'title' | 'excerpt' | 'body' | 'image_url' | 'sources' | 'status' | 'created_at'>
+export type Revision = Pick<Article, 'id' | 'title' | 'excerpt' | 'body' | 'image_url' | 'sources' | 'profile' | 'status' | 'created_at'>
 export type NewsRun = { id: string; status: string; summary: string | null; cost_usd: number; evidence_count: number; created_at: string }
 
 const SUBMISSION_COLS = 'id, enquiry_id, reference, form_type, first_name, surname, email, phone, answers, id_number_last4, processing_consent_at, marketing_consent, marketing_consent_at, consent_version, status, notes, created_at'
@@ -90,10 +92,21 @@ export const adminApi = {
   assignees: () => must<{ id: string; full_name: string }[]>(db().rpc('website_assignees')),
 
   articles: () => must<Article[]>(db().from('news_articles').select('*').order('created_at', { ascending: false }).limit(300)),
-  revisions: (id: string) => must<Revision[]>(db().from('news_article_revisions').select('id, title, excerpt, body, image_url, sources, status, created_at').eq('article_id', id).order('created_at', { ascending: false }).limit(50)),
+  revisions: (id: string) => must<Revision[]>(db().from('news_article_revisions').select('id, title, excerpt, body, image_url, sources, profile, status, created_at').eq('article_id', id).order('created_at', { ascending: false }).limit(50)),
   saveArticle: (id: string | null, v: Partial<Article>) =>
     must<Article>(id ? db().from('news_articles').update(v).eq('id', id).select('*').single() : db().from('news_articles').insert(v).select('*').single()),
   runs: () => must<NewsRun[]>(db().rpc('website_news_runs')),
+
+  async draftProfile(a: { title: string; excerpt: string; body: string }) {
+    const { data, error } = await db().functions.invoke('website-news-worker', { body: { action: 'profile', ...a } })
+    if (error) {
+      const ctx = (error as { context?: Response }).context
+      const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+      throw new Error(body?.message ?? body?.error ?? error.message)
+    }
+    if (!data?.profile) throw new Error(data?.message ?? 'The profile could not be created.')
+    return data.profile as ArticleProfile
+  },
 
   async runGenerator() {
     const { data, error } = await db().functions.invoke('website-news-worker', { body: { trigger: 'manual' } })

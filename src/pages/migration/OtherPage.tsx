@@ -1,44 +1,26 @@
-import { Link } from 'react-router-dom'
-import { ACCOUNT, signInPath } from '@/lib/routes'
-import { Hero } from './components/site'
-import { OTHER_LINKS } from './content/website'
-import { useMigrationSession } from './lib/useMigrationSession'
-import { useRestrictedLinks } from './lib/useRestrictedLinks'
+import { AppWindow, BriefcaseBusiness, MapPin, MessageCircle, PawPrint } from 'lucide-react'
+import { Hero, HubCard } from './components/site'
+import { OTHER_GROUPS } from './content/website'
+
+const ICONS = { pets: PawPrint, trackers: MapPin, business: BriefcaseBusiness, ava: MessageCircle, app: AppWindow }
 
 export default function OtherPage() {
-  const s = useMigrationSession()
-  const { links } = useRestrictedLinks()
-  const signedIn = s.status === 'signed_in'
   return (
     <>
-      <Hero title="Other" lead="More from BCovered, including pet insurance, trackers, business cover and your account." />
+      <Hero title="Other" lead="More from BCovered, including pet insurance, trackers, business cover and helpful tools." />
       <section className="band tight">
         <div className="wrap">
-          <div className="other-grid">
-            {OTHER_LINKS.map((l) => (
-              <Link key={l.to} to={l.to}>
-                <h2>{l.title}</h2>
-                <p>{l.body}</p>
-              </Link>
-            ))}
-            <Link to={signedIn ? ACCOUNT : signInPath('/other')}>
-              <h2>{signedIn ? 'Account' : 'Log in'}</h2>
-              <p>{signedIn ? `Manage your account${s.email ? ` for ${s.email}` : ''}.` : 'Sign in to your BCovered account.'}</p>
-            </Link>
-            {links.map((l) => (
-              <Link key={l.to} to={l.to}>
-                <h2>{l.label}</h2>
-                <p>Available with your access role.</p>
-              </Link>
-            ))}
-          </div>
-          {signedIn && (
-            <div className="more">
-              <button type="button" className="bc-btn line" onClick={() => s.signOut()} disabled={s.signingOut}>
-                Sign out
-              </button>
+          {OTHER_GROUPS.map((g) => (
+            <div key={g.title} className="hub">
+              <h2>{g.title}</h2>
+              <div className={`hub-grid${g.links.length === 3 ? ' three' : ''}`}>
+                {g.links.map((l) => {
+                  const I = ICONS[l.icon]
+                  return <HubCard key={l.to} to={l.to} title={l.title} body={l.body} icon={<I />} />
+                })}
+              </div>
             </div>
-          )}
+          ))}
         </div>
       </section>
     </>

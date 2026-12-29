@@ -18,7 +18,7 @@ function Loading() {
 }
 
 /** Opens a restricted area only for logins whose site access role includes it. */
-export function AccessGate({ area, children }: { area: RestrictedArea; children?: ReactNode }) {
+export function AccessGate({ area, label = AREA_LABEL[area], children }: { area: RestrictedArea; label?: string; children?: ReactNode }) {
   const access = useSiteAccess()
   const { pathname, search } = useLocation()
   const signOut = useSignOut()
@@ -26,7 +26,6 @@ export function AccessGate({ area, children }: { area: RestrictedArea; children?
   if (access.loading) return <Loading />
   if (access.can(area)) return <>{children ?? <Outlet />}</>
 
-  const label = AREA_LABEL[area]
   const leave = () =>
     signOut.mutate(undefined, {
       onSettled: () => {

@@ -23,8 +23,14 @@
 .wa-images button[aria-pressed=true]{border-color:var(--mig-navy)}
 .wa-images img{width:96px;height:50px;object-fit:cover}
 .wa-preview{border:1px solid var(--mig-line);border-radius:var(--mig-radius);padding:1rem}
-.wa-preview h2{font-size:1.15rem;font-weight:700;color:var(--mig-navy);margin:1rem 0 .4rem}
+.wa-preview h3{font-size:1.15rem;font-weight:700;color:var(--mig-navy);margin:1rem 0 .4rem}
 .wa-preview p{margin:.5rem 0}
 .wa-preview ul{list-style:disc;padding-left:1.25rem}
 .wa-issues{border-left:4px solid var(--mig-navy);background:var(--mig-mist);padding:.75rem 1rem;margin-bottom:1rem}
 .wa-issues ul{list-style:disc;padding-left:1.25rem;margin:.25rem 0 0}
+.wa-profile{border:1px solid var(--mig-line);border-radius:var(--mig-radius);padding:.85rem 1rem}
+.wa-profile summary{cursor:pointer;font-weight:700}
+.wa-profile fieldset{border:0;padding:0;margin:0;display:grid;gap:.5rem;justify-items:start}
+.wa-pf-row{display:grid;grid-template-columns:minmax(90px,.6fr) 1.4fr auto;gap:.5rem;align-items:center;width:100%}
+.wa-pf-card{display:grid;gap:.5rem;width:100%;padding:.6rem;border-radius:var(--mig-radius);background:var(--mig-mint-soft)}
+.wa-profile .mig-auth-link{margin-top:0}

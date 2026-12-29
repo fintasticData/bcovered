@@ -100,6 +100,19 @@ export function CoverCards() {
   )
 }
 
+export function HubCard({ to, title, body, icon }: { to: string; title: string; body: string; icon: ReactNode }) {
+  return (
+    <Link to={to}>
+      <span className="hub-ico" aria-hidden="true">{icon}</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </div>
+      <Icon name="arrow" />
+    </Link>
+  )
+}
+
 export function Partners() {
   const [stopped, setStopped] = useState(false)
   return (
@@ -250,11 +263,18 @@ export function Faqs({ items }: { items: Faq[] }) {
 }
 
 export function Post({ a }: { a: NewsCard }) {
+  const p = (a.profile ?? {}) as { category?: string; read_minutes?: number }
   return (
     <Link className="post" to={articleHref(a.path)}>
       <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={372} height={193} loading="lazy" />
       <div>
-        {a.published_at && <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>}
+        {p.category && <span className="post-cat">{p.category}</span>}
+        {a.published_at && (
+          <span className="post-meta">
+            <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>
+            {p.read_minutes ? ` · ${p.read_minutes} min read` : ''}
+          </span>
+        )}
         <h3>{a.title}</h3>
         {a.excerpt && <p>{a.excerpt}</p>}
       </div>

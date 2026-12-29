@@ -12,7 +12,7 @@
     { "source": "/result/Articles/:slug", "destination": "/app.html" },
     { "source": "/:page(cartrack|business|sign-in|forgot-password|reset-password|account|quote|claims|about|contact|help|faq|updates|legal|assist|enquire|mcp|growth)", "destination": "/app.html" },
     { "source": "/business/:page(fleet|risks|industries|cover|risk-review)", "destination": "/app.html" },
-    { "source": "/account/:page(access|website)", "destination": "/app.html" },
+    { "source": "/account/:page(access|website|systems)", "destination": "/app.html" },
     { "source": "/:area(pets|ava|app|migration|dev|broker|my|demo|portal|partner|partners|p|brokers|team|r|invite|outlet|onboarding|platform|insurance|claims)/:rest*", "destination": "/app.html" }
   ],
   "headers": [

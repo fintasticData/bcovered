@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
 import { articleHref, headTags, NOT_FOUND_META, PAGES } from '../content/seo'
+import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
 import { isoYears, problem, validSaid } from './validate'
 
@@ -23,6 +24,17 @@ describe('website forms', () => {
     expect(problem(field('LicenseExpiry'), { LicenseExpiry: isoYears(-1) })).toMatch(/valid/)
     expect(problem(field('LicenseDate'), { LicenseDate: isoYears(-2), ClaimHistory: '5 years' })).toMatch(/5 years/)
     expect(problem(field('Gender'), {})).toMatch(/Choose an option/)
+  })
+})
+
+describe('article profiles', () => {
+  const a = { title: 'Premiums rise', excerpt: 'Premiums are up.', body: `Intro about 4.5% inflation.\n\n## Why\n\n${'Costs keep rising for households. '.repeat(60)}\n\n- one\n- two` }
+  it('falls back to sections and flags unknown figures', () => {
+    const p = normaliseProfile({}, a)
+    expect(p.sections[0].start).toBe(0)
+    expect(p.blocks).toBe(blocksOf(a.body).length)
+    const q = normaliseProfile({ facts: [{ value: '4.5%', label: 'inflation' }, { value: '9%', label: 'other' }] }, a)
+    expect(unsupportedFigures(q, a)).toEqual(['9'])
   })
 })
 

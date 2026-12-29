@@ -7,6 +7,7 @@ import { articleHref } from '../content/seo'
 import type { NewsSource } from '../lib/websiteApi'
 import { adminApi, when, type Article, type ArticleStatus, type Settings } from './adminApi'
 import { Problem } from './Problem'
+import { ProfileEditor, toDraft, toStored } from './ProfileEditor'
 
 const STATUS: Record<ArticleStatus, string> = { draft: 'Draft', held: 'Held for editing', published: 'Published', unpublished: 'Unpublished' }
 const IMAGES = Array.from({ length: 12 }, (_, i) => websiteImage(`news-${i + 1}.webp`))
@@ -114,6 +115,7 @@ function Editor({ article, taken, onSaved }: { article: Article | null; taken: S
   const [body, setBody] = useState(article?.body ?? '')
   const [image, setImage] = useState(article?.image_url ?? IMAGES[0])
   const [sources, setSources] = useState(sourcesToText(article?.sources ?? []))
+  const [profile, setProfile] = useState(() => toDraft(article?.profile, { title: article?.title ?? '', excerpt: article?.excerpt ?? '', body: article?.body ?? '' }))
   const [preview, setPreview] = useState(false)
   const [notice, setNotice] = useState('')
   const revisions = useQuery({ queryKey: ['website-admin', 'revisions', article?.id], queryFn: () => adminApi.revisions(article!.id), enabled: Boolean(article) })
@@ -122,7 +124,7 @@ function Editor({ article, taken, onSaved }: { article: Article | null; taken: S
     mutationFn: (status: ArticleStatus) => {
       if (title.trim().length < 3) throw new Error('Add a title.')
       if (status === 'published' && !body.trim()) throw new Error('Add the article text before publishing.')
-      const v: Partial<Article> = { title: title.trim(), excerpt: excerpt.trim(), body: body.trim(), image_url: image, sources: textToSources(sources), status }
+      const v: Partial<Article> = { title: title.trim(), excerpt: excerpt.trim(), body: body.trim(), image_url: image, sources: textToSources(sources), profile: toStored(profile, { title: title.trim(), excerpt: excerpt.trim(), body: body.trim() }), status }
       if (!article) {
         const base = slugify(title)
         let path = `/news/${base}`
@@ -197,6 +199,7 @@ function Editor({ article, taken, onSaved }: { article: Article | null; taken: S
         <label className="field-label" htmlFor="art-sources">Sources (one per line: Title | https://…)</label>
         <textarea id="art-sources" className="field" rows={4} value={sources} onChange={(e) => setSources(e.target.value)} />
       </div>
+      <ProfileEditor value={profile} onChange={setProfile} article={{ title: title.trim(), excerpt: excerpt.trim(), body: body.trim() }} />
       <Problem error={save.error} />
       {notice && <p className="mig-auth-ok" role="status">{notice}</p>}
       <div className="wa-row">
@@ -218,7 +221,7 @@ function Editor({ article, taken, onSaved }: { article: Article | null; taken: S
                 <button
                   type="button"
                   onClick={() => {
-                    setTitle(r.title); setExcerpt(r.excerpt); setBody(r.body); setImage(r.image_url ?? IMAGES[0]); setSources(sourcesToText(r.sources))
+                    setTitle(r.title); setExcerpt(r.excerpt); setBody(r.body); setImage(r.image_url ?? IMAGES[0]); setSources(sourcesToText(r.sources)); setProfile(toDraft(r.profile, r))
                     setNotice('Earlier version loaded. Save to keep it.')
                   }}
                 >

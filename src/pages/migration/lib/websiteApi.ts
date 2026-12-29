@@ -38,11 +38,11 @@ export function usePrivacyEmail() {
   return q.data?.privacy_email || FALLBACK_PRIVACY_EMAIL
 }
 
-export type NewsCard = { id: string; path: string; title: string; excerpt: string; image_url: string | null; published_at: string | null }
+export type NewsCard = { id: string; path: string; title: string; excerpt: string; image_url: string | null; published_at: string | null; profile?: unknown }
 export type NewsSource = { title: string; url: string }
 export type NewsArticle = NewsCard & { body: string; sources: NewsSource[]; updated_at: string }
 
-const CARD = 'id, path, title, excerpt, image_url, published_at'
+const CARD = 'id, path, title, excerpt, image_url, published_at, profile'
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 

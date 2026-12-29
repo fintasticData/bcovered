@@ -7,7 +7,7 @@ import {
   setAccessGrant,
   type AccessRole,
 } from '@/lib/access'
-import { ACCOUNT } from '@/lib/routes'
+import { ACCOUNT, SYSTEMS } from '@/lib/routes'
 import { PageHero } from './components/PageHero'
 
 type Assignable = Exclude<AccessRole, 'system_owner'>
@@ -37,7 +37,7 @@ export default function AccessPage() {
 
   return (
     <>
-      <PageHero title="Access roles" crumbs={[{ label: 'Account', to: ACCOUNT }, { label: 'Access roles' }]} />
+      <PageHero title="Access roles" crumbs={[{ label: 'Account', to: ACCOUNT }, { label: 'Systems', to: SYSTEMS }, { label: 'Access roles' }]} />
       <section className="mig-section">
         <div className="mig-wrap mig-account-grid">
           <div className="mig-auth-card">

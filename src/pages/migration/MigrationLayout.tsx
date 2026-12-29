@@ -1,10 +1,9 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { documentTitleFor } from '@/lib/routes'
+import { documentTitleFor, SYSTEMS } from '@/lib/routes'
 import { CookieBanner } from './components/CookieBanner'
-import { MigrationAccountButton } from './components/MigrationAccountButton'
 import { MigrationFooter } from './components/MigrationFooter'
-import { MigrationHeader } from './components/MigrationHeader'
+import { DESKTOP_NAV, MigrationHeader } from './components/MigrationHeader'
 import { Icon } from './components/site'
 import { NOT_FOUND_META, pageMeta } from './content/seo'
 import { LEGACY_ROOTS, PRODUCTS, QUOTE_LINK, WHATSAPP } from './content/website'
@@ -62,7 +61,7 @@ export default function MigrationLayout() {
         document.querySelector<HTMLButtonElement>('.bc-site .burger')?.focus()
       }
     }
-    const wide = window.matchMedia('(min-width: 980px)')
+    const wide = window.matchMedia(DESKTOP_NAV)
     const onWide = () => setMenu(false)
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', onKey)
@@ -99,15 +98,7 @@ export default function MigrationLayout() {
         </a>
         <MigrationHeader open={menu} onToggle={() => setMenu((m) => !m)} />
       </div>
-      <main id="main" tabIndex={-1} className={legacy ? 'mig-main outline-none' : 'bc-site'}>
-        {legacy && pathname !== '/sign-in' && (
-          <div className="bc-legacy-bar">
-            <div className="mig-wrap">
-              <Link to="/other">Other</Link>
-              <MigrationAccountButton />
-            </div>
-          </div>
-        )}
+      <main id="main" tabIndex={-1} className={legacy && pathname !== SYSTEMS ? 'mig-main outline-none' : 'bc-site'}>
         <Suspense fallback={<div style={{ minHeight: '70vh' }} />}>
           <Outlet />
         </Suspense>

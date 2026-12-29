@@ -63,6 +63,13 @@ export function copiedShare(body: string, sources: string[]) {
   return hits / (w.length - 7)
 }
 
+export function wordingIssues(text: string) {
+  const out = BANNED.filter(([re]) => re.test(text)).map(([, msg]) => msg)
+  const us = AMERICAN.exec(text)
+  if (us) out.push(`Uses American spelling (“${us[0]}”).`)
+  return out
+}
+
 export function runChecks(d: Draft, verified: { url: string; text: string }[], existing: Existing[]): CheckResult {
   const sources: string[] = []
   const ok = new Set(verified.map((v) => normUrl(v.url)))
@@ -74,11 +81,8 @@ export function runChecks(d: Draft, verified: { url: string; text: string }[], e
   const dup = duplicateOf({ title: d.title, summary: d.excerpt, urls: d.sources.map((s) => s.url) }, existing)
   if (dup) duplicate.push(`Too close to “${dup}”.`)
 
-  const wording: string[] = []
   const all = `${d.title}\n${d.excerpt}\n${d.body}`
-  for (const [re, msg] of BANNED) if (re.test(all)) wording.push(msg)
-  const us = AMERICAN.exec(all)
-  if (us) wording.push(`Uses American spelling (“${us[0]}”).`)
+  const wording = wordingIssues(all)
   const count = words(d.body).length
   if (count < 300) wording.push(`Too short (${count} words).`)
   if (count > 1400) wording.push(`Too long (${count} words).`)

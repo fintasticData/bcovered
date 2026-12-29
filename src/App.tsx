@@ -146,6 +146,7 @@ const MigrationAboutPage = lazy(() => import('./pages/migration/AboutPage'))
 const MigrationNewsPage = lazy(() => import('./pages/migration/NewsPage'))
 const MigrationArticlePage = lazy(() => import('./pages/migration/ArticlePage'))
 const MigrationOtherPage = lazy(() => import('./pages/migration/OtherPage'))
+const MigrationSystemsPage = lazy(() => import('./pages/migration/SystemsPage'))
 const MigrationWebsiteAdminPage = lazy(() => import('./pages/migration/admin/WebsiteAdminPage'))
 const MigrationContactPage = lazy(() => import('./pages/migration/ContactPage'))
 const MigrationPiPage = lazy(() => import('./pages/migration/PiPage'))
@@ -386,6 +387,14 @@ export default function App() {
             element={
               <AccessGate area="access_admin">
                 <MigrationAccessPage />
+              </AccessGate>
+            }
+          />
+          <Route
+            path="account/systems"
+            element={
+              <AccessGate area="mcp" label="Systems">
+                <MigrationSystemsPage />
               </AccessGate>
             }
           />

@@ -119,13 +119,23 @@ export const PRODUCTS: ProductPageContent[] = [
   },
 ]
 
-export const OTHER_LINKS = [
-  { to: '/pets', title: 'Pet Insurance', body: 'Compare pet insurance and look after your pets’ cover.' },
-  { to: '/cartrack', title: 'Trackers', body: 'Tracking and dashcams from Cartrack.' },
-  { to: '/business', title: 'Business insurance', body: 'Cover for fleets, premises and commercial risks.' },
-  { to: '/ava', title: 'Ava', body: 'Chat with Ava about your insurance.' },
-  { to: '/app', title: 'My App', body: 'Your BCovered workspace for day-to-day tasks.' },
-]
+export const OTHER_GROUPS = [
+  {
+    title: 'More cover',
+    links: [
+      { to: '/pets', title: 'Pet Insurance', body: 'Compare pet insurance and look after your pets’ cover.', icon: 'pets' },
+      { to: '/cartrack', title: 'Trackers', body: 'Tracking and dashcams from Cartrack.', icon: 'trackers' },
+      { to: '/business', title: 'Business insurance', body: 'Cover for fleets, premises and commercial risks.', icon: 'business' },
+    ],
+  },
+  {
+    title: 'Your tools',
+    links: [
+      { to: '/ava', title: 'Ava', body: 'Chat with Ava about your insurance.', icon: 'ava' },
+      { to: '/app', title: 'My App', body: 'Your BCovered workspace for day-to-day tasks.', icon: 'app' },
+    ],
+  },
+] as const
 
 /** Routes that keep the earlier page styling inside the new website frame. */
 export const LEGACY_ROOTS = ['/cartrack', '/pets', '/business', '/sign-in', '/forgot-password', '/reset-password', '/account']
