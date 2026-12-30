@@ -52,6 +52,8 @@ import {
   primaryActionFor,
 } from '@/pages/my/assetTypeRegistry'
 import { DeskShell } from '@/pages/your-page/DeskShell'
+import { PortalCalculatorsTab } from '@/calculators/pages/PortalCalculatorsTab'
+import { itemsFromBusinessAssets } from '@/calculators/hooks/useCalculatorContext'
 import { buildBusinessValuesSummary } from '@/pages/your-page/buildValuesPaymentsSummary'
 import { ValuesPaymentsPanel } from '@/pages/your-page/ValuesPaymentsPanel'
 import {
@@ -75,10 +77,10 @@ function valueBasisLabel(basis: string): string {
 }
 
 /** Live desk tabs only — quotes/claims/comms stay hidden until commercial panels ship. */
-export type BusinessDeskTab = 'overview' | 'assets' | 'values' | 'requests'
+export type BusinessDeskTab = 'overview' | 'assets' | 'values' | 'requests' | 'calculators'
 
 function parseDeskTab(raw: string | null): BusinessDeskTab {
-  if (raw === 'assets' || raw === 'values' || raw === 'requests') return raw
+  if (raw === 'assets' || raw === 'values' || raw === 'requests' || raw === 'calculators') return raw
   return 'overview'
 }
 
@@ -782,6 +784,7 @@ export function BusinessPageView({
               { id: 'overview', label: 'Overview' },
               { id: 'assets', label: 'Assets & cover' },
               { id: 'values', label: 'Values & payments' },
+              { id: 'calculators', label: 'Calculators' },
               {
                 id: 'requests',
                 label: `Requests${dto.open_request_count ? ` (${dto.open_request_count})` : ''}`,
@@ -1319,6 +1322,16 @@ export function BusinessPageView({
             </>
           )}
         </section>
+      )}
+
+      {deskTab === 'calculators' && (
+        <PortalCalculatorsTab
+          items={itemsFromBusinessAssets(dto?.assets ?? [])}
+          category={basePath.startsWith('/demo') ? 'sample' : 'live'}
+          role="business"
+          initialCalculatorId="fleet-insurance"
+          readOnly={readOnly}
+        />
       )}
 
       {deskTab === 'values' && (

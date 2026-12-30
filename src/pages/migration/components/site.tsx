@@ -324,7 +324,7 @@ export function Post({ a }: { a: NewsCard }) {
         </div>
       </Link>
       <div className="post-share">
-        <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
+        <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} imageUrl={a.image_url} />
       </div>
     </article>
   )

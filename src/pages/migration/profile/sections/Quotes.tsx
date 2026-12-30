@@ -1,16 +1,19 @@
-import type { PendingQuote, ProfileActions, QuoteGroup } from '../types';
+import type { PendingQuote, PolicyDocument, ProfileActions, QuoteGroup } from '../types';
 import { COVER_IDS, COVER_NAMES } from '../options';
 import { formatDate, formatQuoteMoney, isValidQuote, QUOTE_VALID_DAYS, validUntil } from '../rules';
 import { SectionLink, Status, useAction, useProfile } from '../shared';
+import { RecordFiles } from './RecordFiles';
 
 interface Props {
   quotes: QuoteGroup[];
   pending?: PendingQuote[];
   onChange: (quotes: QuoteGroup[]) => void;
   actions: ProfileActions;
+  documents?: PolicyDocument[];
+  onDocuments?: (documents: PolicyDocument[]) => void;
 }
 
-export function Quotes({ quotes, pending = [], onChange, actions }: Props) {
+export function Quotes({ quotes, pending = [], onChange, actions, documents = [], onDocuments }: Props) {
   const { Link } = useProfile();
   const valid = quotes.filter((q) => isValidQuote(q));
   const waiting = pending.filter((p) => !valid.some((q) => q.cover === p.cover || q.cover === 'all-in-one'));
@@ -27,14 +30,17 @@ export function Quotes({ quotes, pending = [], onChange, actions }: Props) {
         </svg>
         <span>Quotes are valid for {QUOTE_VALID_DAYS} days. Only valid quotes are shown here. Personal details stay hidden.</span>
       </p>
-      {valid.map((group) => <Group key={group.id} group={group} actions={actions} onPicked={markPicked} />)}
+      {valid.map((group) => <Group key={group.id} group={group} actions={actions} onPicked={markPicked} documents={documents} onDocuments={onDocuments} />)}
       {waiting.map((row) => (
-        <section key={row.id} className="bcp-card bcp-card--padded bcp-quote-empty">
-          <div>
-            <h2>{COVER_NAMES[row.cover]}</h2>
-            <p className="bcp-muted">Your request is with BCovered. We will show insurer prices here when they are ready.</p>
+        <section key={row.id} className="bcp-card bcp-card--padded">
+          <div className="bcp-quote-empty">
+            <div>
+              <h2>{COVER_NAMES[row.cover]}</h2>
+              <p className="bcp-muted">Your request is with BCovered. We will show insurer prices here when they are ready.</p>
+            </div>
+            <SectionLink to="insured-items" className="bcp-button bcp-button--outline">Check details</SectionLink>
           </div>
-          <SectionLink to="insured-items" className="bcp-button bcp-button--outline">Check details</SectionLink>
+          <RecordFiles kind="quote" id={row.id} title="Files and mail for this quote request" documents={documents} onDocuments={onDocuments} />
         </section>
       ))}
       {missing.map((cover) => (
@@ -58,7 +64,7 @@ export function Quotes({ quotes, pending = [], onChange, actions }: Props) {
   );
 }
 
-function Group({ group, actions, onPicked }: { group: QuoteGroup; actions: ProfileActions; onPicked: (groupId: string, offerId: string) => void }) {
+function Group({ group, actions, onPicked, documents, onDocuments }: { group: QuoteGroup; actions: ProfileActions; onPicked: (groupId: string, offerId: string) => void; documents: PolicyDocument[]; onDocuments?: (documents: PolicyDocument[]) => void }) {
   const { busy, message, failed, run } = useAction();
   const picked = group.offers.filter((o) => o.picked).map((o) => o.insurer);
   const demo = Boolean(group.demo || group.demoLabel);
@@ -114,6 +120,7 @@ function Group({ group, actions, onPicked }: { group: QuoteGroup; actions: Profi
             : `${picked.join(' and ')} will call you to finalise your insurance.`
           : '')}
       />
+      <RecordFiles kind="quote" id={group.id} title="Files and mail for this quote" documents={documents} onDocuments={onDocuments} />
     </section>
   );
 }

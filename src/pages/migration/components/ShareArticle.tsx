@@ -6,7 +6,7 @@ import {
   emailShareHref,
   nativeShare,
   shareMessage,
-  whatsappShareHref,
+  shareOnWhatsApp,
 } from '../lib/shareArticle'
 
 export function ShareArticle({
@@ -14,15 +14,17 @@ export function ShareArticle({
   path,
   excerpt,
   text,
+  imageUrl,
   variant = 'site',
 }: {
   title: string
   path?: string
   excerpt?: string
   text?: string
+  imageUrl?: string | null
   variant?: 'site' | 'profile'
 }) {
-  const payload = articleSharePayload({ title, path, excerpt, text })
+  const payload = articleSharePayload({ title, path, excerpt, text, imageUrl })
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -62,9 +64,21 @@ export function ShareArticle({
     }
   }
 
+  const whatsapp = async () => {
+    try {
+      const result = await shareOnWhatsApp(payload)
+      if (result === 'cancelled') return
+      say(result === 'shared' ? 'Shared.' : 'WhatsApp opened.')
+      setOpen(false)
+    } catch {
+      say('WhatsApp could not open. Copy the link instead.')
+    }
+  }
+
   const more = async () => {
     try {
-      await nativeShare(payload)
+      const result = await nativeShare(payload)
+      if (result === 'cancelled') return
       say('Shared.')
       setOpen(false)
     } catch (err) {
@@ -87,12 +101,15 @@ export function ShareArticle({
       </button>
       {open && (
         <div id={menuId} className="share-article__menu" role="menu" aria-label={`Share ${payload.title}`}>
+          {payload.imageUrl && (
+            <img className="share-article__preview" src={payload.imageUrl} alt="" width={240} height={126} />
+          )}
           <button type="button" role="menuitem" onClick={() => void copy()}>
             {payload.url ? 'Copy link' : 'Copy post'}
           </button>
-          <a role="menuitem" href={whatsappShareHref(payload)} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
+          <button type="button" role="menuitem" onClick={() => void whatsapp()}>
             WhatsApp
-          </a>
+          </button>
           <a role="menuitem" href={emailShareHref(payload)} onClick={() => setOpen(false)}>
             Email
           </a>

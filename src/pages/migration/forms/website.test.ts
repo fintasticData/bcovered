@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
 import { chooseLook, composePrompt, directorInput, fallbackBrief, leftoverTitleWords, normaliseBrief, pickShot, SHOTS, thumbHeadline } from '../../../../supabase/functions/website-news-worker/imageRules'
-import { articleHref, headTags, NOT_FOUND_META, pageMeta, PAGES } from '../content/seo'
+import { articleCoverUrl, articleHref, articleMeta, headTags, NOT_FOUND_META, pageMeta, PAGES } from '../content/seo'
 import { articleSharePayload, articleShareUrl, emailShareHref, shareMessage, whatsappShareHref } from '../lib/shareArticle'
 import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
@@ -70,13 +70,18 @@ describe('website metadata and access', () => {
     expect(new Set(PAGES.map((p) => p.path)).size).toBe(PAGES.length)
     expect(headTags(NOT_FOUND_META)[0].attrs.content).toBe('noindex')
     expect(articleHref('/result/Articles/#A')).toBe('/result/Articles/%23A')
-    expect(articleShareUrl('/news/hail-season')).toBe('https://www.bcovered.co.za/news/hail-season')
-    expect(articleShareUrl('/result/Articles/#A')).toBe('https://www.bcovered.co.za/result/Articles/%23A')
-    const share = articleSharePayload({ title: 'Hail season', excerpt: 'Protect your car.', path: '/news/hail-season' })
-    expect(share.url).toBe('https://www.bcovered.co.za/news/hail-season')
-    expect(shareMessage(share)).toContain('https://www.bcovered.co.za/news/hail-season')
+    expect(articleShareUrl('/news/hail-season')).toBe('https://bcovered.vercel.app/news/hail-season')
+    expect(articleShareUrl('/result/Articles/#A')).toBe('https://bcovered.vercel.app/result/Articles/%23A')
+    const share = articleSharePayload({ title: 'Hail season', excerpt: 'Protect your car.', path: '/news/hail-season', imageUrl: 'https://example.com/hail.webp' })
+    expect(share.url).toBe('https://bcovered.vercel.app/news/hail-season')
+    expect(share.imageUrl).toBe('https://bcovered.vercel.app/api/share-cover?path=%2Fnews%2Fhail-season')
+    expect(shareMessage(share)).toContain('https://bcovered.vercel.app/news/hail-season')
     expect(whatsappShareHref(share)).toContain('wa.me')
     expect(emailShareHref(share)).toContain('mailto:')
+    const meta = articleMeta({ path: '/news/hail-season', title: 'Hail season', excerpt: 'Protect your car.', image_url: 'https://example.com/hail.webp', published_at: '2026-12-30T00:00:00Z' })
+    expect(meta.image).toBe(articleCoverUrl('/news/hail-season'))
+    expect(headTags(meta).some((t) => t.attrs.property === 'og:url' && t.attrs.content === 'https://bcovered.vercel.app/news/hail-season')).toBe(true)
+    expect(headTags(meta).some((t) => t.attrs.property === 'og:image' && t.attrs.content === meta.image)).toBe(true)
     expect(pageMeta('/account/quotes')?.title).toBe('Profile | BCovered')
     expect(pageMeta('/account/mail')?.noindex).toBe(true)
     expect(pageMeta('/account/community')?.title).toBe('Profile | BCovered')

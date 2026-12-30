@@ -54,6 +54,7 @@ export const PAGES: PageMeta[] = [
   page('/pi', 'Personal Information | BCovered', 'The BCovered adheres to all regulations and guarantees that none of your information will be used unlawfully or unethically'),
   page('/terms', 'Terms & Conditions | BCovered', 'Read the full BCovered terms and conditions. This page lays out all the provisions and policies related to this website.'),
   page('/sitemap', 'Sitemap | BCovered', 'Every page on the BCovered website.'),
+  page('/calculators', 'Calculators | BCovered', 'Illustrative insurance and money calculators from BCovered.'),
   page('/account', 'Profile | BCovered', 'Your BCovered profile, quotes and policy documents.', { noindex: true }),
 ]
 
@@ -64,9 +65,15 @@ export const pageMeta = (path: string) => {
   return PAGES.find((p) => p.path === clean) ?? (clean.startsWith('/account/') ? PAGES.find((p) => p.path === '/account') : undefined) ?? (clean.startsWith('/pets/') ? PAGES.find((p) => p.path === '/pets') : undefined)
 }
 
+/** Same-origin JPEG so WhatsApp and other crawlers can fetch the article picture. */
+export function articleCoverUrl(path: string) {
+  const clean = path.startsWith('/') ? path : `/${path}`
+  return `${SITE_ORIGIN}/api/share-cover?path=${encodeURIComponent(clean)}`
+}
+
 export function articleMeta(a: { path: string; title: string; excerpt: string; image_url: string | null; published_at: string | null; updated_at?: string }): PageMeta {
   const url = abs(articleHref(a.path))
-  const image = a.image_url || websiteImage('share.png')
+  const image = a.path ? articleCoverUrl(a.path) : (a.image_url || websiteImage('share.png'))
   return {
     path: articleHref(a.path),
     title: `${a.title} | BCovered`,
@@ -105,6 +112,15 @@ export function headTags(m: PageMeta): HeadTag[] {
     { tag: 'meta', attrs: { property: 'og:description', content: m.description } },
     { tag: 'meta', attrs: { property: 'og:url', content: url } },
     { tag: 'meta', attrs: { property: 'og:image', content: m.image ?? websiteImage('share.png') } },
+    { tag: 'meta', attrs: { property: 'og:image:secure_url', content: m.image ?? websiteImage('share.png') } },
+    ...(m.type === 'article'
+      ? [
+          { tag: 'meta' as const, attrs: { property: 'og:image:type', content: 'image/jpeg' } },
+          { tag: 'meta' as const, attrs: { property: 'og:image:width', content: '1200' } },
+          { tag: 'meta' as const, attrs: { property: 'og:image:height', content: '630' } },
+        ]
+      : []),
     { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+    { tag: 'meta', attrs: { name: 'twitter:image', content: m.image ?? websiteImage('share.png') } },
   ]
 }

@@ -2,8 +2,10 @@ export type SectionId =
   | 'front'
   | 'details'
   | 'inbox'
+  | 'chats'
   | 'community'
   | 'insured-items'
+  | 'calculators'
   | 'quotes'
   | 'documents'
   | 'settings';
@@ -63,6 +65,7 @@ export interface InboxMessage {
   filedFrom?: 'inbox' | 'sent' | null;
   replyable?: boolean;
   threadId?: string;
+  attachments?: { id: string; fileName: string; sizeBytes: number; mimeType?: string | null }[];
   /** Optional button that opens another profile section. */
   action?: { label: string; section: SectionId };
 }

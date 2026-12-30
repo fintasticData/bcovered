@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import type { InboxMessage, ProfileActions } from '../types';
+import type { InboxMessage, PolicyDocument, ProfileActions } from '../types';
+import { ACCEPTED_FILES, fileProblem, formatSize } from '../rules';
+import {
+  attachMailDocuments,
+  findOwnSentMessage,
+  linkRecord,
+  listMailAttachments,
+  loadLinkTargets,
+  openMailAttachment,
+  saveMailAttachment,
+  uploadProfileFiles,
+  type LinkTargets,
+  type RecordKind,
+} from '../attachments';
+import { RecordLinkBar } from './RecordFiles';
 import { AvaIcon, ComposeIcon, CreatePostIcon, SectionLink, Status, useAction, useProfile } from '../shared';
 import { Community } from './Community';
 import { ProfileAvaChat } from './ProfileAvaChat';
@@ -32,6 +46,8 @@ interface Props {
   startTab?: MailTab;
   startFolderId?: string;
   mailAlerts?: boolean;
+  documents?: PolicyDocument[];
+  onDocuments?: (documents: PolicyDocument[]) => void;
 }
 
 const ZA = 'Africa/Johannesburg';
@@ -125,6 +141,7 @@ function notifyUnreadChanged() {
 
 export function Inbox({
   messages, onChange, actions, canPublish = false, startTab = 'inbox', startFolderId, mailAlerts = true,
+  documents = [], onDocuments,
 }: Props) {
   const { Link, basePath, navigate } = useProfile();
   const mail = useAction();
@@ -152,9 +169,24 @@ export function Inbox({
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pickedDocs, setPickedDocs] = useState<string[]>([]);
+  const [linkKind, setLinkKind] = useState<RecordKind | ''>('');
+  const [linkId, setLinkId] = useState('');
+  const [targets, setTargets] = useState<LinkTargets | null>(null);
+
+  const withAttachments = async (all: InboxMessage[]) => {
+    const files = await listMailAttachments(all.map((m) => m.id)).catch(() => []);
+    return all.map((m) => ({
+      ...m,
+      attachments: files.filter((file) => file.messageId === m.id).map((file) => ({
+        id: file.id, fileName: file.fileName, sizeBytes: file.sizeBytes, mimeType: file.mimeType,
+      })),
+    }));
+  };
 
   const reload = async (box: Mailbox) => {
-    const all = (await listAllMessages(box)).map(fromMail);
+    const all = await withAttachments((await listAllMessages(box)).map(fromMail));
     setRows(all);
     onChange(all.filter((m) => (m.folder ?? 'inbox') === 'inbox'));
     setFolders(await listMailFolders());
@@ -186,6 +218,11 @@ export function Inbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!compose) return;
+    void loadLinkTargets().then(setTargets).catch(() => undefined);
+  }, [compose]);
+
   const visible = useMemo(() => {
     if (tab === 'sent') return rows.filter((m) => (m.folder ?? 'inbox') === 'sent');
     if (tab === 'archive') return rows.filter((m) => m.folder === 'archive');
@@ -215,6 +252,10 @@ export function Inbox({
     setBody('');
     setCategory('general');
     setComposeKind('new');
+    setPendingFiles([]);
+    setPickedDocs([]);
+    setLinkKind('');
+    setLinkId('');
   };
 
   const toggle = (message: InboxMessage) => {
@@ -259,11 +300,33 @@ export function Inbox({
       mail.say('Add at least one person in To.', true);
       return;
     }
-    const ok = await mail.run(
-      () => sendMail(mailbox, { to, cc, subject, body, category }),
-      'Message sent.',
-      'The message could not be sent.',
-    );
+    const problems = pendingFiles.map(fileProblem).filter((p): p is string => p !== null);
+    if (problems.length) {
+      mail.say(problems.join(' '), true);
+      return;
+    }
+    if (pendingFiles.length + pickedDocs.length > 5) {
+      mail.say('You can attach up to 5 files.', true);
+      return;
+    }
+    if (linkKind && !linkId) {
+      mail.say('Choose the item, quote or policy to link.', true);
+      return;
+    }
+    let sourceId = '';
+    const ok = await mail.run(async () => {
+      const sent = await sendMail(mailbox, { to, cc, subject, body, category });
+      sourceId = sent.sourceMessageId;
+      const uploaded = pendingFiles.length ? await uploadProfileFiles(pendingFiles, false) : [];
+      if (uploaded.length) onDocuments?.([...uploaded, ...documents]);
+      const documentIds = [...pickedDocs, ...uploaded.map((doc) => doc.id)];
+      if (documentIds.length) await attachMailDocuments(sourceId, documentIds);
+      if (linkKind && linkId && sourceId) {
+        const sentId = await findOwnSentMessage(sourceId);
+        if (sentId) await linkRecord('mail', sentId, linkKind, linkId);
+        for (const docId of documentIds) await linkRecord('document', docId, linkKind, linkId);
+      }
+    }, pendingFiles.length || pickedDocs.length ? 'Message sent with attachments.' : 'Message sent.', 'The message could not be sent.');
     if (!ok) return;
     setCompose(false);
     resetCompose();
@@ -549,6 +612,79 @@ export function Inbox({
               <label htmlFor="mail-body">Message</label>
               <textarea id="mail-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} required />
             </div>
+            <div className="bcp-field">
+              <label htmlFor="mail-files">Attachments</label>
+              <input
+                id="mail-files"
+                type="file"
+                multiple
+                accept={ACCEPTED_FILES}
+                onChange={(e) => {
+                  const next = Array.from(e.target.files ?? []);
+                  e.target.value = '';
+                  setPendingFiles((current) => [...current, ...next].slice(0, 5));
+                }}
+              />
+              <p className="bcp-muted">PDF, JPG or PNG, up to 10 MB each. You can also attach a file already saved on your profile.</p>
+              {documents.length > 0 && (
+                <label className="bcp-mailbox-move">
+                  <span className="bcp-visually-hidden">Attach a saved file</span>
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      if (id && !pickedDocs.includes(id)) setPickedDocs((current) => [...current, id].slice(0, 5));
+                    }}
+                  >
+                    <option value="">Attach a saved file</option>
+                    {documents.filter((doc) => !pickedDocs.includes(doc.id)).map((doc) => (
+                      <option key={doc.id} value={doc.id}>{doc.fileName}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {(pendingFiles.length > 0 || pickedDocs.length > 0) && (
+                <ul className="bcp-attach-list">
+                  {pendingFiles.map((file, index) => (
+                    <li key={`${file.name}-${index}`}>
+                      <span>{file.name}</span>
+                      <span className="bcp-muted">{formatSize(file.size)}</span>
+                      <button type="button" className="bcp-textbutton" onClick={() => setPendingFiles((current) => current.filter((_, i) => i !== index))}>Remove</button>
+                    </li>
+                  ))}
+                  {pickedDocs.map((id) => {
+                    const doc = documents.find((row) => row.id === id);
+                    return (
+                      <li key={id}>
+                        <span>{doc?.fileName ?? 'Saved file'}</span>
+                        <button type="button" className="bcp-textbutton" onClick={() => setPickedDocs((current) => current.filter((item) => item !== id))}>Remove</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            <div className="bcp-field">
+              <label htmlFor="mail-link-kind">Link to a record</label>
+              <select
+                id="mail-link-kind"
+                value={linkKind}
+                onChange={(e) => { setLinkKind(e.target.value as RecordKind | ''); setLinkId(''); }}
+              >
+                <option value="">Do not link</option>
+                <option value="item">Item</option>
+                <option value="quote">Quote</option>
+                <option value="policy">Policy</option>
+              </select>
+              {linkKind && (
+                <select aria-label="Record to link" value={linkId} onChange={(e) => setLinkId(e.target.value)}>
+                  <option value="">Choose one</option>
+                  {(linkKind === 'item' ? targets?.items : linkKind === 'quote' ? targets?.quotes : targets?.policies)?.map((row) => (
+                    <option key={row.id} value={row.id}>{row.label}</option>
+                  ))}
+                </select>
+              )}
+            </div>
             <div className="bcp-actions">
               <button type="submit" className="bcp-button bcp-button--primary" disabled={mail.busy || !mailbox}>Send</button>
               <button type="button" className="bcp-button bcp-button--outline" onClick={() => { setCompose(false); resetCompose(); }}>Cancel</button>
@@ -666,7 +802,7 @@ export function Inbox({
                             <span className="bcp-mailrow__who">{who}</span>
                             <time dateTime={m.sentAt}>{formatMailListWhen(m.sentAt)}</time>
                           </span>
-                          <span className="bcp-message__title">{m.title}</span>
+                          <span className="bcp-message__title">{m.title}{m.attachments?.length ? <span className="bcp-mail-clip"> · {m.attachments.length} file{m.attachments.length === 1 ? '' : 's'}</span> : null}</span>
                           {!open && <span className="bcp-mailrow__snippet">{preview(m.snippet || m.body)}</span>}
                           {unreadRow && <span className="bcp-visually-hidden">unread</span>}
                         </span>
@@ -699,6 +835,28 @@ export function Inbox({
                           </div>
                         </dl>
                         <p className="bcp-mailread__body">{m.body}</p>
+                        {m.attachments?.length ? (
+                          <ul className="bcp-attach-list" aria-label="Attachments">
+                            {m.attachments.map((file) => (
+                              <li key={file.id}>
+                                <button type="button" className="bcp-textbutton" onClick={() => void openMailAttachment(file.id).catch((err: Error) => mail.say(err.message, true))}>{file.fileName}</button>
+                                <span className="bcp-muted">{formatSize(file.sizeBytes)}</span>
+                                <button
+                                  type="button"
+                                  className="bcp-textbutton"
+                                  disabled={mail.busy}
+                                  onClick={() => void mail.run(async () => {
+                                    const saved = await saveMailAttachment(file.id);
+                                    onDocuments?.([saved, ...documents.filter((doc) => doc.id !== saved.id)]);
+                                  }, `${file.fileName} saved to your files.`)}
+                                >
+                                  Save to my files
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {open && <RecordLinkBar sourceKind="mail" sourceId={m.id} />}
                         <div className="bcp-actions">
                           {(tab === 'inbox' || tab === 'archive' || tab === 'folder') && m.replyable && m.filedFrom !== 'sent' && m.folder !== 'sent' && (
                             <button type="button" className="bcp-button" onClick={() => startReply(m)}>Reply</button>

@@ -157,6 +157,7 @@ const MigrationBusinessRisksPage = lazy(() => import('./pages/migration/Business
 const MigrationFleetWorkspacePage = lazy(() => import('./pages/migration/FleetWorkspacePage'))
 const MigrationSignInPage = lazy(() => import('./pages/migration/SignInPage'))
 const MigrationAccountPage = lazy(() => import('./pages/migration/ProfileAccountPage'))
+const CalculatorLibraryPage = lazy(() => import('./calculators/pages/CalculatorLibraryPage'))
 const DeskMailPage = lazy(() => import('./pages/migration/admin/DeskMailPage'))
 const ProfileOpsPage = lazy(() => import('./pages/migration/admin/ProfileOpsPage'))
 const MigrationAccessPage = lazy(() => import('./pages/migration/AccessPage'))
@@ -382,6 +383,7 @@ export default function App() {
           <Route path="business" element={<MigrationBusinessPage />} />
           <Route path="business/fleet" element={<MigrationFleetWorkspacePage />} />
           <Route path="business/risks" element={<MigrationBusinessRisksPage />} />
+          <Route path="calculators" element={<CalculatorLibraryPage />} />
           <Route path="sign-in" element={<MigrationSignInPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
@@ -389,8 +391,10 @@ export default function App() {
             <Route index element={null} />
             <Route path="details" element={null} />
             <Route path="inbox" element={null} />
+            <Route path="chats" element={null} />
             <Route path="community" element={null} />
             <Route path="insured-items" element={null} />
+            <Route path="calculators" element={null} />
             <Route path="quotes" element={null} />
             <Route path="documents" element={null} />
             <Route path="settings" element={null} />

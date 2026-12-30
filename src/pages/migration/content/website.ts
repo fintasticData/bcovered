@@ -1,6 +1,6 @@
 /** Content of the approved BCovered public website redesign. */
 
-export const SITE_ORIGIN = 'https://www.bcovered.co.za'
+export const SITE_ORIGIN = 'https://bcovered.vercel.app'
 export const QUOTE_LINK = '/car-insurance#quote-form'
 export const SUPPORT_EMAIL = 'support@bcovered.co.za'
 export const WHATSAPP =

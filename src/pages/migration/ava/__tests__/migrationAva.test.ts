@@ -269,6 +269,23 @@ describe('Migration turn + selection', () => {
     expect(coverageCounts(broker).total).toBeGreaterThan(5)
   })
 
+  it('runs the Fortuner annual premium calculator without inventing a vehicle value', () => {
+    const out = migrationTurn({
+      text: 'What will my Fortuner premium cost annually?',
+      category: 'sample',
+      context: {},
+      threadId: 'thread-calc',
+      role: 'customer',
+      actorName: 'Naledi',
+      actorUserId: 'cust-naledi',
+      tenantScope: 'sample-tenant',
+      selected: null,
+      displayedOrder: [],
+    })
+    expect(out).not.toBeNull()
+    expect(out!.reply).toMatch(/22[\s,]?680|R22/)
+  })
+
   it('runs Polo compare turn into an object descriptor', () => {
     const out = migrationTurn({
       text: 'My premium went up. What changed on my Polo?',

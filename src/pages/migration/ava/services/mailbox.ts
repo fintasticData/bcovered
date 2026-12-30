@@ -186,7 +186,7 @@ export function directoryQuery(query: string): string {
   return (parts[parts.length - 1] ?? '').trim()
 }
 
-/** App-member address book, including the signed-in person. An empty query lists members for the dropdown. */
+/** App-member address book. Type at least two characters to search people in your organisation. */
 export async function searchMembers(query: string): Promise<MemberAddress[]> {
   if (!supabase || !useDatabase()) return []
   const { data, error } = await supabase.rpc('mailbox_directory', { p_query: directoryQuery(query) })
@@ -226,7 +226,7 @@ export async function deleteDraft(mailbox: Mailbox, draftId: string): Promise<vo
 }
 
 /** Delivers to app-member mailboxes only; the database rejects any non-member address. */
-export async function sendMail(mailbox: Mailbox, mail: OutgoingMail): Promise<{ delivered: number }> {
+export async function sendMail(mailbox: Mailbox, mail: OutgoingMail): Promise<{ delivered: number; sourceMessageId: string }> {
   const db = requireDatabase(mailbox)
   const { data, error } = await db.rpc('mailbox_send', {
     p_to: mail.to,
@@ -237,7 +237,8 @@ export async function sendMail(mailbox: Mailbox, mail: OutgoingMail): Promise<{ 
     p_draft_id: mail.draftId ?? null,
   })
   if (error) throw new Error(error.message)
-  return { delivered: Number((data as { delivered?: number }).delivered ?? 0) }
+  const row = data as { delivered?: number; source_message_id?: string }
+  return { delivered: Number(row.delivered ?? 0), sourceMessageId: String(row.source_message_id ?? '') }
 }
 
 export const MEMBER_DOMAIN = '@mail.bcovered.co.za'

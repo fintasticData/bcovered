@@ -51,11 +51,13 @@ import { ValuesPaymentsPanel } from '@/pages/your-page/ValuesPaymentsPanel'
 import { useBfTransactions } from '@/copilot/brokerFinancialsApi'
 import { usePolicyPaymentRows } from '@/pages/your-page/usePolicyPaymentRows'
 import { CustomerDocumentsPanel } from '@/broker/documents/CustomerDocumentsPanel'
+import { ItemCalculateSlideout } from '@/calculators/components/ItemCalculateSlideout'
+import { PortalCalculatorsTab } from '@/calculators/pages/PortalCalculatorsTab'
 
-export type CustomerDeskTab = 'items' | 'values' | 'quotes' | 'claims' | 'comms' | 'documents'
+export type CustomerDeskTab = 'items' | 'values' | 'quotes' | 'claims' | 'comms' | 'documents' | 'calculators'
 
 function parseDeskTab(raw: string | null): CustomerDeskTab {
-  if (raw === 'values' || raw === 'quotes' || raw === 'claims' || raw === 'comms' || raw === 'documents') return raw
+  if (raw === 'values' || raw === 'quotes' || raw === 'claims' || raw === 'comms' || raw === 'documents' || raw === 'calculators') return raw
   return 'items'
 }
 
@@ -145,6 +147,7 @@ export function YourPageView({
   const [quoteNotes, setQuoteNotes] = useState('')
   const [claimOpen, setClaimOpen] = useState(false)
   const [claimTarget, setClaimTarget] = useState<ReportClaimTarget | null>(null)
+  const [calcItems, setCalcItems] = useState<CustomerPageItem[]>([])
   const [selected, setSelected] = useState<CustomerPageItem | null>(null)
   const [detailTab, setDetailTab] = useState('overview')
   /** Classic (and Fintastic deep-dive) use the slide-out; Fintastic hub lives in the main workspace. */
@@ -478,6 +481,7 @@ export function YourPageView({
         : undefined,
       onRequestQuote: readOnly ? undefined : (row) => openQuoteFor(row),
       onReportClaim: readOnly ? undefined : (row) => openReportClaim(row),
+      onCalculate: (row) => setCalcItems([row]),
     })
 
   const columns = useMemo<ColumnDef<CustomerPageItem, unknown>[]>(() => {
@@ -902,6 +906,7 @@ export function YourPageView({
           : [
               { id: 'items', label: 'Items & cover' },
               { id: 'values', label: 'Values & payments' },
+              { id: 'calculators', label: 'Calculators' },
               { id: 'quotes', label: 'Quotes' },
               { id: 'claims', label: 'Claims' },
               { id: 'documents', label: 'My documents' },
@@ -926,6 +931,10 @@ export function YourPageView({
           : null
       }
     >
+      {deskTab === 'calculators' && dto && (
+        <PortalCalculatorsTab items={dto.items} category={category} readOnly={readOnly} />
+      )}
+
       {deskTab === 'values' && (
         <ValuesPaymentsPanel
           summary={buildPersonalValuesSummary(dto, {
@@ -1235,56 +1244,64 @@ export function YourPageView({
               )}
             </div>
           }
-          bulkActions={
-            readOnly
-              ? undefined
-              : (rows, clear) => (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-navy-700">{rows.length} selected</span>
-                    <Button
-                      size="sm"
-                      variant="accent"
-                      onClick={() => {
-                        setQuotePreselect(rows.map((r) => r.id))
-                        setQuoteOpen(true)
-                        clear()
-                      }}
-                    >
-                      <Plus /> Get a quote
-                    </Button>
-                    {askAva && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          askAva({
-                            itemIds: rows.map((r) => r.id),
-                            label: rows.length === 1 ? rows[0]!.display_label : `${rows.length} selected`,
-                          })
-                          clear()
-                        }}
-                      >
-                        <MessageSquare /> Ask Ava
-                      </Button>
-                    )}
-                    {rows.every((r) => itemStatus(r) === 'covered' && r.policy_id) && rows[0] && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          openReportClaim(rows[0])
-                          clear()
-                        }}
-                      >
-                        <ShieldAlert /> Report claim
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={clear}>
-                      Clear
-                    </Button>
-                  </div>
-                )
-          }
+          bulkActions={(rows, clear) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-navy-700">{rows.length} selected</span>
+              {!readOnly && (
+                <Button
+                  size="sm"
+                  variant="accent"
+                  onClick={() => {
+                    setQuotePreselect(rows.map((r) => r.id))
+                    setQuoteOpen(true)
+                    clear()
+                  }}
+                >
+                  <Plus /> Get a quote
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setCalcItems(rows)
+                  clear()
+                }}
+              >
+                Calculate · {rows.length} selected
+              </Button>
+              {!readOnly && askAva && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    askAva({
+                      itemIds: rows.map((r) => r.id),
+                      label: rows.length === 1 ? rows[0]!.display_label : `${rows.length} selected`,
+                    })
+                    clear()
+                  }}
+                >
+                  <MessageSquare /> Ask Ava
+                </Button>
+              )}
+              {!readOnly && rows.every((r) => itemStatus(r) === 'covered' && r.policy_id) && rows[0] && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    openReportClaim(rows[0])
+                    clear()
+                  }}
+                >
+                  <ShieldAlert /> Report claim
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={clear}>
+                Clear
+              </Button>
+            </div>
+          )}
           mobileCard={(row, sel) => {
             const status = itemStatus(row)
             const open = selected?.id === row.id
@@ -1443,6 +1460,14 @@ export function YourPageView({
           setQuoteOpen(true)
           onRefresh?.()
         }}
+      />
+
+      <ItemCalculateSlideout
+        open={calcItems.length > 0}
+        onClose={() => setCalcItems([])}
+        items={calcItems}
+        category={category}
+        readOnly={readOnly}
       />
 
       {!readOnly && !isFintastic && (

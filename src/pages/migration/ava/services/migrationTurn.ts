@@ -55,6 +55,7 @@ import {
 import { openView, type OpenViewSource, type PendingActivity } from './openView'
 import type { ViewDomain } from './leadsBook'
 import { isClientOverviewIntent, queryClientOverview } from './clientOverview'
+import { runCalculatorUtterance } from '@/calculators/ava'
 
 export interface MigrationTurnInput {
   text: string
@@ -199,6 +200,30 @@ export function migrationTurn(input: MigrationTurnInput): MigrationTurnOutput | 
       clearPending: viewed.clearPending,
       setPending: viewed.setPending,
       modelUsed: viewed.modelUsed,
+    }
+  }
+
+  const calculatorTurn = runCalculatorUtterance({
+    text,
+    role: input.role,
+    category,
+    confirm: /yes,? save this calculation|yes,? share this calculation/i.test(text),
+  })
+  if (calculatorTurn) {
+    const { result, correlation_id } = runTool(input, calculatorTurn.capability, () => calculatorTurn)
+    return {
+      copilot: 'ava',
+      category,
+      reply: result.reply,
+      steps: [step({ clause: text, status: result.needsConfirmation ? 'needs_input' : 'retrieved', title: 'Calculator', summary: result.reply }, category)],
+      context: input.context,
+      objects: [],
+      actions: result.needsConfirmation
+        ? [{ id: 'confirm-calc', label: result.needsConfirmation === 'save' ? 'Confirm save' : 'Confirm share', tool: calculatorTurn.capability }]
+        : [{ id: 'open-calculators', label: 'Open calculators', tool: 'calculators.list' }],
+      selected: input.selected,
+      displayedOrder: input.displayedOrder,
+      correlation_id,
     }
   }
 

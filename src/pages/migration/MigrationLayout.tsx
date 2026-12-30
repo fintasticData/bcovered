@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { documentTitleFor, SYSTEMS } from '@/lib/routes'
 import { CookieBanner } from './components/CookieBanner'
+import { ChatDock } from './profile/chat/ChatDock'
 import { MigrationFooter } from './components/MigrationFooter'
 import { DESKTOP_NAV, MigrationHeader } from './components/MigrationHeader'
 import { Icon } from './components/site'
@@ -121,6 +122,7 @@ export default function MigrationLayout() {
           </a>
         </div>
         {cookie && <CookieBanner onAccept={acceptCookies} />}
+        <ChatDock />
       </div>
     </div>
   )

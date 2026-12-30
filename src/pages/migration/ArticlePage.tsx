@@ -88,7 +88,7 @@ function Article({ a }: { a: NewsArticle }) {
                 <span className="story-cat">{p.category}</span>
                 {a.published_at && <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>}
                 <span><Icon name="clock" /> {p.read_minutes} min read</span>
-                <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
+                <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} imageUrl={a.image_url} />
               </div>
               <h1 tabIndex={-1}>{a.title}</h1>
               {p.big_picture && (
@@ -227,7 +227,7 @@ function Article({ a }: { a: NewsArticle }) {
             </aside>
           )}
           <div className="story-share">
-            <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
+            <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} imageUrl={a.image_url} />
           </div>
           <p className="note">This article is general information and is not financial advice.</p>
         </div>

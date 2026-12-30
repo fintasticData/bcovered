@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { ProfileData, SectionId } from '../types';
+import { loadChatUnread } from '../chat/api';
 import { isValidQuote } from '../rules';
 import { CoverRings } from './CoverRings';
 import { Arrow, SectionLink, useProfile } from '../shared';
@@ -6,6 +8,14 @@ import { Arrow, SectionLink, useProfile } from '../shared';
 export function FrontPage({ data, onSignOut, extraLinks }: { data: ProfileData; onSignOut: () => void; extraLinks?: { href: string; label: string }[] }) {
   const { assetPath, Link } = useProfile();
   const unreadCount = data.messages.filter((m) => !m.read).length;
+  const [chatUnread, setChatUnread] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const refresh = () => { loadChatUnread().then((n) => { if (live) setChatUnread(n); }).catch(() => undefined); };
+    refresh();
+    window.addEventListener('bcp-chat-unread-changed', refresh);
+    return () => { live = false; window.removeEventListener('bcp-chat-unread-changed', refresh); };
+  }, []);
   const unreadAlert = data.notifications.mailAlerts !== false && unreadCount > 0;
   const quotes = data.quotes.filter((q) => isValidQuote(q)).length;
   const pending = data.pending.length;
@@ -23,8 +33,10 @@ export function FrontPage({ data, onSignOut, extraLinks }: { data: ProfileData; 
   const tiles: { id: SectionId; title: string; line: string; icon: string; alert?: boolean }[] = [
     { id: 'details', title: 'Profile', line: identity, icon: 'icon-profile.png' },
     { id: 'inbox', title: 'Inbox', line: unreadCount ? `${unreadCount} unread` : 'All read', icon: 'icon-inbox.svg', alert: unreadAlert },
+    { id: 'chats', title: 'Chats', line: chatUnread ? `${chatUnread} unread` : 'Broker, groups and claims', icon: 'icon-inbox.svg', alert: chatUnread > 0 },
     { id: 'community', title: 'Community', line: data.latestCommunity || 'News, promotions and updates', icon: 'icon-inbox.svg' },
     { id: 'insured-items', title: 'My items', line: itemsLine, icon: 'icon-insured-items.png' },
+    { id: 'calculators', title: 'Calculators', line: 'Premium, cover and value tools', icon: 'icon-quotes.png' },
     { id: 'quotes', title: 'Quotes', line: quotes ? 'Quotes ready to compare' : pending ? 'Request with BCovered' : 'No valid quotes', icon: 'icon-quotes.png' },
     { id: 'documents', title: 'Policy documents', line: docs === 1 ? '1 document saved' : `${docs} documents saved`, icon: 'icon-policy-documents.png' },
     { id: 'settings', title: 'Settings', line: 'Password and notifications', icon: 'icon-settings.svg' },

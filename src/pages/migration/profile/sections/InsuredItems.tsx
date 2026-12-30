@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Answers, CoverId, PolicyMode, ProfileActions, ProfileItem, ProfileItemType, VehicleCatalogue } from '../types';
+import type { Answers, CoverId, PolicyDocument, PolicyMode, ProfileActions, ProfileItem, ProfileItemType, VehicleCatalogue } from '../types';
+import { RecordFiles } from './RecordFiles';
 import {
   BUILDING_FIELDS, CONTENTS_FIELDS, COVER_IDS, COVER_NAMES, HOME_FIELDS, VEHICLE_FIELDS, vehicleYears,
 } from '../options';
@@ -16,6 +17,8 @@ interface Props {
   /** Opens this cover first and moves to it. */
   cover?: string;
   allInOneVisible?: boolean;
+  documents?: PolicyDocument[];
+  onDocuments?: (documents: PolicyDocument[]) => void;
 }
 
 const VEHICLE_CHAIN = ['vehicleYear', 'vehicleMake', 'vehicleModel', 'vehicleVariant'];
@@ -115,9 +118,9 @@ function useOptions(key: string, load: (() => Promise<string[]>) | null) {
   return state.key === key ? state : { key, options: [] as string[], failed: false, loading: Boolean(load) };
 }
 
-export function InsuredItems({ answers, items, onChange, onItems, actions, catalogue, cover, allInOneVisible = true }: Props) {
+export function InsuredItems({ answers, items, onChange, onItems, actions, catalogue, cover, allInOneVisible = true, documents = [], onDocuments }: Props) {
   const startCover = COVER_IDS.find((id) => id === cover);
-  const { assetPath, petHref, Link } = useProfile();
+  const { assetPath, petHref, Link, basePath } = useProfile();
   const [mode, setMode] = useState<PolicyMode>('separate');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Answers>({});
@@ -392,11 +395,19 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
                         Compare quotes again
                       </button>
                     )}
+                    <Link href={`${basePath}/calculators?item=${selected.id}`} className="bcp-button bcp-button--outline">Calculate</Link>
                     <button type="button" className="bcp-button bcp-button--outline" disabled={saveAction.busy} onClick={saveSelected}>Save details</button>
                     <Status message={saveAction.message} failed={saveAction.failed} />
                   </div>
                 </>
               )}
+              <RecordFiles
+                kind="item"
+                id={selected.id}
+                title={`Files and mail for ${displayLabel(selected)}`}
+                documents={documents}
+                onDocuments={onDocuments}
+              />
             </>
           ) : (
             <>

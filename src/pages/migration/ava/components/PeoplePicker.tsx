@@ -126,7 +126,7 @@ export function PeoplePicker({
       {hint && <p className={profile ? 'bcp-muted' : 'ava-mail-hint'}>{hint}</p>}
       <ul id={`${id}-list`} className={profile ? 'bcp-people__list' : 'ava-mail-matches'} role="listbox" aria-multiselectable="true" aria-label={`${label} matches`}>
         {!ready && <li className={profile ? 'bcp-muted' : 'ava-mail-hint'}>Loading people…</li>}
-        {ready && visible.length === 0 && <li className={profile ? 'bcp-muted' : 'ava-mail-hint'}>No people match this search</li>}
+        {ready && visible.length === 0 && <li className={profile ? 'bcp-muted' : 'ava-mail-hint'}>{directoryQuery(query).length < 2 ? 'Type at least two letters of a name to search' : 'No people match this search'}</li>}
         {visible.map((m) => {
           const checked = selected.includes(m.address)
           return (

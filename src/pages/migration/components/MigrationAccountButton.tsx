@@ -17,6 +17,7 @@ function useAccountLinks() {
   const { access, links } = useRestrictedLinks()
   const items = [
     { to: `${ACCOUNT}/inbox`, label: 'Inbox', icon: Inbox },
+    { to: `${ACCOUNT}/chats`, label: 'Chats', icon: Inbox },
     { to: ACCOUNT, label: 'Account', icon: UserRound },
     { to: `${ACCOUNT}/settings`, label: 'Change password', icon: KeyRound },
     { to: APP_BASE, label: 'My App', icon: AppWindow },

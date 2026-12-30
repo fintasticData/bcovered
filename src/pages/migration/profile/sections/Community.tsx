@@ -128,7 +128,7 @@ export function Community({
             <div className="bcp-actions">
               <button type="button" className="bcp-textbutton" onClick={() => setOpenId(open ? null : post.id)}>{open ? 'Show less' : 'Read more'}</button>
               {post.newsPath && <Link href={post.newsPath} className="bcp-button bcp-button--outline">Open news article</Link>}
-              <ShareArticle title={post.title} path={post.newsPath} excerpt={post.body} text={post.body} variant="profile" />
+              <ShareArticle title={post.title} path={post.newsPath} excerpt={post.body} text={post.body} imageUrl={post.imageUrl} variant="profile" />
             </div>
           </article>
         );

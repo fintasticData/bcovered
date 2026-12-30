@@ -1,4 +1,5 @@
 /* BCovered profile. Every class starts with "bcp" so nothing leaks into the rest of the site. */
+.bcp-body { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 .bcp {
   --bcp-ink: var(--ink, #1d2a4d);
   --bcp-navy: var(--navy, #243665);
@@ -47,7 +48,7 @@
 .bcp .bcp-banner p { max-width: 560px; margin: 0 auto; padding: 0 20px; font-size: 17px; color: #e3e9f6; }
 .bcp-wave { display: block; width: calc(100% + 4px); height: 172px; margin: 4px -2px -5px; }
 
-.bcp-body { max-width: 1180px; margin: 0 auto; padding: 32px 20px calc(128px + env(safe-area-inset-bottom, 0px)); }
+.bcp-body { max-width: 1180px; margin: 0 auto; padding: 32px 20px calc(240px + env(safe-area-inset-bottom, 0px)); }
 .bcp-narrow { max-width: 860px; margin: 0 auto; }
 .bcp-mailwide { max-width: 1180px; margin: 0 auto; }
 .bcp-mailbox-shell { display: flex; flex-direction: column; gap: 18px; }
@@ -107,7 +108,8 @@
 .bcp .bcp-textbutton { align-self: flex-start; min-height: 44px; padding: 0 8px; border: 0; background: none; font-weight: 600; text-decoration: underline; }
 .bcp .share-article { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .bcp .share-article .bcp-button { min-height: 44px; padding: 6px 18px; }
-.bcp .share-article__menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 8; display: grid; min-width: 168px; padding: 8px; border: 1px solid var(--bcp-line); border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgb(36 54 101 / .16); }
+.bcp .share-article__menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 8; display: grid; min-width: 220px; padding: 8px; border: 1px solid var(--bcp-line); border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgb(36 54 101 / .16); }
+.bcp .share-article__preview { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; margin-bottom: 6px; background: var(--bcp-pale); }
 .bcp .share-article__menu button, .bcp .share-article__menu a { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; text-align: left; }
 .bcp .share-article__menu button:hover, .bcp .share-article__menu a:hover { background: var(--bcp-pale); }
 .bcp .share-article__note { margin: 0; font-size: 14px; font-weight: 600; color: var(--bcp-good); }
@@ -323,6 +325,23 @@
 .bcp-doc__text .bcp-muted { font-size: 14px; }
 .bcp-doc__cover { flex: 1 1 200px; max-width: 100%; }
 .bcp .bcp-doc .bcp-textbutton { align-self: center; font-size: 15px; }
+.bcp-record-files { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--bcp-line); }
+.bcp .bcp-record-files h3 { font-size: 18px; }
+.bcp-record-files__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bcp-filepick { position: relative; overflow: hidden; }
+.bcp-filepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bcp-attach-list { display: flex; flex-direction: column; gap: 8px; }
+.bcp-attach-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--bcp-line); border-radius: 16px; }
+.bcp-attach-list strong, .bcp-attach-list .bcp-textbutton { overflow-wrap: anywhere; }
+.bcp-record-linkbar { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.bcp-mail-attach { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.bcp-mail-clip { font-size: 13px; font-weight: 700; color: var(--bcp-navy); }
+
+.bcp.bcp--chat .bcp-banner { padding-top: 20px; }
+.bcp.bcp--chat .bcp-banner h1 { margin: 8px 20px; font-size: 36px; }
+.bcp.bcp--chat .bcp-wave { height: 56px; }
+.bcp.bcp--chat .bcp-body { padding-top: 16px; }
+.bcp.bcp--chat .bcc { height: min(720px, calc(100dvh - 408px)); min-height: 420px; }
 
 @media (max-width: 1099px) {
   .bcp-tabs { display: none; }
@@ -344,6 +363,13 @@
   .bcp .bcp-banner h1 { font-size: 38px; }
   .bcp-wave { height: 80px; }
   .bcp-body { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+  .bcp.bcp--chat .bcp-banner { padding-top: 12px; }
+  .bcp.bcp--chat .bcp-banner h1 { margin: 6px 16px; font-size: 28px; }
+  .bcp.bcp--chat .bcp-banner p { display: none; }
+  .bcp.bcp--chat .bcp-wave { height: 36px; }
+  .bcp.bcp--chat .bcp-body { padding-top: 8px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .bcp.bcp--chat .bcp-back { margin-bottom: 10px; }
+  .bcp.bcp--chat .bcc { height: calc(100dvh - 312px); min-height: 360px; }
   .bcp-tiles { gap: 12px; }
   .bcp-tile { flex-direction: row; align-items: center; padding: 16px 20px 16px 16px; }
   .bcp-tile__icon { width: 68px; height: 68px; }

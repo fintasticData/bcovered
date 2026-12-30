@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, RotateCcw, User } from 'lucide-react'
 import { copilotApi, useCopilotHealth, type CopilotId, type EntityRef, type PolicyRef, type StepResult, type TurnContext, type TurnResult } from '@/copilot/api'
 import { matchIntention } from '@/copilot/capabilities'
+import { runCalculatorUtterance } from '@/calculators/ava'
 import { runRegisteredIntention } from '@/copilot/intentions'
 import { leadGenerationTurn, leadGenIntentOf, type StepInput } from '../../../supabase/functions/copilot-agent/planner'
 import { Button } from '@/components/ui/button'
@@ -192,6 +193,41 @@ export function CopilotPanel({
           if (handled.message?.includes('Select a customer')) {
             result.steps[0].status = 'needs_input'
             result.steps[0].input = { field: 'subject', label: 'Select a customer in the workspace' }
+          }
+          patch(agentId, { pending: false, result })
+          onSelect({ key: stepKey(agentId, result.steps[0]), step: result.steps[0] })
+          return
+        }
+      }
+      if (copilot === 'ava') {
+        const calc = runCalculatorUtterance({
+          text: request.text,
+          role: 'broker',
+          category,
+          confirm: /yes,? save this calculation|yes,? share this calculation/i.test(request.text),
+        })
+        if (calc) {
+          const result: TurnResult = {
+            copilot: 'ava',
+            category,
+            reply: calc.reply,
+            steps: [
+              {
+                index: 0,
+                clause: request.text,
+                intent: 'overview',
+                job: calc.capability,
+                handled_by: 'ava',
+                handed_off: false,
+                status: calc.needsConfirmation ? 'needs_input' : 'retrieved',
+                title: 'Calculator',
+                summary: calc.reply,
+                category,
+                data: { calculatorId: calc.calculatorId, outputs: calc.outputs },
+                links: [{ label: 'Open calculators', to: '/calculators' }],
+              },
+            ],
+            context: request.context,
           }
           patch(agentId, { pending: false, result })
           onSelect({ key: stepKey(agentId, result.steps[0]), step: result.steps[0] })

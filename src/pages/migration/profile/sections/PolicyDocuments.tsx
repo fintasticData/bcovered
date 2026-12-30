@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { DocumentCover, PolicyDocument, ProfileActions } from '../types';
 import { COVER_NAMES } from '../options';
 import { ACCEPTED_FILES, fileProblem, formatDate, formatSize } from '../rules';
 import { Chevron, Status, useAction } from '../shared';
+import { loadLinkTargets, openProfileDocument, type LinkTarget } from '../attachments';
+import { RecordFiles, RecordLinkBar } from './RecordFiles';
 
 interface Props {
   documents: PolicyDocument[];
@@ -18,6 +20,12 @@ export const documentTitle = (cover: DocumentCover | '') =>
 export function PolicyDocuments({ documents, onChange, actions }: Props) {
   const { busy, message, failed, run, say } = useAction();
   const [dragging, setDragging] = useState(false);
+  const [policies, setPolicies] = useState<LinkTarget[]>([]);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadLinkTargets().then((targets) => setPolicies(targets.policies ?? [])).catch(() => setPolicies([]));
+  }, []);
 
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -85,11 +93,21 @@ export function PolicyDocuments({ documents, onChange, actions }: Props) {
                 </select>
                 <Chevron />
               </span>
+              <button type="button" className="bcp-textbutton" onClick={() => void openProfileDocument(d.id).catch((err: Error) => say(err.message, true))}>Open</button>
+              <button type="button" className="bcp-textbutton" onClick={() => setOpenDoc(openDoc === d.id ? null : d.id)}>{openDoc === d.id ? 'Hide links' : 'Link'}</button>
               <button type="button" className="bcp-textbutton" disabled={busy} aria-label={`Remove ${d.fileName}`} onClick={() => remove(d)}>Remove</button>
+              {openDoc === d.id && <RecordLinkBar sourceKind="document" sourceId={d.id} />}
             </li>
           ))}
         </ul>
       )}
+      {policies.map((policy) => (
+        <section key={policy.id} className="bcp-card bcp-card--padded">
+          <h2>{policy.label}</h2>
+          <p className="bcp-muted">{policy.insurer ? `${policy.insurer} policy` : 'Policy'}{policy.cover ? ` · ${policy.cover}` : ''}</p>
+          <RecordFiles kind="policy" id={policy.id} title="Files and mail for this policy" documents={documents} onDocuments={(docs) => onChange(() => docs)} />
+        </section>
+      ))}
     </section>
   );
 }

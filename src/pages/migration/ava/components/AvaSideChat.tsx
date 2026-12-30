@@ -14,6 +14,7 @@ import { useSupabaseAuth } from '@/lib/supabase/client'
 import { useMe } from '@/api/hooks'
 import { avaWorkspaceStore } from '../avaWorkspaceStore'
 import { migrationTurn } from '../services/migrationTurn'
+import { runCalculatorUtterance } from '@/calculators/ava'
 import { isQeIntent, qeViaAva, type AvaQuoteInline } from '../services/qeViaAva'
 import { saveAvaQuoteToProfile } from '../services/saveAvaQuoteToProfile'
 import {
@@ -136,12 +137,15 @@ export function AvaSideChat({
     seedStarters()
   }, [])
 
+  const pendingAsk = useRef<string | null>(null)
   useEffect(() => {
-    const prefill = params.get('prefill')
+    const prefill = params.get('q') ?? params.get('prefill')
     if (prefill) {
+      pendingAsk.current = prefill
       setText(prefill)
       const next = new URLSearchParams(params)
       next.delete('prefill')
+      next.delete('q')
       setParams(next, { replace: true })
     }
   }, [params, setParams])
@@ -395,8 +399,18 @@ export function AvaSideChat({
         return
       }
 
-      // Public chat page: plain answers only — no view protocol, chips, or board work.
+      // Public chat page: calculator utterances stay on the registered engine; other questions stay plain answers.
       if (simple) {
+        const calc = runCalculatorUtterance({
+          text: trimmed,
+          role: me?.role ?? 'guest',
+          category,
+          confirm: /yes,? save this calculation|yes,? share this calculation/i.test(trimmed),
+        })
+        if (calc) {
+          patchAva(avaId, { pending: false, kind: 'chat', text: calc.reply })
+          return
+        }
         try {
           const { answer } = await falApi.answer(trimmed)
           patchAva(avaId, { pending: false, kind: 'chat', text: answer })
@@ -626,6 +640,13 @@ export function AvaSideChat({
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    const incoming = pendingAsk.current
+    if (!incoming || busy) return
+    pendingAsk.current = null
+    void send(incoming)
+  }, [busy, text])
 
   const onChip = (action: ChipAction) => {
     if (action.requiresSelection && !snap.state.selected) {

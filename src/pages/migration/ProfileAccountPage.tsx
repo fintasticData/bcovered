@@ -17,7 +17,7 @@ import {
 import type { ProfileData, SectionId } from './profile/types'
 import './profile/profile.css'
 
-const SECTIONS: SectionId[] = ['details', 'inbox', 'community', 'insured-items', 'quotes', 'documents', 'settings']
+const SECTIONS: SectionId[] = ['details', 'inbox', 'chats', 'community', 'insured-items', 'calculators', 'quotes', 'documents', 'settings']
 
 type LoadedProfile = ProfileData & { allInOneVisible: boolean; broker: boolean }
 

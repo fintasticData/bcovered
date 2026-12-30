@@ -78,6 +78,7 @@ export default function CustomerLayout() {
         deskTab !== 'quotes' &&
         deskTab !== 'claims' &&
         deskTab !== 'comms' &&
+        deskTab !== 'calculators' &&
         hash !== '#vip-concierge' &&
         (pathname === coverTo || pathname === `${coverTo}/`),
       end: true,
@@ -86,6 +87,11 @@ export default function CustomerLayout() {
       to: `${coverTo}?tab=values`,
       label: 'Values & payments',
       active: !onBusiness && deskTab === 'values',
+    },
+    {
+      to: `${coverTo}?tab=calculators`,
+      label: 'Calculators',
+      active: !onBusiness && deskTab === 'calculators',
     },
     {
       to: `${coverTo}?tab=quotes`,
@@ -131,6 +137,11 @@ export default function CustomerLayout() {
       to: `${businessTo}?tab=values`,
       label: 'Values & payments',
       active: onBusiness && !onRisk && deskTab === 'values',
+    },
+    {
+      to: `${businessTo}?tab=calculators`,
+      label: 'Calculators',
+      active: onBusiness && !onRisk && deskTab === 'calculators',
     },
     {
       to: `${businessTo}?tab=requests`,

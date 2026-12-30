@@ -6,10 +6,12 @@ import type { LinkProps } from './shared';
 import { FrontPage } from './sections/FrontPage';
 import { Details } from './sections/Details';
 import { Inbox } from './sections/Inbox';
+import { ChatCentre } from './chat/ChatCentre';
 import { InsuredItems } from './sections/InsuredItems';
 import { Quotes } from './sections/Quotes';
 import { PolicyDocuments } from './sections/PolicyDocuments';
 import { Settings } from './sections/Settings';
+import { AccountCalculators } from '@/calculators/pages/AccountCalculators';
 import './profile.css';
 
 export interface ProfilePageProps {
@@ -45,8 +47,10 @@ export interface ProfilePageProps {
 const SECTIONS: { id: Exclude<SectionId, 'front'>; title: string; lead: string }[] = [
   { id: 'details', title: 'Profile', lead: 'The details we hold for you.' },
   { id: 'inbox', title: 'Inbox', lead: 'Private messages, Community posts, and Ava beside your mailbox.' },
+  { id: 'chats', title: 'Chats', lead: 'Real-time conversations with your broker, groups and claim rooms. A chat message does not change cover.' },
   { id: 'community', title: 'Community', lead: 'News, promotions and updates for everyone. Personal details stay in your private inbox.' },
   { id: 'insured-items', title: 'My items', lead: 'Add what you own, get quotes from these items, and keep already insured items here.' },
+  { id: 'calculators', title: 'Calculators', lead: 'Saved and working calculations. These never change cover, items or claims.' },
   { id: 'quotes', title: 'Quotes', lead: 'Compare freely, then select "Pick Me" on the one you prefer.' },
   { id: 'documents', title: 'Policy documents', lead: 'Already insured? Upload your current policies and keep them all here.' },
   { id: 'settings', title: 'Settings', lead: 'Change your password and choose how we contact you.' },
@@ -67,11 +71,12 @@ export function ProfilePage({
   const current = SECTIONS.find((s) => s.id === section);
   const unread = data.messages.filter((m) => !m.read).length;
   const mailOpen = section === 'inbox' || section === 'community';
+  const chatOpen = section === 'chats';
   const signOut = () => session.run(() => actions.signOut(), '', 'We could not log you out. Please try again.');
 
   return (
     <ProfileContext.Provider value={context}>
-      <div className="bcp">
+      <div className={`bcp${chatOpen ? ' bcp--chat' : ''}`}>
         <div className="bcp-banner">
           <nav aria-label="Breadcrumb" className="bcp-crumbs">
             <Link href="/">Home</Link>
@@ -100,7 +105,7 @@ export function ProfilePage({
                 ))}
               </nav>
               <SectionLink to="front" className="bcp-back"><Arrow back />All sections</SectionLink>
-              <div className={mailOpen ? 'bcp-mailwide' : 'bcp-narrow'}>
+              <div className={mailOpen || chatOpen ? 'bcp-mailwide' : 'bcp-narrow'}>
                 {section === 'details' && <Details customer={data.customer} workHref={workHref} extraLinks={extraLinks} />}
                 {mailOpen && (
                   <Inbox
@@ -110,9 +115,12 @@ export function ProfilePage({
                     startTab={section === 'community' ? 'community' : mailBox === 'sent' || mailBox === 'archive' || mailBox === 'folder' ? mailBox : 'inbox'}
                     startFolderId={mailBox === 'folder' ? mailFolder : undefined}
                     mailAlerts={data.notifications.mailAlerts !== false}
+                    documents={data.documents}
+                    onDocuments={(documents) => setData((d) => ({ ...d, documents }))}
                     onChange={(messages) => setData((d) => ({ ...d, messages }))}
                   />
                 )}
+                {chatOpen && <ChatCentre />}
                 {section === 'insured-items' && (
                   <InsuredItems
                     key={cover}
@@ -124,9 +132,12 @@ export function ProfilePage({
                     allInOneVisible={allInOneVisible}
                     onChange={(answers) => setData((d) => ({ ...d, answers }))}
                     onItems={(items) => setData((d) => ({ ...d, items }))}
+                    documents={data.documents}
+                    onDocuments={(documents) => setData((d) => ({ ...d, documents }))}
                   />
                 )}
-                {section === 'quotes' && <Quotes quotes={data.quotes} pending={data.pending} actions={actions} onChange={(quotes) => setData((d) => ({ ...d, quotes }))} />}
+                {section === 'calculators' && <AccountCalculators items={data.items ?? []} />}
+                {section === 'quotes' && <Quotes quotes={data.quotes} pending={data.pending} actions={actions} onChange={(quotes) => setData((d) => ({ ...d, quotes }))} documents={data.documents} onDocuments={(documents) => setData((d) => ({ ...d, documents }))} />}
                 {section === 'documents' && <PolicyDocuments documents={data.documents} actions={actions} onChange={(update) => setData((d) => ({ ...d, documents: update(d.documents) }))} />}
                 {section === 'settings' && <Settings notifications={data.notifications} actions={actions} onSignOut={signOut} onChange={(notifications) => setData((d) => ({ ...d, notifications }))} />}
               </div>

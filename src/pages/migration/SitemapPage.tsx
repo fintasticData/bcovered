@@ -4,7 +4,7 @@ import { articleHref } from './content/seo'
 import { ADD_ONS, NAV, PET_COVER } from './content/website'
 import { useNews } from './lib/websiteApi'
 
-const PAGES = [...NAV, PET_COVER, ...ADD_ONS, { to: '/pi', full: 'Personal Information' }, { to: '/terms', full: 'Terms & Conditions' }]
+const PAGES = [...NAV, PET_COVER, ...ADD_ONS, { to: '/calculators', full: 'Calculators' }, { to: '/pi', full: 'Personal Information' }, { to: '/terms', full: 'Terms & Conditions' }]
 
 export default function MigrationSitemapPage() {
   const news = useNews(0, 200)

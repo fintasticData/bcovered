@@ -1,4 +1,4 @@
-import { Eye, FileText, MessageSquare, Plus, ShieldAlert } from 'lucide-react'
+import { Calculator, Eye, FileText, MessageSquare, Plus, ShieldAlert } from 'lucide-react'
 import type { CustomerItemStatus, CustomerPageItem } from '@/api/customerPage'
 import type { ContextMenuItem } from '@/broker/shared/RowContextMenu'
 
@@ -18,6 +18,7 @@ export function buildPortalItemMenu(
     onAskRuss?: () => void
     onRequestQuote?: (item: CustomerPageItem) => void
     onReportClaim?: (item: CustomerPageItem) => void
+    onCalculate?: (item: CustomerPageItem) => void
   },
 ): ContextMenuItem[] {
   const status = itemStatus(item)
@@ -43,6 +44,15 @@ export function buildPortalItemMenu(
       label: 'Open details',
       icon: Eye,
       onSelect: () => opts.onOpen(item, 'overview'),
+    })
+  }
+
+  if (opts.onCalculate) {
+    items.push({
+      id: 'calculate',
+      label: 'Calculate',
+      icon: Calculator,
+      onSelect: () => opts.onCalculate?.(item),
     })
   }
 

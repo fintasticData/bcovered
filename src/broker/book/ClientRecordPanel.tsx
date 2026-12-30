@@ -23,6 +23,7 @@ import { ClientClaimsTab, ClientPoliciesTab } from '../policies/ClientPoliciesCl
 import { CustomerDocumentsPanel } from '../documents/CustomerDocumentsPanel'
 import { CustomerFinancialsPanel } from '../financials/CustomerFinancialsPanel'
 import { CustomerPageMirror } from '@/pages/your-page/CustomerPageMirror'
+import { BrokerSharedCalculations } from '@/calculators/components/BrokerSharedCalculations'
 import { useClaimsQueue } from '@/copilot/policyClaimsApi'
 import {
   installStatusLabel,
@@ -882,6 +883,7 @@ export function ClientRecordPanel({
         <TabsList className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="items">Items & cover</TabsTrigger>
+          <TabsTrigger value="calculations">Shared calculations</TabsTrigger>
           <TabsTrigger value="policies">Policies</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="financials">Financials</TabsTrigger>
@@ -966,6 +968,9 @@ export function ClientRecordPanel({
         <TabsContent value="items" className="space-y-5 pt-4">
           <ItemsCoverTab r={r} onAddCovers={() => setAddingCovers(true)} />
           <CustomerPageMirror personId={r.id} slice="items" category={r.category} />
+        </TabsContent>
+        <TabsContent value="calculations" className="space-y-5 pt-4">
+          <BrokerSharedCalculations personId={r.id} category={r.category} />
         </TabsContent>
         <TabsContent value="policies" className="pt-4">
           <ClientPoliciesTab personId={r.id} />
