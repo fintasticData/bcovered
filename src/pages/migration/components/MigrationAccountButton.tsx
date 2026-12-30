@@ -19,7 +19,7 @@ function useAccountLinks() {
     { to: `${ACCOUNT}/inbox`, label: 'Inbox', icon: Inbox },
     { to: `${ACCOUNT}/chats`, label: 'Chats', icon: Inbox },
     { to: ACCOUNT, label: 'Account', icon: UserRound },
-    { to: `${ACCOUNT}/settings`, label: 'Change password', icon: KeyRound },
+    { to: `${ACCOUNT}/settings`, label: 'Settings', icon: KeyRound },
     { to: APP_BASE, label: 'My App', icon: AppWindow },
     { to: '/pets/my', label: 'My Pets', icon: PawPrint },
     { to: avaPath('desk'), label: 'Ava Work', icon: LayoutGrid },

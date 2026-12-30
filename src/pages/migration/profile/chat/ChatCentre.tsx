@@ -17,12 +17,35 @@ import {
   sendChatMessage,
   subscribeChat,
   uploadChatFile,
+  type ChatAttachment,
   type ChatHome,
   type ChatMessage,
   type ChatPerson,
   type ChatThread,
 } from './api'
+import { isImageFile } from '../attachments'
+import { AttachmentPreview } from '../sections/AttachmentPreview'
 import './chat.css'
+
+function ChatAttachmentView({ file }: { file: ChatAttachment }) {
+  const open = () => void chatFileUrl(file.id).then((url) => window.open(url, '_blank', 'noopener'))
+  return (
+    <div className="bcc-attach">
+      {isImageFile(file.file_name, file.mime_type) && (
+        <AttachmentPreview
+          fileName={file.file_name}
+          mimeType={file.mime_type}
+          size="card"
+          loadUrl={() => chatFileUrl(file.id)}
+          onOpen={open}
+        />
+      )}
+      <button type="button" className="bcc-file" onClick={open}>
+        {file.file_name}
+      </button>
+    </div>
+  )
+}
 
 type Filter = 'all' | 'unread' | 'direct' | 'groups'
 type Composer = 'none' | 'direct' | 'group' | 'add'
@@ -354,9 +377,7 @@ export function ChatCentre({ startId, compact = false }: { startId?: string; com
                   {msg.reply_to_id && <span className="bcc-reply">Reply</span>}
                   <p>{msg.body}</p>
                   {msg.attachments.map((file) => (
-                    <button key={file.id} type="button" className="bcc-file" onClick={() => void chatFileUrl(file.id).then((url) => window.open(url, '_blank', 'noopener'))}>
-                      {file.file_name}
-                    </button>
+                    <ChatAttachmentView key={file.id} file={file} />
                   ))}
                   <footer>
                     <time>{when(msg.created_at)}</time>

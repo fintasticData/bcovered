@@ -13,7 +13,7 @@ export function useRestrictedLinks() {
     access.can('website_admin') && { to: `${ACCOUNT}/profile-ops`, label: 'Profile records', body: 'Quote requests, picks, closed cover, catalogues and customer documents.', icon: ClipboardList },
     access.can('mcp') && { to: MCP_PATH, label: 'MCP', body: 'Review the connected tools and data Ava can use.', icon: Network },
     access.can('development') && { to: DEV_BASE, label: 'Development', body: 'Open the Development environment.', icon: Code2 },
-    access.can('access_admin') && { to: `${ACCOUNT}/access`, label: 'Access roles', body: 'Choose who can open each system.', icon: ShieldCheck },
+    access.can('access_admin') && { to: `${ACCOUNT}/settings?panel=users`, label: 'Users and access', body: 'See every account and assign site roles.', icon: ShieldCheck },
   ].filter((l): l is RestrictedLink => Boolean(l))
   return { access, links }
 }

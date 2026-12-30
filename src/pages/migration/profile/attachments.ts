@@ -68,9 +68,27 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 }
 
 async function signedUrl(bucket: string, path: string) {
-  const { data, error } = await db().storage.from(bucket).createSignedUrl(path, 180)
+  const { data, error } = await db().storage.from(bucket).createSignedUrl(path, 600)
   if (error || !data?.signedUrl) throw new Error(error?.message || 'That file could not be opened.')
   return data.signedUrl
+}
+
+const previewUrls = new Map<string, Promise<string>>()
+
+function cachedPreview(key: string, load: () => Promise<string>) {
+  const existing = previewUrls.get(key)
+  if (existing) return existing
+  const next = load().catch((err) => {
+    previewUrls.delete(key)
+    throw err
+  })
+  previewUrls.set(key, next)
+  return next
+}
+
+export function isImageFile(fileName?: string | null, mimeType?: string | null) {
+  if (mimeType && /^image\/(jpeg|jpg|png|webp|gif)$/i.test(mimeType)) return true
+  return Boolean(fileName && /\.(jpe?g|png|webp|gif)$/i.test(fileName))
 }
 
 export async function uploadProfileFiles(files: File[], notify = true): Promise<PolicyDocument[]> {
@@ -97,14 +115,68 @@ export async function uploadProfileFiles(files: File[], notify = true): Promise<
   return added
 }
 
+export async function profileDocumentUrl(id: string) {
+  return cachedPreview(`document:${id}`, async () => {
+    const meta = await rpc<{ bucket: string; path: string }>('profile_document_open', { p_document_id: id })
+    return signedUrl(meta.bucket, meta.path)
+  })
+}
+
+export async function mailAttachmentUrl(id: string) {
+  return cachedPreview(`mail:${id}`, async () => {
+    const meta = await rpc<{ bucket: string; path: string }>('mailbox_attachment_open', { p_attachment_id: id })
+    return signedUrl(meta.bucket, meta.path)
+  })
+}
+
 export async function openProfileDocument(id: string) {
-  const meta = await rpc<{ bucket: string; path: string }>('profile_document_open', { p_document_id: id })
-  window.open(await signedUrl(meta.bucket, meta.path), '_blank', 'noopener')
+  window.open(await profileDocumentUrl(id), '_blank', 'noopener')
 }
 
 export async function openMailAttachment(id: string) {
-  const meta = await rpc<{ bucket: string; path: string }>('mailbox_attachment_open', { p_attachment_id: id })
-  window.open(await signedUrl(meta.bucket, meta.path), '_blank', 'noopener')
+  window.open(await mailAttachmentUrl(id), '_blank', 'noopener')
+}
+
+export type ItemImage = {
+  source: 'document' | 'mail'
+  id: string
+  fileName: string
+  mimeType?: string | null
+}
+
+export async function loadItemImages(itemIds: string[]): Promise<Record<string, ItemImage[]>> {
+  const unique = [...new Set(itemIds.filter(Boolean))]
+  const workspaces = await Promise.all(unique.map((id) => loadRecordWorkspace('item', id).catch(() => ({ files: [], mail: [] } as RecordWorkspace))))
+  const mailIds = [...new Set(workspaces.flatMap((workspace) => workspace.mail.map((row) => row.id)))]
+  const attachments = await listMailAttachments(mailIds).catch(() => [] as MailAttachment[])
+  const byMessage = new Map<string, MailAttachment[]>()
+  attachments.forEach((file) => {
+    const list = byMessage.get(file.messageId) ?? []
+    list.push(file)
+    byMessage.set(file.messageId, list)
+  })
+
+  const images: Record<string, ItemImage[]> = {}
+  unique.forEach((id, index) => {
+    const seen = new Set<string>()
+    const rows: ItemImage[] = []
+    const add = (row: ItemImage) => {
+      const key = `${row.source}:${row.id}`
+      if (seen.has(key) || !isImageFile(row.fileName, row.mimeType)) return
+      seen.add(key)
+      rows.push(row)
+    }
+    workspaces[index].files.forEach((file) => add({ source: 'document', id: file.id, fileName: file.fileName, mimeType: file.mimeType }))
+    workspaces[index].mail.forEach((mail) => {
+      ;(byMessage.get(mail.id) ?? []).forEach((file) => add({ source: 'mail', id: file.id, fileName: file.fileName, mimeType: file.mimeType }))
+    })
+    images[id] = rows
+  })
+  return images
+}
+
+export function itemImageUrl(image: ItemImage) {
+  return image.source === 'document' ? profileDocumentUrl(image.id) : mailAttachmentUrl(image.id)
 }
 
 export const loadLinkTargets = () => rpc<LinkTargets>('profile_link_targets')

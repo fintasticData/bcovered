@@ -4,7 +4,8 @@ import type { DocumentCover, PolicyDocument, ProfileActions } from '../types';
 import { COVER_NAMES } from '../options';
 import { ACCEPTED_FILES, fileProblem, formatDate, formatSize } from '../rules';
 import { Chevron, Status, useAction } from '../shared';
-import { loadLinkTargets, openProfileDocument, type LinkTarget } from '../attachments';
+import { isImageFile, loadLinkTargets, openProfileDocument, profileDocumentUrl, type LinkTarget } from '../attachments';
+import { AttachmentPreview } from './AttachmentPreview';
 import { RecordFiles, RecordLinkBar } from './RecordFiles';
 
 interface Props {
@@ -80,7 +81,16 @@ export function PolicyDocuments({ documents, onChange, actions }: Props) {
         <ul className="bcp-docs">
           {documents.map((d) => (
             <li key={d.id} className="bcp-doc">
-              <span aria-hidden="true" className="bcp-doc__kind">{(d.fileName.split('.').pop() ?? '').toUpperCase().replace('JPEG', 'JPG')}</span>
+              {isImageFile(d.fileName) ? (
+                <AttachmentPreview
+                  fileName={d.fileName}
+                  size="thumb"
+                  loadUrl={() => profileDocumentUrl(d.id)}
+                  onOpen={() => void openProfileDocument(d.id).catch((err: Error) => say(err.message, true))}
+                />
+              ) : (
+                <span aria-hidden="true" className="bcp-doc__kind">{(d.fileName.split('.').pop() ?? '').toUpperCase().replace('JPEG', 'JPG')}</span>
+              )}
               <div className="bcp-doc__text">
                 <h2>{documentTitle(d.cover)}</h2>
                 <strong>{d.fileName}</strong>

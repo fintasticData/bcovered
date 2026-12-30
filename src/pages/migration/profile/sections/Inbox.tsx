@@ -7,12 +7,15 @@ import {
   linkRecord,
   listMailAttachments,
   loadLinkTargets,
+  isImageFile,
+  mailAttachmentUrl,
   openMailAttachment,
   saveMailAttachment,
   uploadProfileFiles,
   type LinkTargets,
   type RecordKind,
 } from '../attachments';
+import { AttachmentPreview } from './AttachmentPreview';
 import { RecordLinkBar } from './RecordFiles';
 import { AvaIcon, ComposeIcon, CreatePostIcon, SectionLink, Status, useAction, useProfile } from '../shared';
 import { Community } from './Community';
@@ -839,6 +842,15 @@ export function Inbox({
                           <ul className="bcp-attach-list" aria-label="Attachments">
                             {m.attachments.map((file) => (
                               <li key={file.id}>
+                                {isImageFile(file.fileName, file.mimeType) && (
+                                  <AttachmentPreview
+                                    fileName={file.fileName}
+                                    mimeType={file.mimeType}
+                                    size="card"
+                                    loadUrl={() => mailAttachmentUrl(file.id)}
+                                    onOpen={() => void openMailAttachment(file.id).catch((err: Error) => mail.say(err.message, true))}
+                                  />
+                                )}
                                 <button type="button" className="bcp-textbutton" onClick={() => void openMailAttachment(file.id).catch((err: Error) => mail.say(err.message, true))}>{file.fileName}</button>
                                 <span className="bcp-muted">{formatSize(file.sizeBytes)}</span>
                                 <button

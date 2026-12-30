@@ -2,7 +2,7 @@
 
 ## Routes
 
-Canonical paths live in `src/lib/routes.ts`. Old `/migration/...` links redirect here. The former InsureFlow demo is the Development environment at `/dev`, gated by `site_access_roles` ([`20261228_0143_site_access_roles.sql`](../../../../supabase/migrations/20261228_0143_site_access_roles.sql)). The system owner manages roles at `/account/access`.
+Canonical paths live in `src/lib/routes.ts`. Old `/migration/...` links redirect here. The former InsureFlow demo is the Development environment at `/dev`, gated by `site_access_roles` ([`20261228_0143_site_access_roles.sql`](../../../../supabase/migrations/20261228_0143_site_access_roles.sql)). The system owner manages roles at `/account/settings?panel=users`.
 
 | Path | Purpose |
 | --- | --- |

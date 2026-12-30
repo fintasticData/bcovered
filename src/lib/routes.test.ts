@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canAccess } from './access'
+import { canAccess, canAssignSiteRole } from './access'
 import {
   appPath,
   avaPath,
@@ -52,5 +52,13 @@ describe('site access roles', () => {
     expect(canAccess('developer', 'development')).toBe(true)
     expect(canAccess('developer', 'access_admin')).toBe(false)
     for (const area of ['development', 'mcp', 'access_admin'] as const) expect(canAccess('system_owner', area)).toBe(true)
+  })
+
+  it('blocks role changes for yourself and demo accounts', () => {
+    expect(canAssignSiteRole({ user_id: 'a', site_role: null, is_demo: false }, 'b')).toBe(true)
+    expect(canAssignSiteRole({ user_id: 'a', site_role: 'developer', is_demo: false }, 'b')).toBe(true)
+    expect(canAssignSiteRole({ user_id: 'a', site_role: 'system_owner', is_demo: false }, 'b')).toBe(true)
+    expect(canAssignSiteRole({ user_id: 'a', site_role: null, is_demo: false }, 'a')).toBe(false)
+    expect(canAssignSiteRole({ user_id: 'a', site_role: null, is_demo: true }, 'b')).toBe(false)
   })
 })

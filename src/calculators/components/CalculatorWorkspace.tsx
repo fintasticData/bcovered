@@ -434,6 +434,11 @@ export function CalculatorWorkspace({
     : definition?.name
   const showWork = Boolean(showLibrary && expanded && definition && workingBlock)
 
+  useEffect(() => {
+    if (appearance !== 'account' || !showWork) return
+    document.querySelector('.bc-calc--account .bc-calc-work')?.scrollIntoView({ block: 'start' })
+  }, [appearance, showWork, selectedId, expanded])
+
   return (
     <div className={`bc-calc${appearance === 'account' ? ' bc-calc--account' : ''}`}>
       {showWork && definition && (

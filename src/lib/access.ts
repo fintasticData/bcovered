@@ -85,3 +85,53 @@ export async function setAccessGrant(email: string, role: Exclude<AccessRole, 's
   const { error } = await supabase.rpc('site_access_set', { p_email: email.trim(), p_role: role })
   if (error) throw new Error(error.message)
 }
+
+export type SiteUserFilter = 'all' | 'member' | 'developer' | 'operator' | 'system_owner' | 'demo'
+
+export type SiteUser = {
+  user_id: string
+  email: string
+  full_name: string | null
+  account_role: string | null
+  site_role: AccessRole | null
+  platform_role: string | null
+  membership_role: string | null
+  brokerage_name: string | null
+  is_demo: boolean
+  created_at: string
+}
+
+export type AccessBulkResult = { user_id: string; email: string | null; ok: boolean; message: string }
+
+export const SITE_ROLE_LABEL: Record<AccessRole | 'member', string> = {
+  ...ACCESS_ROLE_LABEL,
+  member: 'Member',
+}
+
+export type AssignableSiteRole = AccessRole | 'member'
+
+export function canAssignSiteRole(user: Pick<SiteUser, 'user_id' | 'site_role' | 'is_demo'>, selfId?: string | null) {
+  if (selfId && user.user_id === selfId) return false
+  return !user.is_demo
+}
+
+export async function listSiteUsers(query = '', filter: SiteUserFilter = 'all'): Promise<SiteUser[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc('site_users_list', { p_query: query, p_filter: filter })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as SiteUser[]).map((row) => ({
+    ...row,
+    site_role: isAccessRole(row.site_role) ? row.site_role : null,
+    is_demo: Boolean(row.is_demo),
+  }))
+}
+
+export async function setSiteAccessMany(userIds: string[], role: AssignableSiteRole | null) {
+  if (!supabase) throw new Error('This build has no Supabase connection.')
+  const { data, error } = await supabase.rpc('site_access_set_many', {
+    p_user_ids: userIds,
+    p_role: role === 'member' || role == null ? 'member' : role,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as AccessBulkResult[]
+}

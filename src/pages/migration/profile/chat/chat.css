@@ -67,6 +67,7 @@
 .bcc-composer textarea, .bc-site .bcc-composer textarea { margin: 0 0 10px; resize: none; min-height: 64px; font-size: 16px; }
 .bcc-replying { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 8px; }
 .bcc-file { display: inline-block; margin-top: 6px; color: var(--bcp-navy, var(--brand-primary, #243665)); font-weight: 700; text-decoration: underline; }
+.bcc-attach { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .bcc-side { display: none; }
 .bcc--details .bcc-side { display: block; }
 .bcc-side__close { display: none; }

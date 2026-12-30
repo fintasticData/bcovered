@@ -39,7 +39,7 @@ export function FrontPage({ data, onSignOut, extraLinks }: { data: ProfileData; 
     { id: 'calculators', title: 'Calculators', line: 'Premium, cover and value tools', icon: 'icon-quotes.png' },
     { id: 'quotes', title: 'Quotes', line: quotes ? 'Quotes ready to compare' : pending ? 'Request with BCovered' : 'No valid quotes', icon: 'icon-quotes.png' },
     { id: 'documents', title: 'Policy documents', line: docs === 1 ? '1 document saved' : `${docs} documents saved`, icon: 'icon-policy-documents.png' },
-    { id: 'settings', title: 'Settings', line: 'Password and notifications', icon: 'icon-settings.svg' },
+    { id: 'settings', title: 'Settings', line: 'Password, users and notifications', icon: 'icon-settings.svg' },
   ];
 
   return (

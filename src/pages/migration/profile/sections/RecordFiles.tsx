@@ -3,18 +3,25 @@ import type { PolicyDocument } from '../types'
 import { ACCEPTED_FILES, fileProblem, formatDate, formatSize } from '../rules'
 import { Status, useAction } from '../shared'
 import {
+  isImageFile,
   kindLabel,
   linkRecord,
+  listMailAttachments,
   loadLinkTargets,
   loadRecordWorkspace,
   loadSourceLinks,
+  mailAttachmentUrl,
+  openMailAttachment,
   openProfileDocument,
+  profileDocumentUrl,
   unlinkRecord,
   uploadProfileFiles,
   type LinkTargets,
+  type MailAttachment,
   type RecordKind,
   type RecordWorkspace,
 } from '../attachments'
+import { AttachmentPreview } from './AttachmentPreview'
 import { ensureMyMailbox, listAllMessages } from '../../ava/services/mailbox'
 
 interface Props {
@@ -23,31 +30,40 @@ interface Props {
   title?: string
   documents?: PolicyDocument[]
   onDocuments?: (docs: PolicyDocument[]) => void
+  onChanged?: () => void
 }
 
 const empty: RecordWorkspace = { files: [], mail: [] }
 
-export function RecordFiles({ kind, id, title, documents = [], onDocuments }: Props) {
+export function RecordFiles({ kind, id, title, documents = [], onDocuments, onChanged }: Props) {
   const action = useAction()
   const [workspace, setWorkspace] = useState<RecordWorkspace>(empty)
   const [targets, setTargets] = useState<LinkTargets | null>(null)
   const [pickDoc, setPickDoc] = useState('')
   const [pickMail, setPickMail] = useState('')
   const [mailChoices, setMailChoices] = useState<{ id: string; title: string }[]>([])
+  const [mailFiles, setMailFiles] = useState<MailAttachment[]>([])
 
   const reload = async () => {
     const [next, nextTargets] = await Promise.all([loadRecordWorkspace(kind, id), loadLinkTargets().catch(() => null)])
-    setWorkspace({ files: next.files ?? [], mail: next.mail ?? [] })
+    const mail = next.mail ?? []
+    setWorkspace({ files: next.files ?? [], mail })
+    setMailFiles(await listMailAttachments(mail.map((row) => row.id)).catch(() => []))
     if (nextTargets) setTargets(nextTargets)
+    onChanged?.()
   }
 
   useEffect(() => {
     let live = true
     setWorkspace(empty)
+    setMailFiles([])
     void loadRecordWorkspace(kind, id)
-      .then((next) => {
+      .then(async (next) => {
         if (!live) return
-        setWorkspace({ files: next.files ?? [], mail: next.mail ?? [] })
+        const mail = next.mail ?? []
+        setWorkspace({ files: next.files ?? [], mail })
+        const files = await listMailAttachments(mail.map((row) => row.id)).catch(() => [])
+        if (live) setMailFiles(files)
       })
       .catch((err: Error) => {
         if (!live) return
@@ -151,6 +167,14 @@ export function RecordFiles({ kind, id, title, documents = [], onDocuments }: Pr
         <ul className="bcp-attach-list">
           {workspace.files.map((file) => (
             <li key={file.linkId}>
+              {isImageFile(file.fileName, file.mimeType) && (
+                <AttachmentPreview
+                  fileName={file.fileName}
+                  mimeType={file.mimeType}
+                  loadUrl={() => profileDocumentUrl(file.id)}
+                  onOpen={() => void openProfileDocument(file.id).catch((err: Error) => action.say(err.message, true))}
+                />
+              )}
               <button type="button" className="bcp-textbutton" onClick={() => void openProfileDocument(file.id).catch((err: Error) => action.say(err.message, true))}>
                 {file.fileName}
               </button>
@@ -166,6 +190,16 @@ export function RecordFiles({ kind, id, title, documents = [], onDocuments }: Pr
             <li key={row.linkId}>
               <strong>{row.title}</strong>
               <span className="bcp-muted">{row.fromName} · {formatDate(row.sentAt)}</span>
+              {mailFiles.filter((file) => file.messageId === row.id && isImageFile(file.fileName, file.mimeType)).map((file) => (
+                <AttachmentPreview
+                  key={file.id}
+                  fileName={file.fileName}
+                  mimeType={file.mimeType}
+                  size="card"
+                  loadUrl={() => mailAttachmentUrl(file.id)}
+                  onOpen={() => void openMailAttachment(file.id).catch((err: Error) => action.say(err.message, true))}
+                />
+              ))}
               <button type="button" className="bcp-textbutton" disabled={action.busy} onClick={() => void action.run(async () => { await unlinkRecord(row.linkId); await reload() }, 'Message unlinked.')}>Unlink</button>
             </li>
           ))}

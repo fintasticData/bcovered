@@ -53,7 +53,7 @@ const SECTIONS: { id: Exclude<SectionId, 'front'>; title: string; lead: string }
   { id: 'calculators', title: 'Calculators', lead: 'Saved and working calculations. These never change cover, items or claims.' },
   { id: 'quotes', title: 'Quotes', lead: 'Compare freely, then select "Pick Me" on the one you prefer.' },
   { id: 'documents', title: 'Policy documents', lead: 'Already insured? Upload your current policies and keep them all here.' },
-  { id: 'settings', title: 'Settings', lead: 'Change your password and choose how we contact you.' },
+  { id: 'settings', title: 'Settings', lead: 'Password, notifications, users and the settings you can apply.' },
 ];
 
 const PlainLink = (props: LinkProps) => <a {...props} />;
@@ -105,7 +105,7 @@ export function ProfilePage({
                 ))}
               </nav>
               <SectionLink to="front" className="bcp-back"><Arrow back />All sections</SectionLink>
-              <div className={mailOpen || chatOpen ? 'bcp-mailwide' : 'bcp-narrow'}>
+              <div className={mailOpen || chatOpen || section === 'settings' ? 'bcp-mailwide' : 'bcp-narrow'}>
                 {section === 'details' && <Details customer={data.customer} workHref={workHref} extraLinks={extraLinks} />}
                 {mailOpen && (
                   <Inbox

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Answers, CoverId, PolicyDocument, PolicyMode, ProfileActions, ProfileItem, ProfileItemType, VehicleCatalogue } from '../types';
+import { itemImageUrl, loadItemImages, openMailAttachment, openProfileDocument, type ItemImage } from '../attachments';
+import { AttachmentPreview } from './AttachmentPreview';
 import { RecordFiles } from './RecordFiles';
 import {
   BUILDING_FIELDS, CONTENTS_FIELDS, COVER_IDS, COVER_NAMES, HOME_FIELDS, VEHICLE_FIELDS, vehicleYears,
@@ -128,6 +130,8 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
   const [included, setIncluded] = useState<string[]>([]);
   const addAction = useAction();
   const saveAction = useAction();
+  const [itemImages, setItemImages] = useState<Record<string, ItemImage[]>>({});
+  const [previewTick, setPreviewTick] = useState(0);
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const { vehicleYear: year = '', vehicleMake: make = '', vehicleModel: model = '' } = draft;
@@ -166,11 +170,19 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  useEffect(() => {
+    let live = true;
+    void loadItemImages(items.map((item) => item.id))
+      .then((next) => { if (live) setItemImages(next); })
+      .catch(() => { if (live) setItemImages({}); });
+    return () => { live = false; };
+  }, [items, previewTick]);
+
   const selectItem = (item: ProfileItem) => {
     setSelectedId(item.id);
     setDraft(answersFor(item, answers, items));
     saveAction.say('');
-    window.setTimeout(() => document.getElementById('my-item-detail')?.scrollIntoView({ block: 'nearest' }), 0);
+    window.setTimeout(() => document.getElementById(`my-item-${item.id}`)?.scrollIntoView({ block: 'nearest' }), 0);
   };
 
   const setAnswer = (id: string, value: string) => {
@@ -279,9 +291,23 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
   };
 
   const artFor = (item: ProfileItem) => {
+    const photo = itemImages[item.id]?.[0];
+    if (photo) {
+      return (
+        <AttachmentPreview
+          fileName={photo.fileName}
+          mimeType={photo.mimeType}
+          size="hero"
+          loadUrl={() => itemImageUrl(photo)}
+        />
+      );
+    }
     if (item.itemType === 'pet' || item.itemType === 'equipment') return <img src={`${assetPath}/icon-insured-items.png`} alt="" />;
     return <img src={`${assetPath}/cover-${item.itemType}.png`} alt="" />;
   };
+
+  const openItemImage = (photo: ItemImage) =>
+    photo.source === 'document' ? openProfileDocument(photo.id) : openMailAttachment(photo.id);
 
   const selectedFields = selected ? fieldsFor(selected) : [];
   const selectedValues = selected ? { ...answersFor(selected, answers, items), ...draft } : {};
@@ -337,8 +363,9 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
               const values = item.id === selectedId ? selectedValues : answersFor(item, answers, items);
               const status = itemStatus(item, values);
               const checked = included.includes(item.id);
+              const open = mode === 'separate' && item.id === selectedId;
               return (
-                <li key={item.id}>
+                <li key={item.id} id={`my-item-${item.id}`} className={open ? 'is-open' : undefined}>
                   {mode === 'all-in-one' && coverOf(item) && (
                     <label className="bcp-items__check">
                       <span className="bcp-visually-hidden">Include {item.label} on the all-in-one policy</span>
@@ -349,74 +376,82 @@ export function InsuredItems({ answers, items, onChange, onItems, actions, catal
                       />
                     </label>
                   )}
-                  <button
-                    type="button"
-                    className={`bcp-item${item.id === selectedId ? ' is-selected' : ''}`}
-                    aria-current={item.id === selectedId ? 'true' : undefined}
-                    onClick={() => selectItem(item)}
-                  >
-                    <span className="bcp-item__art">{artFor(item)}</span>
-                    <span className="bcp-item__text">
-                      <span className="bcp-item__title">{displayLabel(item)}</span>
-                      <span className="bcp-muted">{TYPE_NAMES[item.itemType]}</span>
-                      <span className={`bcp-cover__status${status === 'Ready to compare' || status === 'Covered' ? ' bcp-cover__status--ready' : ''}`}>{status}</span>
-                    </span>
-                  </button>
+                  <div className={`bcp-item-card${open ? ' is-open' : ''}`}>
+                    <button
+                      type="button"
+                      className={`bcp-item${item.id === selectedId ? ' is-selected' : ''}`}
+                      aria-current={item.id === selectedId ? 'true' : undefined}
+                      aria-expanded={mode === 'separate' ? open : undefined}
+                      aria-controls={open ? `my-item-detail-${item.id}` : undefined}
+                      onClick={() => selectItem(item)}
+                    >
+                      <span className="bcp-item__art">{artFor(item)}</span>
+                      <span className="bcp-item__text">
+                        <span className="bcp-item__title">{displayLabel(item)}</span>
+                        <span className="bcp-muted">{TYPE_NAMES[item.itemType]}</span>
+                        <span className={`bcp-cover__status${status === 'Ready to compare' || status === 'Covered' ? ' bcp-cover__status--ready' : ''}`}>{status}</span>
+                      </span>
+                    </button>
+                    {open && selected && selected.id === item.id && (
+                      <div id={`my-item-detail-${item.id}`} className="bcp-item-expand">
+                        {(itemImages[selected.id] ?? []).length > 0 && (
+                          <ul className="bcp-item-photos" aria-label={`Photos for ${displayLabel(selected)}`}>
+                            {(itemImages[selected.id] ?? []).map((photo) => (
+                              <li key={`${photo.source}:${photo.id}`}>
+                                <AttachmentPreview
+                                  fileName={photo.fileName}
+                                  mimeType={photo.mimeType}
+                                  size="card"
+                                  loadUrl={() => itemImageUrl(photo)}
+                                  onOpen={() => void openItemImage(photo).catch((err: Error) => saveAction.say(err.message, true))}
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <Status failed message={listFailed ? 'We could not load the vehicle list. Please refresh the page.' : ''} />
+                        {selected.itemType === 'pet' ? (
+                          <div className="bcp-stack">
+                            <p>This pet is on your items list. Finish pet details and quotes in My Pets.</p>
+                            <Link href={petHref} className="bcp-button bcp-button--primary">Open My Pets</Link>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="bcp-fields">{selectedFields.map((field) => renderField(field, selected.id, draft, setAnswer))}</div>
+                            <div className="bcp-actions">
+                              {selectedCover && selected.status !== 'covered' && (
+                                <button type="button" className="bcp-button bcp-button--primary" disabled={saveAction.busy} onClick={compareSelected}>
+                                  {selectedCover === 'vehicle' ? 'Compare car quotes' : `Compare ${COVER_NAMES[selectedCover].toLowerCase()} quotes`}
+                                </button>
+                              )}
+                              {selectedCover && selected.status === 'covered' && (
+                                <button type="button" className="bcp-button bcp-button--primary" disabled={saveAction.busy} onClick={compareSelected}>
+                                  Compare quotes again
+                                </button>
+                              )}
+                              <Link href={`${basePath}/calculators?item=${selected.id}`} className="bcp-button bcp-button--outline">Calculate</Link>
+                              <button type="button" className="bcp-button bcp-button--outline" disabled={saveAction.busy} onClick={saveSelected}>Save details</button>
+                              <Status message={saveAction.message} failed={saveAction.failed} />
+                            </div>
+                          </>
+                        )}
+                        <RecordFiles
+                          kind="item"
+                          id={selected.id}
+                          title={`Files and mail for ${displayLabel(selected)}`}
+                          documents={documents}
+                          onDocuments={onDocuments}
+                          onChanged={() => setPreviewTick((n) => n + 1)}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
-
-      {mode === 'separate' && (
-        <section id="my-item-detail" className="bcp-card bcp-card--padded" aria-labelledby="my-item-detail-heading">
-          {selected ? (
-            <>
-              <h2 id="my-item-detail-heading">{displayLabel(selected)}</h2>
-              <p className="bcp-muted">{TYPE_NAMES[selected.itemType]} · {itemStatus(selected, selectedValues)}</p>
-              <Status failed message={listFailed ? 'We could not load the vehicle list. Please refresh the page.' : ''} />
-              {selected.itemType === 'pet' ? (
-                <div className="bcp-stack">
-                  <p>This pet is on your items list. Finish pet details and quotes in My Pets.</p>
-                  <Link href={petHref} className="bcp-button bcp-button--primary">Open My Pets</Link>
-                </div>
-              ) : (
-                <>
-                  <div className="bcp-fields">{selectedFields.map((field) => renderField(field, selected.id, draft, setAnswer))}</div>
-                  <div className="bcp-actions">
-                    {selectedCover && selected.status !== 'covered' && (
-                      <button type="button" className="bcp-button bcp-button--primary" disabled={saveAction.busy} onClick={compareSelected}>
-                        {selectedCover === 'vehicle' ? 'Compare car quotes' : `Compare ${COVER_NAMES[selectedCover].toLowerCase()} quotes`}
-                      </button>
-                    )}
-                    {selectedCover && selected.status === 'covered' && (
-                      <button type="button" className="bcp-button bcp-button--primary" disabled={saveAction.busy} onClick={compareSelected}>
-                        Compare quotes again
-                      </button>
-                    )}
-                    <Link href={`${basePath}/calculators?item=${selected.id}`} className="bcp-button bcp-button--outline">Calculate</Link>
-                    <button type="button" className="bcp-button bcp-button--outline" disabled={saveAction.busy} onClick={saveSelected}>Save details</button>
-                    <Status message={saveAction.message} failed={saveAction.failed} />
-                  </div>
-                </>
-              )}
-              <RecordFiles
-                kind="item"
-                id={selected.id}
-                title={`Files and mail for ${displayLabel(selected)}`}
-                documents={documents}
-                onDocuments={onDocuments}
-              />
-            </>
-          ) : (
-            <>
-              <h2 id="my-item-detail-heading">Select an item</h2>
-              <p className="bcp-muted">Choose an item from the list to add details or compare quotes.</p>
-            </>
-          )}
-        </section>
-      )}
 
       {allInOneVisible && mode === 'all-in-one' && (
         <section id="my-item-detail" className="bcp-card bcp-card--padded" aria-labelledby="my-item-all-heading">

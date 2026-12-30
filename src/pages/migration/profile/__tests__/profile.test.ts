@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
 import { QE246927_REQUEST, QE246927_RESULT } from '@/data/qe/qe246927Reference'
+import { isImageFile } from '../attachments'
 import { fileProblem, formatQuoteMoney, isValidQuote, QUOTE_VALID_DAYS } from '../rules'
 import { communityPrivacyProblem, redactForAva } from '../privacy'
 import { formAnswersFor, COVER_FORM } from '../prefill'
@@ -24,6 +25,12 @@ describe('customer profile rules', () => {
     expect(fileProblem(new File(['x'], 'notes.txt', { type: 'text/plain' }))).toMatch(/PDF/)
     const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'scan.jpg', { type: 'image/jpeg' })
     expect(fileProblem(big)).toMatch(/10 MB/)
+  })
+
+  it('treats photo attachments as images', () => {
+    expect(isImageFile('persian-carpet.png', 'image/png')).toBe(true)
+    expect(isImageFile('scan.JPG')).toBe(true)
+    expect(isImageFile('policy.pdf', 'application/pdf')).toBe(false)
   })
 
   it('maps profile answers onto live quote forms without skipping consent fields', () => {

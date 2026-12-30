@@ -160,7 +160,6 @@ const MigrationAccountPage = lazy(() => import('./pages/migration/ProfileAccount
 const CalculatorLibraryPage = lazy(() => import('./calculators/pages/CalculatorLibraryPage'))
 const DeskMailPage = lazy(() => import('./pages/migration/admin/DeskMailPage'))
 const ProfileOpsPage = lazy(() => import('./pages/migration/admin/ProfileOpsPage'))
-const MigrationAccessPage = lazy(() => import('./pages/migration/AccessPage'))
 const MigrationNotFoundPage = lazy(() => import('./pages/migration/NotFoundPage'))
 const MigrationAvaMailPage = lazy(() => import('./pages/migration/ava/MailPage'))
 const MigrationAvaLayout = lazy(() => import('./pages/migration/ava/MigrationAvaLayout'))
@@ -419,7 +418,7 @@ export default function App() {
             path="account/access"
             element={
               <AccessGate area="access_admin">
-                <MigrationAccessPage />
+                <Navigate to="/account/settings?panel=users" replace />
               </AccessGate>
             }
           />

@@ -14,7 +14,12 @@
 }
 .bc-calc-page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 120px; }
 .bcp .bc-calc { padding-bottom: 220px; }
-.bcp .bc-calc-work { padding-bottom: 48px; }
+.bcp .bc-calc-work { padding-bottom: 128px; scroll-margin-top: 80px; }
+.bcp .bc-calc button,
+.bcp .bc-calc input,
+.bcp .bc-calc a {
+  scroll-margin-bottom: 140px;
+}
 .bc-calc-hero { margin-bottom: 20px; }
 .bc-calc-hero h1 { margin: 0 0 8px; font-size: 32px; }
 .bc-calc-hero p { margin: 0; color: var(--calc-muted); }
@@ -44,15 +49,22 @@
 .bc-calc-slider { display: grid; gap: 6px; }
 .bc-calc-slider label { font-size: 13px; font-weight: 700; color: var(--calc-navy); }
 .bc-calc-slider-row { display: grid; grid-template-columns: 44px 1fr 44px minmax(88px, 120px); gap: 6px; align-items: center; }
-.bc-calc-slider-row button, .bc-calc-btn {
+.bc-calc-step, .bc-calc-presets button, .bc-calc-btn {
   min-height: 44px; border: 1px solid var(--calc-line); border-radius: 8px; background: #fff; cursor: pointer; font-weight: 700; color: var(--calc-navy);
 }
-.bc-calc-slider input[type="range"] { width: 100%; accent-color: var(--calc-navy); }
-.bc-calc-slider input[type="text"] {
+.bc-calc-step {
+  min-width: 44px; width: 44px; padding: 0; font-size: 20px; line-height: 1;
+}
+.bc-calc-range, .bc-calc-slider input[type="range"] { width: 100%; accent-color: var(--calc-navy); }
+.bc-calc-value, .bc-calc-slider input[type="text"] {
   min-height: 36px; padding: 0 8px; border: 1px solid var(--calc-line); border-radius: 8px; text-align: right;
 }
 .bc-calc-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .bc-calc-presets button { min-height: 28px; padding: 0 8px; font-size: 12px; }
+@container (max-width: 420px) {
+  .bc-calc-slider-row { grid-template-columns: 44px 1fr 44px; }
+  .bc-calc-value { grid-column: 1 / -1; width: 100%; }
+}
 .bc-calc-missing { color: var(--status-attention, #d4a52c); font-size: 12px; font-weight: 700; }
 .bc-calc-results { display: grid; gap: 6px; }
 .bc-calc-result { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
@@ -354,19 +366,25 @@
 .bc-calc--account .bc-calc-work__head h2 { margin: 0 0 6px; font-size: 28px; }
 .bc-calc--account .bc-calc-work__head .bc-calc-note { color: var(--bcp-muted); font-size: 15px; }
 .bc-calc--account .bc-calc-hero-result {
-  padding: 24px;
+  padding: 16px 18px;
   border: 0;
-  border-radius: 28px;
+  border-radius: 22px;
   background: var(--bcp-pale);
 }
+.bc-calc--account .bc-calc-hero-result.is-empty {
+  padding: 12px 16px;
+}
 .bc-calc--account .bc-calc-hero-result .bc-calc-primary {
-  margin: 4px 0 8px;
-  font: 800 36px/1.1 var(--bcp-heading);
+  margin: 2px 0 6px;
+  font: 800 32px/1.1 var(--bcp-heading);
   color: var(--bcp-ink);
 }
-.bcp .bc-calc--account .bc-calc-btn,
-.bcp .bc-calc--account .bc-calc-slider-row button {
-  min-height: 50px;
+.bc-calc--account .bc-calc-hero-result.is-empty .bc-calc-primary {
+  font-size: 28px;
+}
+.bc-calc--account .bc-calc-hero-result .bc-calc-note { margin: 0 0 10px; }
+.bcp .bc-calc--account .bc-calc-btn {
+  min-height: 46px;
   padding: 8px 18px;
   border: 2px solid var(--bcp-ink);
   border-radius: 999px;
@@ -374,10 +392,29 @@
   color: var(--bcp-ink);
   font-weight: 700;
 }
-.bcp .bc-calc--account .bc-calc-slider-row button {
+.bcp .bc-calc--account .bc-calc-step {
   min-width: 44px;
+  width: 44px;
   min-height: 44px;
+  height: 44px;
   padding: 0;
+  border: 2px solid var(--bcp-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--bcp-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+.bcp .bc-calc--account .bc-calc-presets button {
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--bcp-field);
+  border-radius: 999px;
+  background: var(--bcp-pale);
+  color: var(--bcp-ink);
+  font-size: 13px;
+  font-weight: 600;
 }
 .bcp .bc-calc--account .bc-calc-btn--primary,
 .bcp .bc-calc--account .bc-calc-btn--accent {
@@ -385,6 +422,8 @@
   background: var(--bcp-mint);
   color: var(--bcp-ink);
 }
+.bc-site .bc-calc--account .bc-calc-value,
+.bcp .bc-calc--account .bc-calc-value,
 .bc-site .bc-calc--account .bc-calc-slider input[type="text"],
 .bcp .bc-calc--account .bc-calc-slider input[type="text"] {
   min-height: 44px;

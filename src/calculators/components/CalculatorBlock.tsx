@@ -58,6 +58,8 @@ export function CalculatorBlock({
   const primaryLabel = definition.outputs.find((o) => o.primary)?.label ?? 'Result'
   const primaryValue = formatOutput(result.primary?.value, primaryFormat)
   const showBody = work || embedded || open
+  const showChart = !compact && definition.visualisation.type !== 'none' && result.missing.length === 0
+  const resultRows = work ? definition.outputs.filter((output) => !output.primary) : definition.outputs
 
   return (
     <article className={`bc-calc bc-calc-block${compact ? ' is-mini' : ''}${embedded || work ? ' is-embedded' : ''}${work ? ' is-work' : ''}`}>
@@ -71,7 +73,7 @@ export function CalculatorBlock({
         </button>
       )}
       {work && (
-        <div className="bc-calc-hero-result">
+        <div className={`bc-calc-hero-result${result.primary?.value == null ? ' is-empty' : ''}`}>
           <p className="bc-calc-note">{primaryLabel}</p>
           <p className="bc-calc-primary">{primaryValue}</p>
           <p className="bc-calc-note">Change the figures below. This does not change cover.</p>
@@ -106,18 +108,20 @@ export function CalculatorBlock({
               />
             ))}
           </section>
-          <section className="bc-calc-section">
-            <h3>Results</h3>
-            <div className="bc-calc-results">
-              {definition.outputs.map((output) => (
-                <div key={output.id} className={`bc-calc-result${output.primary ? ' is-primary' : ''}`}>
-                  <span>{output.label}</span>
-                  <span>{formatOutput(result.outputs[output.id]?.value, output.format)}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-          {!compact && (
+          {resultRows.length > 0 && (
+            <section className="bc-calc-section">
+              <h3>Results</h3>
+              <div className="bc-calc-results">
+                {resultRows.map((output) => (
+                  <div key={output.id} className={`bc-calc-result${output.primary ? ' is-primary' : ''}`}>
+                    <span>{output.label}</span>
+                    <span>{formatOutput(result.outputs[output.id]?.value, output.format)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {showChart && (
             <section className="bc-calc-section">
               <h3>Visualisation</h3>
               <CalculatorChart definition={definition} inputs={inputs} result={result} />
