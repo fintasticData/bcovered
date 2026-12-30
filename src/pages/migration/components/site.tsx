@@ -55,11 +55,12 @@ export function CompareCta() {
   )
 }
 
-export function Hero({ title, lead, art, action, parent }: { title: string; lead?: ReactNode; art?: Art; action?: ReactNode; parent?: { to: string; label: string } }) {
+export function Hero({ title, lead, art, pic, action, parent, crumb }: { title: string; lead?: ReactNode; art?: Art; pic?: { src: string; alt: string }; action?: ReactNode; parent?: { to: string; label: string }; crumb?: string }) {
+  const hasArt = Boolean(art || pic)
   return (
     <section className={`hero inner dark${parent ? ' article' : ''}`}>
       <div className="wrap">
-        <div className={art ? undefined : 'solo'}>
+        <div className={hasArt ? undefined : 'solo'}>
           <nav className="crumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link>
             <span aria-hidden="true">/</span>
@@ -69,15 +70,20 @@ export function Hero({ title, lead, art, action, parent }: { title: string; lead
                 <span aria-hidden="true">/</span>
               </>
             )}
-            <span>{parent ? 'Article' : title}</span>
+            <span>{crumb ?? (parent ? 'Article' : title)}</span>
           </nav>
           <h1 tabIndex={-1}>{title}</h1>
           {lead && <p className="lead">{lead}</p>}
-          {action}
+          {action && <div className="hero-acts">{action}</div>}
         </div>
         {art && (
           <div className="tile">
             <Img {...art} lazy={false} />
+          </div>
+        )}
+        {pic && (
+          <div className="tile photo">
+            <img src={pic.src} alt={pic.alt} />
           </div>
         )}
       </div>
@@ -302,7 +308,7 @@ export function Post({ a }: { a: NewsCard }) {
   const p = (a.profile ?? {}) as { category?: string; read_minutes?: number }
   return (
     <Link className="post" to={articleHref(a.path)}>
-      <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={372} height={193} loading="lazy" />
+      <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={640} height={360} loading="lazy" />
       <div>
         {p.category && <span className="post-cat">{p.category}</span>}
         {a.published_at && (

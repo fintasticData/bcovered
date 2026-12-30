@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Database, LogIn, UserPlus } from 'lucide-react'
 import { api, session } from '@/api/client'
 import { PasswordField } from '@/components/PasswordField'
 import { adoptDatabaseUser, isDatabaseUser, signInDatabase, signUpClient } from '@/lib/supabase/accounts'
-import { supabase, supabaseAuth, useSupabaseAuth } from '@/lib/supabase/client'
+import { rememberLoginEmail, rememberedLoginEmail } from '@/lib/supabase/rememberedLogin'
+import { supabase, supabaseAuth, useAuthRestored, useSupabaseAuth } from '@/lib/supabase/client'
 import { identity } from '@/server/db/store'
 import { cn } from '@/lib/utils'
 import { devPath, isDevPath } from '@/lib/routes'
@@ -29,7 +30,7 @@ export function AuthForm({
   signInOnly?: boolean
 }) {
   const [mode, setMode] = useState(defaultMode)
-  const [email, setEmail] = useState(fixedEmail ?? '')
+  const [email, setEmail] = useState(() => fixedEmail ?? rememberedLoginEmail())
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,10 +54,12 @@ export function AuthForm({
     try {
       if (mode === 'sign_in') {
         const out = await signInDatabase({ email, password })
+        rememberLoginEmail(email)
         onDone(out.home)
         return
       }
       const out = await signUpClient({ email, password, full_name: name, confirmPath })
+      rememberLoginEmail(email)
       if (out.status === 'needs_confirmation') {
         setConfirm(true)
         return
@@ -114,10 +117,11 @@ export function AuthForm({
       )}
       <div>
         <label htmlFor="auth-email" className="field-label">Email</label>
-        <input id="auth-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={Boolean(fixedEmail)} autoComplete="email" required />
+        <input id="auth-email" name="email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={Boolean(fixedEmail)} autoComplete={mode === 'sign_in' ? 'username' : 'email'} required />
       </div>
       <PasswordField
         id="auth-password"
+        name="password"
         label="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -158,13 +162,14 @@ export function AuthForm({
 function DatabaseSignIn({ onDone }: { onDone: (home?: string) => void }) {
   const auth = useSupabaseAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => rememberedLoginEmail())
   const [password, setPassword] = useState('')
   const [adopting, setAdopting] = useState(false)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     await supabaseAuth.signIn(email.trim(), password)
     if (supabaseAuth.get().status !== 'signed_in') return
+    rememberLoginEmail(email)
     const local = identity.userByEmail(email)
     if (local && !isDatabaseUser(local.id)) session.set(local.id)
     else {
@@ -181,10 +186,11 @@ function DatabaseSignIn({ onDone }: { onDone: (home?: string) => void }) {
       {auth.status === 'signed_in' && <p className="text-xs text-ink/70">Signed in to the database as {auth.email}.</p>}
       <div>
         <label htmlFor="db-email" className="field-label">Work email</label>
-        <input id="db-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        <input id="db-email" name="email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
       </div>
       <PasswordField
         id="db-password"
+        name="password"
         label="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -205,6 +211,8 @@ function DatabaseSignIn({ onDone }: { onDone: (home?: string) => void }) {
 export default function SignInPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const restored = useAuthRestored()
+  const auth = useSupabaseAuth()
   const next = params.get('next')
   const zone = params.get('zone')
   const done = async (home?: string) => {
@@ -212,6 +220,14 @@ export default function SignInPage() {
     const fallback = me?.role === 'customer' ? '/my' : '/broker/customers'
     navigate(next && next.startsWith('/') ? next : home || me?.home || fallback)
   }
+  if (!restored) {
+    return (
+      <div className="container-x grid min-h-[70vh] place-items-center py-12">
+        <p className="text-sm text-ink/70" role="status">Checking your sign-in…</p>
+      </div>
+    )
+  }
+  if (auth.status === 'signed_in' && next && next.startsWith('/')) return <Navigate to={next} replace />
   const zoneCopy =
     zone === 'broker'
       ? 'Broker zone sign-in uses the live database. After you authenticate you land in Customer Area with your workspace shortcuts.'

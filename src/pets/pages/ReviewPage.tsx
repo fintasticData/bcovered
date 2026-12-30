@@ -25,7 +25,7 @@ function Review() {
   return (
     <>
       <PageHead eyebrow="Review cover" title="Review your existing pet cover" lead="Choose a pet and tell us about their current policy. A broker will look at what you have and talk you through your options." />
-      <div className="mig-wrap pets-page pets-two">
+      <div className="wrap pets-page pets-two">
         <div className="pets-card pets-stack">
           {!pet ? (
             <Empty title="Add your pet first">

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
-import { chooseLook, composePrompt, directorInput, fallbackBrief, normaliseBrief, pickShot, SHOTS } from '../../../../supabase/functions/website-news-worker/imageRules'
+import { chooseLook, composePrompt, directorInput, fallbackBrief, leftoverTitleWords, normaliseBrief, pickShot, SHOTS, thumbHeadline } from '../../../../supabase/functions/website-news-worker/imageRules'
 import { articleHref, headTags, NOT_FOUND_META, pageMeta, PAGES } from '../content/seo'
 import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
@@ -34,6 +34,7 @@ describe('article profiles', () => {
     const p = normaliseProfile({}, a)
     expect(p.sections[0].start).toBe(0)
     expect(p.blocks).toBe(blocksOf(a.body).length)
+    expect(blocksOf('Steps:\n\n1. Clear gutters\n2. Park under cover').some((b) => b.kind === 'list' && b.items[0] === 'Clear gutters')).toBe(true)
     const q = normaliseProfile({ facts: [{ value: '4.5%', label: 'inflation' }, { value: '9%', label: 'other' }] }, a)
     expect(unsupportedFigures(q, a)).toEqual(['9'])
   })
@@ -41,15 +42,24 @@ describe('article profiles', () => {
 
 describe('news photos', () => {
   const a = { title: 'Storms hit homes', excerpt: 'Hail damaged roofs.', body: 'Text', category: 'Weather' as const }
-  it('rotates shots and builds a text-free prompt', () => {
+  it('rotates shots and builds a headline thumbnail prompt', () => {
     const recent = SHOTS.slice(0, 6).map((s) => ({ shot: s.id, concept: 'old idea' }))
     for (const r of [0, 0.5, 0.99]) expect(recent.map((x) => x.shot)).not.toContain(pickShot(recent, r).id)
     expect(normaliseBrief({ concept: 'x' })).toBeNull()
+    expect(thumbHeadline('Hail Season Reminder: Practical Steps')).toBe('HAIL SEASON REMINDER PRACTICAL')
+    expect(leftoverTitleWords('Hail Season Reminder: Practical Steps to Protect Your Vehicle and Home', 'HAIL SEASON REMINDER PRACTICAL')).toEqual(expect.arrayContaining(['PROTECT', 'VEHICLE', 'HOME']))
     const shot = SHOTS[0]
     const b = fallbackBrief(a, shot)
-    const prompt = composePrompt(b, shot, chooseLook(b, a.category))
-    expect(prompt).toContain('No text, letters, numbers, logos or watermarks')
+    const prompt = composePrompt(b, shot, chooseLook(b, a.category), '', 'news', 'Hail Season Reminder: Practical Steps to Protect Your Vehicle and Home')
+    expect(prompt).toContain('STORMS HIT HOMES')
+    expect(prompt).toContain('spell exactly as given')
+    expect(prompt).toContain('Do not complete the article title')
+    expect(prompt).toContain('PROTECT')
+    expect(prompt).toContain('VEHICLE')
+    expect(prompt).toContain('HOME')
     expect(prompt).toContain('#8BD8BD')
+    expect(prompt).toContain('bright and colourful')
+    expect(chooseLook({ ...b, look: 'overcast' }, 'Guides').id).toBe('sunlit')
     expect(directorInput(a, shot, recent, 'a roof')).toContain('EDITOR NOTE')
   })
 })

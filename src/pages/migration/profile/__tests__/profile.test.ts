@@ -41,8 +41,13 @@ describe('customer profile rules', () => {
 
   it('blocks personal details in community posts', () => {
     expect(communityPrivacyProblem('Hail season tips for drivers.')).toBeNull()
+    expect(communityPrivacyProblem('Request a quote today for mobile cover.')).toBeNull()
+    expect(communityPrivacyProblem('Check your policy cover before you travel.')).toBeNull()
+    expect(communityPrivacyProblem('Claim process reminders for hail season.')).toBeNull()
     expect(communityPrivacyProblem('Call 0821234567 about this claim.')).toMatch(/phone/)
     expect(communityPrivacyProblem('Member ID 8001015009087')).toMatch(/ID/)
+    expect(communityPrivacyProblem('Policy number ABC12345')).toMatch(/policy, claim and quote/)
+    expect(communityPrivacyProblem('Quote QE246927 is ready.')).toMatch(/policy, claim and quote/)
   })
 
   it('redacts personal numbers before Ava uses saved chat as reference', () => {

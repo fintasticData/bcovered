@@ -140,4 +140,4 @@ export const OTHER_GROUPS = [
 ] as const
 
 /** Routes that keep the earlier page styling inside the new website frame. */
-export const LEGACY_ROOTS = ['/cartrack', '/pets', '/business', '/sign-in', '/forgot-password', '/reset-password', '/account/systems', '/account/access', '/account/website']
+export const LEGACY_ROOTS = ['/business', '/sign-in', '/forgot-password', '/reset-password', '/account/systems', '/account/access', '/account/website']

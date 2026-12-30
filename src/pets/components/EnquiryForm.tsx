@@ -79,7 +79,7 @@ export function EnquiryForm({ interest, channel = 'call_back', submitLabel = 'Re
       </label>
       {error && <Notice tone="error">{error}</Notice>}
       <div>
-        <button className="mig-btn mig-btn-navy" disabled={busy}>{busy ? 'Sending…' : submitLabel}</button>
+        <button className="bc-btn navy" disabled={busy}>{busy ? 'Sending…' : submitLabel}</button>
       </div>
     </form>
   )

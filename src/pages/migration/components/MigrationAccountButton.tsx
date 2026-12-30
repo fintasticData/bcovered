@@ -75,6 +75,15 @@ export function MigrationAccountButton() {
 
   if (pathname === SIGN_IN) return null
 
+  if (!s.restored) {
+    return (
+      <span className="acct-btn" aria-busy="true" aria-label="Checking sign-in">
+        <LogIn size={18} aria-hidden />
+        <span>Account</span>
+      </span>
+    )
+  }
+
   if (s.status !== 'signed_in') {
     return (
       <Link className="acct-btn" to={signInHref(pathname)} aria-label="Log in">
@@ -126,6 +135,17 @@ export function MigrationMobileAccount() {
   const s = useMigrationSession()
   const { access, items } = useAccountLinks()
   const { pathname } = useLocation()
+
+  if (!s.restored) {
+    return (
+      <div className="acct-panel" aria-label="Your account" role="status">
+        <div className="acct-who">
+          <strong>Your account</strong>
+          <span>Checking your sign-in…</span>
+        </div>
+      </div>
+    )
+  }
 
   if (s.status === 'signed_in') {
     return (

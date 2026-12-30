@@ -98,7 +98,7 @@ function Quote() {
   return (
     <>
       <PageHead eyebrow="Pet insurance" title="Get quotes for your pets" lead="Tell us about your pets and the cover you want. A B-Covered broker will prepare your quotes." />
-      <div className="mig-wrap pets-page" ref={top}>
+      <div className="wrap pets-page" ref={top}>
         <ol className="pets-journey" aria-label="Progress">
           {STEPS.map((label, i) => (
             <li key={label} className={i < step ? 'is-done' : i === step ? 'is-on' : ''} aria-current={i === step ? 'step' : undefined}>

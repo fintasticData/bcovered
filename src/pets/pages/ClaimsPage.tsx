@@ -19,7 +19,7 @@ function Claims() {
   return (
     <>
       <PageHead eyebrow="B-Covered Pets" title="Pet claims" lead="Report a claim and follow its progress." />
-      <div className="mig-wrap pets-page pets-two">
+      <div className="wrap pets-page pets-two">
         <div className="pets-stack">
           {claims.length === 0 && <Empty title="No claims yet" />}
           {claims.map(({ c, p }) => <ClaimCard key={c.id} claim={c} petName={p.name} onWithdraw={() => actions.remove(p.id, 'claim', c.id, `claim ${c.reference}`)} />)}

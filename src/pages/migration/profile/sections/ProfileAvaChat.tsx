@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ProfileAvaMessage } from '../types';
-import { Status, useAction } from '../shared';
+import { Chevron, Status, useAction } from '../shared';
 import { askProfileAva, buildAvaMailboxContext, loadProfileAvaChat, saveProfileAvaMessage } from '../profileAva';
 
-export function ProfileAvaChat({ unreadSubjects }: { unreadSubjects: string[] }) {
+export function ProfileAvaChat({
+  unreadSubjects, open, onOpenChange,
+}: {
+  unreadSubjects: string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const chat = useAction();
   const [messages, setMessages] = useState<ProfileAvaMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,8 +33,15 @@ export function ProfileAvaChat({ unreadSubjects }: { unreadSubjects: string[] })
   }, []);
 
   useEffect(() => {
+    if (!open) return;
     endRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [messages.length]);
+  }, [messages.length, open]);
+
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) window.setTimeout(() => draftRef.current?.focus(), 0);
+    wasOpen.current = open;
+  }, [open]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,29 +72,42 @@ export function ProfileAvaChat({ unreadSubjects }: { unreadSubjects: string[] })
   };
 
   return (
-    <aside className="bcp-ava" aria-labelledby="bcp-ava-title">
-      <h2 id="bcp-ava-title">Ava</h2>
-      <p className="bcp-muted">Ask about your mail, community posts, or quotes. Chats are saved so Ava can refer back. She sees subjects and titles only, with personal numbers removed.</p>
-      <div className="bcp-ava__log" role="log" aria-live="polite">
-        {!ready && <p className="bcp-muted">Loading saved chat…</p>}
-        {ready && !messages.length && <p className="bcp-panel">Ask Ava about a message, a community post, or how to write to another member.</p>}
-        {messages.map((m) => (
-          <article key={m.id} className={`bcp-ava__msg${m.role === 'ava' ? ' bcp-ava__msg--ava' : ''}`}>
-            <strong>{m.role === 'ava' ? 'Ava' : 'You'}</strong>
-            <p>{m.body.replace(/\*\*/g, '')}</p>
-            {m.contextNote && <p className="bcp-muted">{m.contextNote}</p>}
-          </article>
-        ))}
-        <div ref={endRef} />
-      </div>
-      <form className="bcp-form" onSubmit={(e) => void send(e)}>
-        <div className="bcp-field">
-          <label htmlFor="bcp-ava-draft">Message Ava</label>
-          <textarea id="bcp-ava-draft" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} required />
+    <aside ref={panelRef} id="profile-ava" className={`bcp-ava${open ? '' : ' bcp-ava--collapsed'}`} aria-labelledby="bcp-ava-title">
+      <button type="button" className="bcp-community-toggle" aria-expanded={open} aria-controls="profile-ava-body" onClick={() => onOpenChange(!open)}>
+        <span>
+          <strong id="bcp-ava-title">Ava</strong>
+          <small>{open ? 'Hide this chat' : 'Show Ava'}</small>
+        </span>
+        <span className="bcp-community-toggle__action">{open ? 'Hide' : 'Show'}<Chevron open={open} /></span>
+      </button>
+      {open && (
+        <div id="profile-ava-body" className="bcp-ava__body">
+          <p className="bcp-muted">Ask about your mail, community posts, or quotes. Chats are saved so Ava can refer back. She sees subjects and titles only, with personal numbers removed.</p>
+          <div className="bcp-ava__log" role="log" aria-live="polite">
+            {!ready && <p className="bcp-muted">Loading saved chat…</p>}
+            {ready && !messages.length && <p className="bcp-panel">Ask Ava about a message, a community post, or how to write to another member.</p>}
+            {messages.map((m) => (
+              <article key={m.id} className={`bcp-ava__msg${m.role === 'ava' ? ' bcp-ava__msg--ava' : ''}`}>
+                <strong>{m.role === 'ava' ? 'Ava' : 'You'}</strong>
+                <p>{m.body.replace(/\*\*/g, '')}</p>
+                {m.contextNote && <p className="bcp-muted">{m.contextNote}</p>}
+              </article>
+            ))}
+            <div ref={endRef} />
+          </div>
+          <form className="bcp-form" onSubmit={(e) => void send(e)}>
+            <div className="bcp-field">
+              <label htmlFor="bcp-ava-draft">Message Ava</label>
+              <textarea ref={draftRef} id="bcp-ava-draft" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} required />
+            </div>
+            <Status message={chat.message} failed={chat.failed} />
+            <div className="bcp-actions">
+              <button type="submit" className="bcp-button" disabled={chat.busy || !draft.trim()}>Send to Ava</button>
+              <button type="button" className="bcp-button bcp-button--outline" onClick={() => onOpenChange(false)}>Hide</button>
+            </div>
+          </form>
         </div>
-        <Status message={chat.message} failed={chat.failed} />
-        <button type="submit" className="bcp-button" disabled={chat.busy || !draft.trim()}>Send to Ava</button>
-      </form>
+      )}
     </aside>
   );
 }

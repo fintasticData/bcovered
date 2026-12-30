@@ -16,7 +16,13 @@ type PetsSession = {
   breeds: Breed[]
 }
 
-const Ctx = createContext<PetsSession | null>(null)
+// Vite can serve two copies of this module after HMR (different `?t=` stamps). Pin the
+// context on the page so the provider and consumers still share one session.
+const petsGlobal = globalThis as typeof globalThis & {
+  __bcoveredPetsSessionCtx?: ReturnType<typeof createContext<PetsSession | null>>
+}
+const Ctx = petsGlobal.__bcoveredPetsSessionCtx ?? createContext<PetsSession | null>(null)
+petsGlobal.__bcoveredPetsSessionCtx = Ctx
 
 export function PetsSessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()

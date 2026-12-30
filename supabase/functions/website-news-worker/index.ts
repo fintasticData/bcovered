@@ -360,7 +360,7 @@ Deno.serve(async (req) => {
     if (!role || !['system_owner', 'developer'].includes(role.role)) return json({ error: 'forbidden' }, 403)
   }
 
-  const input = (await req.json().catch(() => ({}))) as { action?: string; article_id?: string; title?: string; excerpt?: string; body?: string }
+  const input = (await req.json().catch(() => ({}))) as { action?: string; article_id?: string; community_id?: string; title?: string; excerpt?: string; body?: string }
   if (input?.action === 'profile') {
     if (!FAL_KEY) return json({ status: 'failed', message: 'The AI service is not configured.' }, 503)
     const { count } = await db.from('research_runs').select('id', { count: 'exact', head: true }).eq('strategy_key', 'website_news_profile').gte('created_at', sastDayStart())
@@ -376,11 +376,11 @@ Deno.serve(async (req) => {
     const img = input as ImageInput
     // Only the dispatched background step writes straight to the article.
     const apply = scheduled && img.apply === true
-    if (apply && !settings.news_images_enabled) return json({ status: 'skipped', message: 'Automatic photos are off.' })
+    if (apply && !settings.news_images_enabled) return json({ status: 'skipped', message: 'Automatic images are off.' })
     const { count } = await db.from('research_runs').select('id', { count: 'exact', head: true }).eq('strategy_key', IMAGE_STRATEGY).gte('created_at', sastDayStart())
-    if ((count ?? 0) >= IMAGE_DAILY_CAP) return json({ status: 'skipped', message: 'Today’s limit for generating photos has been reached.' }, 429)
+    if ((count ?? 0) >= IMAGE_DAILY_CAP) return json({ status: 'skipped', message: 'Today’s limit for generating images has been reached.' }, 429)
     const left = Number(settings.news_daily_budget_usd) - (await spentToday(db))
-    if (left < IMAGE_COST_USD) return json({ status: 'skipped', message: 'Not enough of the daily cost limit is left for a photo.' }, 429)
+    if (left < IMAGE_COST_USD) return json({ status: 'skipped', message: 'Not enough of the daily cost limit is left for an image.' }, 429)
     const job = makeImage(db, TENANT, { ...img, apply }, left)
     ;(globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(job)
     return json(await job)

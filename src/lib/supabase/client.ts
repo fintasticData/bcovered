@@ -2,6 +2,7 @@
 // security applies to every read and write. Service-role keys never reach the browser.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
+import { rememberLoginEmail } from './rememberedLogin'
 
 const env = import.meta.env as Record<string, string | undefined>
 export const SUPABASE_URL = env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL ?? null
@@ -53,6 +54,7 @@ export const supabaseAuth = {
       access_token: data.session.access_token,
       refresh_token: data.session.refresh_token,
     })
+    rememberLoginEmail(data.session.user.email ?? email)
     set({ status: 'signed_in', email: data.session.user.email ?? email, userId: data.session.user.id, error: null })
   },
   /** Signs the demo staff identity in to Supabase Auth with the seeded demo password. */
@@ -79,15 +81,20 @@ if (supabase) {
   void supabase.auth
     .getSession()
     .then(({ data }) => {
-      if (data.session) set({ status: 'signed_in', email: data.session.user.email ?? null, userId: data.session.user.id })
+      if (data.session) {
+        rememberLoginEmail(data.session.user.email)
+        set({ status: 'signed_in', email: data.session.user.email ?? null, userId: data.session.user.id })
+      }
     })
     .finally(() => {
       restored = true
       restoreListeners.forEach((l) => l())
     })
   supabase.auth.onAuthStateChange((_event, session) => {
-    if (session) set({ status: 'signed_in', email: session.user.email ?? null, userId: session.user.id, error: null })
-    else if (state.status === 'signed_in') set({ status: 'signed_out', email: null, userId: null })
+    if (session) {
+      rememberLoginEmail(session.user.email)
+      set({ status: 'signed_in', email: session.user.email ?? null, userId: session.user.id, error: null })
+    } else if (state.status === 'signed_in') set({ status: 'signed_out', email: null, userId: null })
   })
 }
 

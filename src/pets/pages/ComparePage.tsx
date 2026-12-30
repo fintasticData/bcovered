@@ -40,9 +40,9 @@ export default function ComparePage() {
   return (
     <>
       <PageHead eyebrow="Compare cover" title="Compare pet insurance" lead={`Choose up to ${MAX} products to see them side by side. Get a quote for premiums based on your own pet.`}>
-        <Link className="mig-btn mig-btn-mint" to={petsPath('quote')}>Get my quotes</Link>
+        <Link className="bc-btn go" to={petsPath('quote')}>Get my quotes</Link>
       </PageHead>
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         {productsLoading ? <Loading label="Loading products…" /> : productsError ? <Notice tone="error">{productsError}</Notice> : products.length === 0 ? (
           <Empty title="Your broker will compare options for you">
             <p>Request a quote and a B-Covered broker will put together the options for your pet.</p>

@@ -31,10 +31,10 @@ function Dashboard() {
   return (
     <>
       <PageHead eyebrow={household!.customer.full_name} title="My Pets" lead="Your pets, their cover and what needs attention.">
-        <button type="button" className="mig-btn mig-btn-mint" onClick={() => addPet()}><Plus size={18} aria-hidden /> Add a pet</button>
-        <Link className="mig-btn pets-btn-light" to={petsPath('quote')}>Get quotes</Link>
+        <button type="button" className="bc-btn go" onClick={() => addPet()}><Plus size={18} aria-hidden /> Add a pet</button>
+        <Link className="bc-btn line" to={petsPath('quote')}>Get quotes</Link>
       </PageHead>
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         {pets.length === 0 ? (
           <Empty title="No pets yet">
             <p>Add your first pet to start managing their cover and care.</p>

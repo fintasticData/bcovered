@@ -3,23 +3,23 @@ import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, PawPrint, Pencil, Trash2 } from 'lucide-react'
 import { avaPath, signInPath } from '@/lib/routes'
+import { Hero } from '@/pages/migration/components/site'
 import { errorText } from '../api'
-import { speciesInfo } from '../content'
+import { PETS_BASE, speciesInfo } from '../content'
 import { usePets } from '../PetsSession'
 import type { Availability, Pet } from '../types'
 
 export const avaPetsHref = (text = 'I would like to know more about pet insurance.') => `${avaPath()}?prefill=${encodeURIComponent(text)}`
 
-export function PageHead({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+export function PageHead({ title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="pets-pagehead">
-      <div className="mig-wrap">
-        {eyebrow && <span className="mig-eyebrow">{eyebrow}</span>}
-        <h1>{title}</h1>
-        {lead && <p>{lead}</p>}
-        {children && <div className="pets-actions">{children}</div>}
-      </div>
-    </header>
+    <Hero
+      title={title}
+      lead={lead}
+      parent={{ to: PETS_BASE, label: 'Pets' }}
+      crumb={title}
+      action={children}
+    />
   )
 }
 
@@ -131,8 +131,8 @@ export function PetPhoto({ pet, className = '' }: { pet: Pick<Pet, 'name' | 'spe
 export function LoginActions({ next, light }: { next: string; light?: boolean }) {
   return (
     <>
-      <Link className={`mig-btn ${light ? 'mig-btn-mint' : 'mig-btn-navy'}`} to={signInPath(next)}>Log in</Link>
-      <Link className={`mig-btn ${light ? 'pets-btn-light' : 'mig-btn-ghost'}`} to={signInPath(next, 'sign_up')}>Create account</Link>
+      <Link className={`bc-btn ${light ? '' : 'navy'}`} to={signInPath(next)}>Log in</Link>
+      <Link className="bc-btn line" to={signInPath(next, 'sign_up')}>Create account</Link>
     </>
   )
 }
@@ -151,21 +151,21 @@ export function ItemActions({ label, onEdit, onRemove, removeLabel = 'Remove' }:
 export function RequireHousehold({ title, children }: { title: string; children: ReactNode }) {
   const s = usePets()
   const { pathname, search } = useLocation()
-  if (s.mode === 'loading') return <div className="mig-wrap pets-page"><Loading label="Loading your pets…" /></div>
+  if (s.mode === 'loading') return <div className="wrap pets-page"><Loading label="Loading your pets…" /></div>
   if (s.household && s.api) return <>{children}</>
   if (s.mode === 'error')
     return (
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         <Notice tone="error">{s.error ?? 'Your pets could not be loaded.'}</Notice>
         <div className="pets-actions">
-          <button type="button" className="mig-btn mig-btn-navy" onClick={() => window.location.reload()}>Try again</button>
+          <button type="button" className="bc-btn navy" onClick={() => window.location.reload()}>Try again</button>
         </div>
       </div>
     )
   return (
     <>
-      <PageHead eyebrow="B-Covered Pets" title={title} />
-      <div className="mig-wrap pets-page">
+      <PageHead title={title} />
+      <div className="wrap pets-page">
         <div className="pets-card pets-gate">
           <img src="/pets/family.webp" alt="Two dogs and a cat sitting together" />
           <div>

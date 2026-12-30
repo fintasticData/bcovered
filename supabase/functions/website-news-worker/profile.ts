@@ -49,11 +49,11 @@ export function blocksOf(body: string): Block[] {
       flush()
       out.push({ kind: 'heading', text: line.replace(/^#+\s+/, ''), items: [] })
     } else {
-      const bullet = /^[-*•]\s/.test(line)
+      const bullet = /^[-*•]\s/.test(line) || /^\d+[.)]\s/.test(line)
       const kind = bullet ? 'list' : 'para'
       if (cur && (cur as Block).kind !== kind) flush()
       cur ??= { kind, text: '', items: [] }
-      cur.items.push(bullet ? line.replace(/^[-*•]\s+/, '') : line)
+      cur.items.push(bullet ? line.replace(/^([-*•]|\d+[.)])\s+/, '') : line)
     }
   }
   flush()

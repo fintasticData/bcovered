@@ -17,17 +17,30 @@ export interface CommunityPost {
   kind: CommunityKind;
   sentAt: string;
   newsPath?: string;
+  imageUrl?: string | null;
 }
 
 export type CoverId = 'vehicle' | 'contents' | 'building';
 export type PolicyMode = 'separate' | 'all-in-one';
 export type DocumentCover = CoverId | 'all-in-one';
+export type ProfileItemType = CoverId | 'pet' | 'equipment';
+export type ProfileItemStatus = 'awaiting_cover' | 'covered' | 'replaced';
+
+/** One thing on My items: waiting to insure, or already covered. */
+export interface ProfileItem {
+  id: string;
+  itemType: ProfileItemType;
+  status: ProfileItemStatus;
+  label: string;
+  details: Record<string, unknown>;
+}
 
 export interface Customer {
   firstName: string;
   fullName: string;
   loginEmail: string;
   memberMail?: string;
+  publicMail?: string;
   role?: string;
   workspace?: string;
 }
@@ -36,12 +49,18 @@ export interface InboxMessage {
   id: string;
   title: string;
   body: string;
+  /** Short preview for the mailbox list. Falls back to the body. */
+  snippet?: string;
   /** ISO date-time */
   sentAt: string;
   read: boolean;
   fromName?: string;
   fromAddress?: string;
-  folder?: 'inbox' | 'sent' | 'drafts';
+  toAddresses?: string[];
+  ccAddresses?: string[];
+  folder?: 'inbox' | 'sent' | 'drafts' | 'archive' | 'filed';
+  userFolderId?: string | null;
+  filedFrom?: 'inbox' | 'sent' | null;
   replyable?: boolean;
   threadId?: string;
   /** Optional button that opens another profile section. */
@@ -132,6 +151,8 @@ export interface ProfileData {
   customer: Customer;
   messages: InboxMessage[];
   answers: Answers;
+  /** Same register as My Page: items to insure and items already covered. */
+  items: ProfileItem[];
   quotes: QuoteGroup[];
   pending: PendingQuote[];
   documents: PolicyDocument[];
@@ -155,6 +176,8 @@ export interface VehicleCatalogue {
 export interface ProfileActions {
   markMessageRead(id: string): Promise<void>;
   saveAnswers(answers: Answers): Promise<void>;
+  addItem(itemType: Exclude<ProfileItemType, 'pet'>): Promise<ProfileItem>;
+  saveItem(id: string, answers: Answers): Promise<ProfileItem>;
   saveMailAlerts(on: boolean): Promise<void>;
   /**
    * Open the quote form with these answers filled in.

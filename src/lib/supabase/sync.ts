@@ -82,6 +82,13 @@ const set = (next: Partial<SyncState>) => {
 
 const active = () => Boolean(supabase) && supabaseAuth.get().status === 'signed_in' && syncedTables.size > 0
 
+/** Broker book hydrate and demo-row writes belong on staff workspaces, not the public site or customer profile. */
+function needsBrokerStore() {
+  if (typeof window === 'undefined') return true
+  const path = window.location.pathname
+  return path === '/broker' || path.startsWith('/broker/') || path === '/platform' || path.startsWith('/platform/')
+}
+
 /** Rows that RLS rejected: skip further pushes until hydrate clears the set (stops 403 hammer loops). */
 const blockedSync = new Set<string>()
 const syncKey = (table: string, id: unknown) => `${table}:${String(id ?? '')}`
@@ -101,6 +108,9 @@ async function hydrate() {
   if (!active()) return set({ status: 'local', category: dataCategory.get() })
   const run = ++hydrateRun
   const me = await signedInWhoami(true)
+  if (me?.isStaff && !needsBrokerStore()) {
+    return set({ status: 'local', category: dataCategory.get(), lastError: null })
+  }
   // Portal customers always hydrate Live (their ensure_client_profile rows); staff keep Sample/Live.
   const category: DataCategory = me && !me.isStaff && me.customerId ? 'live' : dataCategory.get()
   // Fresh hydrate = new category/session view; allow previously blocked ids to try once more.
@@ -223,6 +233,7 @@ async function drain() {
       const rowTenant = typeof change.row.tenant_id === 'string' ? change.row.tenant_id : null
       const me = await signedInWhoami()
       if (!me) continue
+      if (me.isStaff && !needsBrokerStore()) continue
       if (me.tenantId && rowTenant && rowTenant !== me.tenantId && (await signedInTenant(true)) !== rowTenant) continue
       // Clients are not staff: never push Ava prospect rows or brokerage tables they cannot own under RLS.
       if (!me.isStaff) {
@@ -284,7 +295,14 @@ export function startSupabaseSync() {
   }
   supabaseAuth.subscribe(maybeHydrate)
   dataCategory.subscribe(maybeHydrate)
+  window.addEventListener('popstate', maybeHydrate)
   maybeHydrate()
+}
+
+/** Call when a staff workspace mounts so a skipped public-site hydrate still loads the book. */
+export function ensureBrokerStore() {
+  if (!started) startSupabaseSync()
+  void hydrate()
 }
 
 export const supabaseSync = {

@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { bootDemoBackend } from './api/client'
 import { QueryProvider } from './api/QueryProvider'
-import { AppErrorBoundary, clearReloadFlag, reloadForNewBuild } from './components/AppErrorBoundary'
+import { AppErrorBoundary, RoutedErrorBoundary, clearReloadFlag, reloadForNewBuild } from './components/AppErrorBoundary'
 import { startSupabaseBridge } from './lib/supabase/bridge'
 import { startSupabaseSync } from './lib/supabase/sync'
 import './index.css'
@@ -23,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
       <QueryProvider>
         <BrowserRouter>
-          <App />
+          <RoutedErrorBoundary>
+            <App />
+          </RoutedErrorBoundary>
         </BrowserRouter>
       </QueryProvider>
     </AppErrorBoundary>

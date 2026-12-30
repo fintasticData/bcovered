@@ -48,7 +48,11 @@ export function CoverRings({ data }: { data: ProfileData }) {
   const hasProfile = !!data.customer.fullName.trim() && !!data.customer.loginEmail.trim();
 
   const forms = FORMS.map(({ id, name, fields }): RingItem => {
-    const added = fields.filter((f) => data.answers[f.id]?.trim()).length;
+    const item = (data.items ?? []).find((row) => row.itemType === id);
+    const source = item
+      ? Object.fromEntries(Object.entries(item.details ?? {}).map(([key, value]) => [key, value == null || typeof value === 'object' ? '' : String(value)]))
+      : data.answers;
+    const added = fields.filter((f) => (source[f.id] ?? data.answers[f.id])?.trim()).length;
     const mine = data.quotes.filter((q) => q.cover === id || q.cover === 'all-in-one');
     const closed = data.closedCovers.includes(id);
     const picked = closed || mine.some((q) => q.offers.some((o) => o.picked));

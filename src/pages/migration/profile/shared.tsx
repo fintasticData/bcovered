@@ -89,3 +89,22 @@ export const Arrow = ({ back }: { back?: boolean }) => (
     <path d={back ? 'M20 12H4M10 6l-6 6 6 6' : 'M4 12h16M14 6l6 6-6 6'} />
   </svg>
 );
+
+export const ComposeIcon = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" {...stroke}>
+    <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+    <path d="M13.5 6.5l3 3" />
+  </svg>
+);
+
+export const CreatePostIcon = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" {...stroke}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const AvaIcon = () => (
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" {...stroke}>
+    <path d="M5 6.5A3.5 3.5 0 0 1 8.5 3h7A3.5 3.5 0 0 1 19 6.5v5A3.5 3.5 0 0 1 15.5 15H11l-4 4v-4H8.5A3.5 3.5 0 0 1 5 11.5z" />
+  </svg>
+);

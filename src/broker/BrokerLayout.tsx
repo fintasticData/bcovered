@@ -6,6 +6,7 @@ import { DataSourceBadge } from '@/components/DataSourceBadge'
 import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { WorkspaceSwitcher } from '@/components/WorkspaceSwitcher'
 import { CATEGORY_LABEL, useDataCategory } from '@/lib/supabase/category'
+import { ensureBrokerStore } from '@/lib/supabase/sync'
 import { fetchOrganisationMedia } from '@/lib/supabase/organisations'
 import { isFeatureOn } from '@/lib/features'
 import { cn } from '@/lib/utils'
@@ -407,6 +408,9 @@ const SAMPLE_BEFORE_ACTIVATION = ['/broker/customers', '/broker/workspace', '/br
 export default function BrokerLayout() {
   const { data: me } = useMe()
   const { pathname } = useLocation()
+  useEffect(() => {
+    ensureBrokerStore()
+  }, [])
   const org = me?.organisation
   const sampleOnly = org?.lifecycle_status === 'onboarding' && SAMPLE_BEFORE_ACTIVATION.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   if (me?.member_role && org && org.lifecycle_status !== 'active' && !sampleOnly) return <NotActive status={org.lifecycle_status} reason={org.status_reason} />

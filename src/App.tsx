@@ -301,9 +301,11 @@ function PublicLayout() {
 }
 
 function AppLoading() {
+  const path = typeof window === 'undefined' ? '' : window.location.pathname
+  const workspace = path.startsWith('/broker') || path.startsWith('/platform')
   return (
     <div className="grid min-h-dvh place-items-center bg-mist">
-      <LoadingState label="Loading the workspace…" />
+      <LoadingState label={workspace ? 'Loading the workspace…' : 'Loading…'} />
     </div>
   )
 }
@@ -383,14 +385,16 @@ export default function App() {
           <Route path="sign-in" element={<MigrationSignInPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
-          <Route path="account" element={<MigrationAccountPage />} />
-          <Route path="account/details" element={<MigrationAccountPage />} />
-          <Route path="account/inbox" element={<MigrationAccountPage />} />
-          <Route path="account/community" element={<MigrationAccountPage />} />
-          <Route path="account/insured-items" element={<MigrationAccountPage />} />
-          <Route path="account/quotes" element={<MigrationAccountPage />} />
-          <Route path="account/documents" element={<MigrationAccountPage />} />
-          <Route path="account/settings" element={<MigrationAccountPage />} />
+          <Route path="account" element={<MigrationAccountPage />}>
+            <Route index element={null} />
+            <Route path="details" element={null} />
+            <Route path="inbox" element={null} />
+            <Route path="community" element={null} />
+            <Route path="insured-items" element={null} />
+            <Route path="quotes" element={null} />
+            <Route path="documents" element={null} />
+            <Route path="settings" element={null} />
+          </Route>
           <Route
             path="account/mail"
             element={

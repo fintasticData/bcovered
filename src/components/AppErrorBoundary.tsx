@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 
 const RELOAD_KEY = 'insureflow_chunk_reload'
 
@@ -18,7 +19,7 @@ export function clearReloadFlag() {
   sessionStorage.removeItem(RELOAD_KEY)
 }
 
-export class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+export class AppErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null }> {
   state = { error: null as Error | null }
 
   static getDerivedStateFromError(error: Error) {
@@ -30,6 +31,10 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
     console.error(error, info.componentStack)
   }
 
+  componentDidUpdate(prev: { resetKey?: string }) {
+    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null })
+  }
+
   render() {
     if (!this.state.error) return this.props.children
     return (
@@ -38,8 +43,8 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
           <p className="font-display text-2xl font-bold text-brand-900">Something didn’t load</p>
           <p className="mt-2 text-sm text-ink/70">
             {isChunkLoadError(this.state.error)
-              ? 'A newer version of the demo was published while this page was open.'
-              : 'The page hit an unexpected error. Your demo data is safe in this browser.'}
+              ? 'A newer version of the site was published while this page was open.'
+              : 'The page hit an unexpected error. Reload to try again, or open another page.'}
           </p>
           <button
             type="button"
@@ -58,4 +63,10 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
       </div>
     )
   }
+}
+
+/** Clears a latched page error when the user navigates to another route. */
+export function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return <AppErrorBoundary resetKey={pathname}>{children}</AppErrorBoundary>
 }

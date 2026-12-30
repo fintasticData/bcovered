@@ -15,6 +15,7 @@ export default function MigrationSignInPage() {
   const signUp = params.get('mode') === 'sign_up'
   const signedIn = s.status === 'signed_in'
   const continueTo = params.get('next') ? afterLogin : avaPath('desk')
+  const resume = Boolean(params.get('next'))
 
   if (isDevSignInRequest(params)) return <Navigate to={`${DEV_SIGN_IN}?${params.toString()}`} replace />
 
@@ -22,6 +23,23 @@ export default function MigrationSignInPage() {
     migrationGuest.set(true)
     navigate(next)
   }
+
+  if (!s.restored) {
+    return (
+      <>
+        <PageHero title="Log in" crumbs={[{ label: 'Log in' }]} />
+        <section className="mig-section mig-auth-section">
+          <div className="mig-wrap mig-auth-wrap">
+            <div className="mig-auth-card">
+              <p className="mig-fine" role="status">Checking your sign-in…</p>
+            </div>
+          </div>
+        </section>
+      </>
+    )
+  }
+
+  if (signedIn && resume) return <Navigate to={afterLogin} replace />
 
   return (
     <>

@@ -317,7 +317,7 @@ export const cartrack = {
       name: 'Cartrack Tag',
       monthly: 'R89',
       kind: 'tracking' as const,
-      imageKey: null,
+      imageKey: 'tag' as const,
       highlights: [
         'Wireless device',
         'Anti-jamming technology',
@@ -329,7 +329,7 @@ export const cartrack = {
       name: 'Quick Silver',
       monthly: 'R179',
       kind: 'tracking' as const,
-      imageKey: null,
+      imageKey: 'quickSilver' as const,
       highlights: [
         'Live GPS tracking',
         'Trip history',

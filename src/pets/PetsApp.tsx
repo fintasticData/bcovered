@@ -36,7 +36,7 @@ function Shell() {
   return (
     <div className="pets">
       <nav className="pets-subnav" aria-label="B-Covered Pets">
-        <div className="mig-wrap">
+        <div className="wrap">
           <span className="pets-subnav-brand"><PawPrint size={18} aria-hidden /> Pets</span>
           <div className="pets-subnav-links">
             {nav.map(([to, label]) => (

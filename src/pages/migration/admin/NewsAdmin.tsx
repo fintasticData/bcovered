@@ -13,7 +13,7 @@ const STATUS: Record<ArticleStatus, string> = { draft: 'Draft', held: 'Held for 
 const IMAGES = Array.from({ length: 12 }, (_, i) => websiteImage(`news-${i + 1}.webp`))
 const ARTICLES = ['website-admin', 'articles']
 const PHOTO_WAIT_MS = 3 * 60_000
-/** A freshly generated article that is still waiting for its own photo. */
+/** A freshly generated article that is still waiting for its own image. */
 const awaitingPhoto = (a: Article) => a.origin === 'generated' && !a.image_meta?.url && IMAGES.includes(a.image_url ?? '') && Date.now() - Date.parse(a.created_at) < PHOTO_WAIT_MS
 
 const slugify = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '') || 'article'
@@ -55,7 +55,7 @@ function Generator({ onOpen }: { onOpen: (id: string) => void }) {
       <Problem error={run.error} />
       {run.data && (
         <p className={run.data.article ? 'mig-auth-ok' : 'field-error'} role="status">
-          {run.data.article ? `${run.data.article.status === 'published' ? 'Published' : 'Held for editing'}: ${run.data.article.title}${run.data.image_pending ? '. Its photo is being made and will appear shortly.' : ''}` : run.data.message}
+          {run.data.article ? `${run.data.article.status === 'published' ? 'Published' : 'Held for editing'}: ${run.data.article.title}${run.data.image_pending ? '. Its image is being made and will appear shortly.' : ''}` : run.data.message}
         </p>
       )}
       <details style={{ marginTop: '.75rem' }}>
@@ -96,7 +96,7 @@ function GeneratorSettings({ initial }: { initial: Settings }) {
         <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Run automatically every day
       </label>
       <label className="wa-row">
-        <input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} /> Generate a photo for each new article
+        <input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} /> Generate a thumbnail for each new article
       </label>
       <div>
         <label className="field-label" htmlFor="gen-topics">Topics (one per line)</label>
@@ -145,7 +145,7 @@ function Editor({ article, taken, onSaved, photoPending }: { article: Article | 
   const photo = useMutation({
     mutationFn: () => {
       const a = { title: title.trim(), excerpt: excerpt.trim(), body: body.trim() }
-      if (a.title.length < 3) throw new Error('Add a title before generating a photo.')
+      if (a.title.length < 3) throw new Error('Add a title before generating an image.')
       const last = known[0]
       return adminApi.draftImage({ ...a, article_id: article?.id, note: photoNote.trim(), profile: toStored(profile, a), previous: last?.shot ? { shot: last.shot, look: last.look, concept: last.concept } : undefined })
     },
@@ -154,7 +154,7 @@ function Editor({ article, taken, onSaved, photoPending }: { article: Article | 
       setImage(r.image_url)
       setPhotoOpen(false)
       setPhotoNote('')
-      setNotice('New photo selected. Save to keep it.')
+      setNotice('New image selected. Save to keep it.')
     },
   })
   const custom = [...new Set([...known.map((m) => m.url), storedImage, ...seen, image])].filter((u): u is string => Boolean(u) && !IMAGES.includes(u!))
@@ -164,7 +164,7 @@ function Editor({ article, taken, onSaved, photoPending }: { article: Article | 
       if (title.trim().length < 3) throw new Error('Add a title.')
       if (status === 'published' && !body.trim()) throw new Error('Add the article text before publishing.')
       const v: Partial<Article> = { title: title.trim(), excerpt: excerpt.trim(), body: body.trim(), sources: textToSources(sources), profile: toStored(profile, { title: title.trim(), excerpt: excerpt.trim(), body: body.trim() }), status }
-      // Leave an untouched image alone so a photo still being made is not overwritten.
+      // Leave an untouched image alone so an image still being made is not overwritten.
       if (!article || imageEdited) {
         v.image_url = image
         const meta = metas.find((m) => m.url === image)
@@ -222,27 +222,27 @@ function Editor({ article, taken, onSaved, photoPending }: { article: Article | 
       <div>
         <div className="wa-row" style={{ justifyContent: 'space-between' }}>
           <span className="field-label">Image</span>
-          {!photoOpen && <button type="button" className="mig-auth-link" style={{ marginTop: 0 }} onClick={() => { photo.reset(); setPhotoOpen(true) }}>Generate photo</button>}
+          {!photoOpen && <button type="button" className="mig-auth-link" style={{ marginTop: 0 }} onClick={() => { photo.reset(); setPhotoOpen(true) }}>Generate image</button>}
         </div>
         {custom.length > 0 && (
-          <div className="wa-images wa-images-own" role="group" aria-label="Generated photos">
+          <div className="wa-images wa-images-own" role="group" aria-label="Generated images">
             {custom.map((u, i) => (
-              <button key={u} type="button" aria-pressed={image === u} aria-label={`Article photo ${i + 1}`} title={known.find((m) => m.url === u)?.concept} onClick={() => setImage(u)}>
+              <button key={u} type="button" aria-pressed={image === u} aria-label={`Article image ${i + 1}`} title={known.find((m) => m.url === u)?.concept} onClick={() => setImage(u)}>
                 <img src={u} alt="" />
               </button>
             ))}
           </div>
         )}
-        {photoPending && <p className="mig-account-note" role="status">A photo for this article is being made.</p>}
+        {photoPending && <p className="mig-account-note" role="status">An image for this article is being made.</p>}
         {photoOpen && (
           <div className="wa-photo">
-            <label className="field-label" htmlFor="art-photo-note">Photo note (optional)</label>
+            <label className="field-label" htmlFor="art-photo-note">Image note (optional)</label>
             <input id="art-photo-note" className="field" maxLength={300} placeholder="Leave blank to use the article" value={photoNote} disabled={photo.isPending}
               onChange={(e) => setPhotoNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); photo.mutate() } }} />
-            <p className="wa-meta" role={photo.isPending ? 'status' : undefined}>{photo.isPending ? 'Making the photo. This can take a minute or two.' : 'Costs about $0.06 from the daily limit. The photo goes live when you save.'}</p>
+            <p className="wa-meta" role={photo.isPending ? 'status' : undefined}>{photo.isPending ? 'Making the image. This can take a minute or two.' : 'Costs about $0.01 from the daily limit. The image goes live when you save.'}</p>
             <Problem error={photo.error} />
             <div className="wa-row">
-              <button type="button" className="mig-btn mig-btn-mint" disabled={photo.isPending} onClick={() => photo.mutate()}>{photo.isPending ? 'Generating…' : 'Create photo'}</button>
+              <button type="button" className="mig-btn mig-btn-mint" disabled={photo.isPending} onClick={() => photo.mutate()}>{photo.isPending ? 'Generating…' : 'Create image'}</button>
               <button type="button" className="mig-btn mig-btn-ghost" disabled={photo.isPending} onClick={() => setPhotoOpen(false)}>Cancel</button>
             </div>
           </div>

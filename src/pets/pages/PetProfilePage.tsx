@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Camera, Check, FileText, Pencil, Trash2 } from 'lucide-react'
+import { Wave } from '@/pages/migration/components/site'
 import { canChangeRequest, canWithdrawQuote, usePetActions, type PetActions } from '../components/PetActions'
 import { AvailabilityMark, Badge, Empty, ItemActions, Notice, PetPhoto, RequireHousehold, useAction } from '../components/ui'
 import { BENEFITS, petsPath, TIER_INFO } from '../content'
@@ -82,7 +83,7 @@ function Profile() {
 
   if (!pet)
     return (
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         <Empty title="We could not find that pet"><Link className="mig-btn mig-btn-navy" to={petsPath('my')}>Back to My Pets</Link></Empty>
       </div>
     )
@@ -114,28 +115,38 @@ function Profile() {
 
   return (
     <>
-      <header className="pets-pagehead pets-profilehead" onContextMenu={(e) => actions.openMenu(pet, e)}>
-        <div className="mig-wrap">
-          <Link className="pets-back" to={petsPath('my')}><ArrowLeft size={16} aria-hidden /> My Pets</Link>
-          <div className="pets-profile">
-            <div className="pets-avatar">
-              <PetPhoto pet={pet} />
-              <button type="button" aria-label="Update photo" onClick={() => actions.open('photo', pet.id)}><Camera size={16} /></button>
-            </div>
-            <div className="pets-grow">
-              <h1>{pet.name}</h1>
-              <p>{petSummary(pet)}</p>
-              <Badge tone={status.tone}>{status.label}</Badge>
-            </div>
-            <div className="pets-actions">
-              <button type="button" className="mig-btn pets-btn-light pets-btn-sm" onClick={() => actions.open('edit', pet.id)}><Pencil size={14} aria-hidden /> Edit</button>
-              <button type="button" className="mig-btn pets-btn-light pets-btn-sm" onClick={() => actions.remove(pet.id, 'pet', null, pet.name)}><Trash2 size={14} aria-hidden /> Remove</button>
+      <header className="hero inner dark pets-profilehead" onContextMenu={(e) => actions.openMenu(pet, e)}>
+        <div className="wrap">
+          <div className="solo">
+            <nav className="crumb" aria-label="Breadcrumb">
+              <Link to="/">Home</Link>
+              <span aria-hidden="true">/</span>
+              <Link to={petsPath()}>Pets</Link>
+              <span aria-hidden="true">/</span>
+              <span>{pet.name}</span>
+            </nav>
+            <Link className="pets-back" to={petsPath('my')}><ArrowLeft size={16} aria-hidden /> My Pets</Link>
+            <div className="pets-profile">
+              <div className="pets-avatar">
+                <PetPhoto pet={pet} />
+                <button type="button" aria-label="Update photo" onClick={() => actions.open('photo', pet.id)}><Camera size={16} /></button>
+              </div>
+              <div className="pets-grow">
+                <h1 tabIndex={-1}>{pet.name}</h1>
+                <p>{petSummary(pet)}</p>
+                <Badge tone={status.tone}>{status.label}</Badge>
+              </div>
+              <div className="hero-acts">
+                <button type="button" className="bc-btn line pets-btn-sm" onClick={() => actions.open('edit', pet.id)}><Pencil size={14} aria-hidden /> Edit</button>
+                <button type="button" className="bc-btn line pets-btn-sm" onClick={() => actions.remove(pet.id, 'pet', null, pet.name)}><Trash2 size={14} aria-hidden /> Remove</button>
+              </div>
             </div>
           </div>
         </div>
+        <Wave />
       </header>
 
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         <div className="pets-quick" role="toolbar" aria-label={`Actions for ${pet.name}`}>
           {actions.actionsFor(pet).map(({ id: k, label, icon: Icon, run, disabled }) => (
             <button type="button" key={k} onClick={run} disabled={Boolean(disabled)} title={disabled}>

@@ -59,9 +59,13 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 .bc-site .inner .wave{height:clamp(60px,13vw,170px)}
 .bc-site .inner h1{font-size:clamp(2.5rem,1.8rem + 3.6vw,4.3rem)}.bc-site .inner .lead{color:#e4e9f7;max-width:54ch}
 .bc-site .inner .bc-btn{margin-top:24px}
+.bc-site .inner .hero-acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.bc-site .inner .hero-acts .bc-btn{margin-top:0}
 .bc-site .crumb{display:flex;gap:8px;font-size:.92rem;margin-bottom:12px}.bc-site .crumb a{color:var(--mint);font-weight:600}
 .bc-site .tile{background:var(--mint);border-radius:32px;transform:rotate(3deg);width:min(74vw,300px);aspect-ratio:1.35;display:grid;place-items:center;padding:24px;justify-self:center}
 .bc-site .tile img{transform:rotate(-3deg);max-height:100%;width:auto}
+.bc-site .tile.photo{padding:10px;overflow:hidden}
+.bc-site .tile.photo img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:24px;transform:rotate(-3deg)}
 
 /* cover choices */
 .bc-site .covers{display:grid;gap:14px;margin-top:28px}
@@ -87,7 +91,7 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 
 .bc-site .post{display:flex;flex-direction:column;text-decoration:none;border-radius:var(--r);overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line);transition:transform .25s,box-shadow .25s}
 .bc-site .post:hover{transform:translateY(-4px);box-shadow:0 0 0 2px var(--mint),0 14px 30px rgb(36 54 101/.14)}
-.bc-site .post img{width:100%;aspect-ratio:1.92;object-fit:cover}
+.bc-site .post img{width:100%;aspect-ratio:16/9;object-fit:cover}
 .bc-site .post div{padding:18px 20px 22px;display:grid;gap:8px}.bc-site .post time{font-size:.88rem;color:var(--soft)}.bc-site .post h3{font-size:1.2rem}
 .bc-site .post p{font-size:.95rem;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bc-site .posts{display:grid;gap:20px}
@@ -196,6 +200,7 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 .bc-site .bad::before{content:"!";flex:none;width:20px;height:20px;border-radius:50%;background:var(--err);color:#fff;display:grid;place-items:center;font-size:.8rem;line-height:1;margin-top:1px}
 .bc-site .greviews{margin-top:18px}.bc-site .greviews img{width:170px}
 @media(min-width:980px){.bc-site .greviews img{width:200px}}
+@media(max-width:679px){.bc-site .tile.photo{padding:8px}.bc-site .tile.photo img{border-radius:18px}}
 
 /* partner logos: four identical lists, so sliding by one list loops without a jump */
 .bc-site .slider{overflow:hidden;margin-top:32px;-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}
@@ -335,7 +340,7 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 .bc-site .story-art{position:relative;margin:6px 8px}
 .bc-site .story-art::before{content:"";position:absolute;inset:0;border-radius:28px;background:var(--mint);transform:rotate(4deg)}
 .bc-site .story-art::after{content:"";position:absolute;right:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--coral)}
-.bc-site .story-art img{position:relative;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:28px;transform:rotate(-1.5deg)}
+.bc-site .story-art img{position:relative;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:28px;transform:rotate(-1.5deg)}
 .bc-site .story-main{padding:8px 0 clamp(56px,7vw,90px)}
 .bc-site .story-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:56px}
 .bc-site .story-facts.n1{grid-template-columns:1fr}
@@ -430,3 +435,29 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 .bc-site .story-glance li:first-child .story-go{color:var(--mint)}
 .bc-site .story-you:has(.story-who):has(.story-check){grid-template-columns:1fr 1.6fr;gap:20px}
 }
+
+/* trackers */
+.bc-site .trackers{padding-bottom:8px}
+.bc-site .track-logo{display:block;width:min(220px,70%);height:auto;margin:0 auto 18px}
+.bc-site .track-lead{margin-top:12px}
+.bc-site .track-acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.bc-site .track-stats{display:grid;gap:14px;margin-top:8px}
+.bc-site .track-stats div{padding:24px 20px;border-radius:var(--r);background:var(--navy);color:#fff;text-align:center}
+.bc-site .track-stats div:nth-child(even){background:var(--mint);color:var(--deep)}
+.bc-site .track-stats strong{display:block;font:800 clamp(1.9rem,1.5rem + 1.6vw,2.8rem)/1 var(--head);color:var(--mint)}
+.bc-site .track-stats div:nth-child(even) strong{color:var(--deep)}
+.bc-site .track-stats span{display:block;margin-top:8px;font-weight:600}
+.bc-site .track-plans{display:grid;gap:16px;margin-top:28px}
+.bc-site .track-plan{display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r);background:#fff;box-shadow:0 0 0 1px var(--line)}
+.bc-site .track-plan img,.bc-site .track-plan .empty{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center;background:var(--mist)}
+.bc-site .track-plan .empty{display:grid;place-items:center;font:700 1rem var(--head);color:var(--navy)}
+.bc-site .track-plan div{padding:18px 20px 22px;display:grid;gap:8px;text-align:center;justify-items:center}
+.bc-site .track-plan h3{font-size:1.25rem}
+.bc-site .track-plan .price{margin:0;font:800 1.7rem/1 var(--head);color:var(--navy)}
+.bc-site .track-plan .price span{font:600 .9rem var(--body);color:var(--soft);margin-left:6px}
+.bc-site .track-plan ul{display:grid;gap:6px;margin-top:4px}
+.bc-site .track-plan li{display:flex;align-items:flex-start;justify-content:center;gap:8px;color:var(--soft);font-size:.95rem;line-height:1.4}
+.bc-site .track-plan li svg{flex:none;margin-top:3px;color:#0f7a5a}
+.bc-site .track-note{margin-top:20px;font-size:.92rem;color:var(--soft)}
+@media(min-width:680px){.bc-site .track-stats{grid-template-columns:1fr 1fr;gap:20px}.bc-site .track-plans{grid-template-columns:repeat(2,1fr);gap:20px}}
+@media(min-width:980px){.bc-site .track-plans{grid-template-columns:repeat(4,1fr)}}

@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Building2, ClipboardList, ExternalLink, Loader2, MailPlus, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useMe } from '@/api/hooks'
@@ -6,6 +6,7 @@ import { RoleSwitcher } from '@/components/RoleSwitcher'
 import { cn } from '@/lib/utils'
 import { PLATFORM_ROLE_LABEL } from '@/server/onboarding/config'
 import { LoadingState } from '@/broker/PageHeader'
+import { ensureBrokerStore } from '@/lib/supabase/sync'
 
 const NAV = [
   { to: '/platform/onboarding', label: 'Onboarding queue', icon: ClipboardList },
@@ -16,6 +17,9 @@ const NAV = [
 /** B-Covered staff only. The service layer checks the platform role on every call as well. */
 export default function PlatformLayout() {
   const { data: me, isLoading } = useMe()
+  useEffect(() => {
+    ensureBrokerStore()
+  }, [])
   if (isLoading) {
     return (
       <div className="grid min-h-dvh place-items-center bg-mist">

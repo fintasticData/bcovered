@@ -12,7 +12,6 @@ import {
   markRead,
   summarise,
   type MailCategory,
-  type MailFolder,
   type Mailbox,
   type MailMessage,
 } from './services/mailbox'
@@ -27,7 +26,7 @@ const CATEGORY_LABEL: Record<MailCategory, string> = {
   general: 'General',
 }
 
-const BOXES: { id: MailFolder; label: string }[] = [
+const BOXES: { id: 'inbox' | 'sent' | 'drafts'; label: string }[] = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'sent', label: 'Sent' },
   { id: 'drafts', label: 'Drafts' },
@@ -48,12 +47,24 @@ function quote(m: MailMessage) {
   return `\n\nOn ${new Date(m.receivedAt).toLocaleString()}, ${m.fromName ?? m.fromAddress} wrote:\n${text}`
 }
 
+function mailTo(m: MailMessage) {
+  if (m.meta.mail_to?.length) return m.meta.mail_to
+  const cc = m.meta.cc ?? []
+  return m.toAddresses.filter((a) => !cc.includes(a))
+}
+
+function recipientLine(m: MailMessage) {
+  const to = mailTo(m)
+  const cc = m.meta.cc ?? []
+  return [`To ${to.join(', ') || '—'}`, cc.length ? `CC ${cc.join(', ')}` : ''].filter(Boolean).join(' · ')
+}
+
 /** Virtual inbox: provisioned address, Inbox / Sent / Drafts, member-only compose, Ava digest. */
 export default function MailPage() {
   const auth = useSupabaseAuth()
   const [mailbox, setMailbox] = useState<Mailbox | null>(null)
   const [messages, setMessages] = useState<MailMessage[]>([])
-  const [box, setBox] = useState<MailFolder>('inbox')
+  const [box, setBox] = useState<'inbox' | 'sent' | 'drafts'>('inbox')
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -92,7 +103,7 @@ export default function MailPage() {
   const canSend = mailbox?.source === 'database'
   const inbox = useMemo(() => messages.filter((m) => m.folder === 'inbox'), [messages])
   const summary = useMemo(() => summarise(messages), [messages])
-  const boxCounts: Record<MailFolder, number> = {
+  const boxCounts: Record<'inbox' | 'sent' | 'drafts', number> = {
     inbox: summary.unread,
     sent: messages.filter((m) => m.folder === 'sent').length,
     drafts: messages.filter((m) => m.folder === 'drafts').length,
@@ -120,7 +131,14 @@ export default function MailPage() {
 
   const openMessage = async (m: MailMessage) => {
     if (m.folder === 'drafts') {
-      setComposer({ to: m.toAddresses, subject: m.subject === '(no subject)' ? '' : m.subject, body: m.body ?? '', category: m.category, draftId: m.id })
+      setComposer({
+        to: mailTo(m),
+        cc: m.meta.cc ?? [],
+        subject: m.subject === '(no subject)' ? '' : m.subject,
+        body: m.body ?? '',
+        category: m.category,
+        draftId: m.id,
+      })
       return
     }
     setOpenId(m.id)
@@ -188,6 +206,7 @@ export default function MailPage() {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-navy-700">
             <Inbox className="h-4 w-4 shrink-0" aria-hidden />
             <span className="ava-mail-address">{mailbox.address}</span>
+            {mailbox.publicAddress && <span className="ava-mail-address">{mailbox.publicAddress}</span>}
             <button type="button" className="ava-mail-chip" onClick={() => void copyAddress()} aria-label="Copy inbox address">
               <Copy className="h-3.5 w-3.5" aria-hidden /> {copied ? 'Copied' : 'Copy'}
             </button>
@@ -245,10 +264,11 @@ export default function MailPage() {
           <h3 id="ava-mail-subject" className="mt-2 text-lg font-semibold text-navy-900">{open.subject}</h3>
           <p className="text-sm text-navy-600">
             {open.folder === 'sent' ? (
-              <>To {open.toAddresses.join(', ')}</>
+              recipientLine(open)
             ) : (
               <>
                 {open.fromName ? <strong>{open.fromName}</strong> : null} &lt;{open.fromAddress}&gt;
+                {` · ${recipientLine(open)}`}
               </>
             )}{' '}
             · {new Date(open.receivedAt).toLocaleString()}
@@ -345,7 +365,7 @@ export default function MailPage() {
                     <button type="button" className={cn('ava-mail-row', box === 'inbox' && !m.read && 'is-unread')} onClick={() => void openMessage(m)}>
                       <span className="ava-mail-row-top">
                         <span className="truncate">
-                          {box === 'inbox' ? m.fromName ?? m.fromAddress : `To ${m.toAddresses.join(', ') || '—'}`}
+                          {box === 'inbox' ? m.fromName ?? m.fromAddress : recipientLine(m)}
                         </span>
                         <time dateTime={m.receivedAt}>{when(m.receivedAt)}</time>
                       </span>

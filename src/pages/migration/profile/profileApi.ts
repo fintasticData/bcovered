@@ -14,6 +14,7 @@ import type {
   PolicyMode,
   ProfileActions,
   ProfileData,
+  ProfileItem,
   VehicleCatalogue,
 } from './types'
 import { COVER_FORM, formAnswersFor, storePrefill } from './prefill'
@@ -38,6 +39,7 @@ function asProfile(raw: Record<string, unknown>): ProfileData & { allInOneVisibl
     customer: (raw.customer ?? { firstName: 'there', fullName: '', loginEmail: '' }) as ProfileData['customer'],
     messages: (raw.messages ?? []) as ProfileData['messages'],
     answers: (raw.answers ?? {}) as Answers,
+    items: Array.isArray(raw.items) ? (raw.items as ProfileItem[]) : [],
     quotes: (raw.quotes ?? []) as ProfileData['quotes'],
     pending: (raw.pending ?? []) as ProfileData['pending'],
     documents: (raw.documents ?? []) as ProfileData['documents'],
@@ -57,47 +59,91 @@ function asProfile(raw: Record<string, unknown>): ProfileData & { allInOneVisibl
   }
 }
 
-async function enrichPets(data: ProfileData): Promise<ProfileData> {
-  if (!supabase) return data
-  try {
-    const household = await fetchMyHousehold(supabase)
-    const pets = household?.pets ?? []
-    if (!pets.length) return data
-    const quotes = pets.flatMap((p) => p.quotes ?? [])
-    const docs = pets.flatMap((p) => p.documents ?? [])
-    const quoted = quotes.some((q) => ['offers_ready', 'accepted', 'closed'].includes(q.status) || Boolean(q.comparison))
-    const picked = quotes.some((q) => q.status === 'accepted' || Boolean(q.comparison?.selected_rule_id))
-    const closed = pets.some((p) => p.policy && ['in_force', 'active', 'bound'].includes(p.policy.status))
-    return {
-      ...data,
-      petSteps: {
-        details: true,
-        documents: docs.length > 0,
-        quote: quoted || picked || closed,
-        picked: picked || closed,
-        closed,
-      },
-    }
-  } catch {
-    return data
+function withPets(data: ProfileData, household: Awaited<ReturnType<typeof fetchMyHousehold>> | null): ProfileData {
+  const pets = household?.pets ?? []
+  if (!pets.length) return data
+  const quotes = pets.flatMap((p) => p.quotes ?? [])
+  const docs = pets.flatMap((p) => p.documents ?? [])
+  const quoted = quotes.some((q) => ['offers_ready', 'accepted', 'closed'].includes(q.status) || Boolean(q.comparison))
+  const picked = quotes.some((q) => q.status === 'accepted' || Boolean(q.comparison?.selected_rule_id))
+  const closed = pets.some((p) => p.policy && ['in_force', 'active', 'bound'].includes(p.policy.status))
+  return {
+    ...data,
+    petSteps: {
+      details: true,
+      documents: docs.length > 0,
+      quote: quoted || picked || closed,
+      picked: picked || closed,
+      closed,
+    },
   }
 }
 
-export async function loadProfile(): Promise<ProfileData & { allInOneVisible: boolean; broker: boolean }> {
-  const raw = await rpc<Record<string, unknown>>('customer_profile_get')
+type LoadedProfile = ProfileData & { allInOneVisible: boolean; broker: boolean }
+
+const PROFILE_CACHE = 'bc-profile:'
+
+export function readProfileCache(userId: string | null | undefined): LoadedProfile | null {
+  if (!userId) return null
+  try {
+    const raw = sessionStorage.getItem(PROFILE_CACHE + userId)
+    return raw ? (JSON.parse(raw) as LoadedProfile) : null
+  } catch {
+    return null
+  }
+}
+
+export function writeProfileCache(userId: string | null | undefined, data: LoadedProfile) {
+  if (!userId) return
+  try {
+    sessionStorage.setItem(PROFILE_CACHE + userId, JSON.stringify(data))
+  } catch {
+    /* storage blocked */
+  }
+}
+
+function asItem(raw: unknown): ProfileItem | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Record<string, unknown>
+  if (typeof row.id !== 'string' || typeof row.itemType !== 'string') return null
+  return {
+    id: row.id,
+    itemType: row.itemType as ProfileItem['itemType'],
+    status: (row.status as ProfileItem['status']) || 'awaiting_cover',
+    label: typeof row.label === 'string' && row.label.trim() ? row.label : 'Item',
+    details: row.details && typeof row.details === 'object' ? (row.details as Record<string, unknown>) : {},
+  }
+}
+
+/** Profile and My items. Community, mail alerts and pets fill in afterwards. */
+export async function loadProfileCore(): Promise<LoadedProfile> {
+  const [raw, rows] = await Promise.all([
+    rpc<Record<string, unknown>>('customer_profile_get'),
+    rpc<unknown>('customer_profile_items').catch(() => null),
+  ])
   const data = asProfile(raw)
-  try {
-    const posts = await loadCommunityFeed()
-    if (posts[0]?.title) data.latestCommunity = posts[0].title
-  } catch {
-    // Community is optional on the front tile if the feed is not ready yet.
+  if (rows != null) {
+    data.items = (Array.isArray(rows) ? rows : []).map(asItem).filter((row): row is ProfileItem => Boolean(row))
   }
-  try {
-    data.notifications.mailAlerts = await rpc<boolean>('profile_mail_alerts')
-  } catch {
-    data.notifications.mailAlerts = data.notifications.mailAlerts !== false
+  return { ...data, allInOneVisible: data.allInOneVisible, broker: data.broker }
+}
+
+export async function enrichProfile(data: LoadedProfile): Promise<LoadedProfile> {
+  const [posts, mailAlerts, household] = await Promise.all([
+    loadCommunityFeed().catch(() => [] as CommunityPost[]),
+    rpc<boolean>('profile_mail_alerts').catch(() => data.notifications.mailAlerts !== false),
+    supabase ? fetchMyHousehold(supabase).catch(() => null) : Promise.resolve(null),
+  ])
+  const next: LoadedProfile = {
+    ...data,
+    notifications: { ...data.notifications, mailAlerts: mailAlerts !== false },
   }
-  return { ...(await enrichPets(data)), allInOneVisible: data.allInOneVisible, broker: data.broker }
+  if (posts[0]?.title) next.latestCommunity = posts[0].title
+  return { ...withPets(next, household), allInOneVisible: next.allInOneVisible, broker: next.broker }
+}
+
+export async function loadProfile(): Promise<LoadedProfile> {
+  return enrichProfile(await loadProfileCore())
 }
 
 export async function loadCommunityFeed(): Promise<CommunityPost[]> {
@@ -126,12 +172,12 @@ export async function publishCommunityPost(input: {
 export async function draftCommunityPost(brief: string, kind: CommunityKind) {
   const result = await falApi.chat({
     json: true,
-    max_tokens: 1200,
+    max_tokens: 1800,
     temperature: 0.4,
     messages: [
       {
         role: 'system',
-        content: 'You write BCovered community posts for South African customers. Use calm, practical English. Never include names, ID numbers, phone numbers, personal emails, policy numbers, claim details or individual premiums. Return JSON with keys title, post, articleBody.',
+        content: 'You write BCovered community posts for South African customers. Use calm, practical English. Never include names, ID numbers, phone numbers, personal emails, policy numbers, claim details or individual premiums. Return JSON with keys title, post, articleBody. Keep post short and conversational. Write articleBody as a news article in this format: two short opening paragraphs, then ## section headings, then short paragraphs and - bullet lists, and a closing ## What to check section. Do not invent statistics.',
       },
       {
         role: 'user',
@@ -169,6 +215,16 @@ export function profileActions(opts: {
     },
     async saveAnswers(answers) {
       await rpc('customer_profile_save_answers', { p_answers: answers })
+    },
+    async addItem(itemType) {
+      const row = asItem(await rpc('customer_profile_add_item', { p_item_type: itemType }))
+      if (!row) throw new Error('The item could not be added. Please try again.')
+      return row
+    },
+    async saveItem(id, answers) {
+      const row = asItem(await rpc('customer_profile_save_item', { p_item_id: id, p_answers: answers }))
+      if (!row) throw new Error('The details could not be saved. Please try again.')
+      return row
     },
     async saveMailAlerts(on) {
       await rpc('profile_save_mail_alerts', { p_on: on })

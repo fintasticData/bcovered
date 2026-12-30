@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { ProfileActions, ProfileData, SectionId, VehicleCatalogue } from './types';
 import { Arrow, ProfileContext, SectionLink, Status, useAction } from './shared';
@@ -15,10 +15,12 @@ import './profile.css';
 export interface ProfilePageProps {
   /** Which page to show. Take it from the route. */
   section: SectionId;
-  /** From ?cover= in the address. Opens that cover on Insured items. */
+  /** From ?cover= in the address. Opens that cover on My items. */
   cover?: string;
-  /** From ?box=sent. Opens the Sent folder in the mailbox. */
-  mailBox?: 'sent';
+  /** From ?box=sent|archive|folder. Opens that mailbox view. */
+  mailBox?: 'sent' | 'archive' | 'folder';
+  /** From ?folder=. Opens a user-created mail folder. */
+  mailFolder?: string;
   /** Loaded for the signed-in customer. */
   initialData: ProfileData;
   actions: ProfileActions;
@@ -44,7 +46,7 @@ const SECTIONS: { id: Exclude<SectionId, 'front'>; title: string; lead: string }
   { id: 'details', title: 'Profile', lead: 'The details we hold for you.' },
   { id: 'inbox', title: 'Inbox', lead: 'Private messages, Community posts, and Ava beside your mailbox.' },
   { id: 'community', title: 'Community', lead: 'News, promotions and updates for everyone. Personal details stay in your private inbox.' },
-  { id: 'insured-items', title: 'Insured items', lead: 'Insure each thing on its own policy, or put everything on one.' },
+  { id: 'insured-items', title: 'My items', lead: 'Add what you own, get quotes from these items, and keep already insured items here.' },
   { id: 'quotes', title: 'Quotes', lead: 'Compare freely, then select "Pick Me" on the one you prefer.' },
   { id: 'documents', title: 'Policy documents', lead: 'Already insured? Upload your current policies and keep them all here.' },
   { id: 'settings', title: 'Settings', lead: 'Change your password and choose how we contact you.' },
@@ -54,11 +56,12 @@ const PlainLink = (props: LinkProps) => <a {...props} />;
 
 /** Banner and content only. Keep your existing site header and footer around it. */
 export function ProfilePage({
-  section, cover, mailBox, initialData, actions, catalogue,
+  section, cover, mailBox, mailFolder, initialData, actions, catalogue,
   basePath = '/account', assetPath = '/profile', petHref = '/pets/my', trackerHref = '/cartrack',
   Link = PlainLink, navigate, workHref, extraLinks, allInOneVisible = true, canPublishCommunity = false,
 }: ProfilePageProps) {
   const [data, setData] = useState(initialData);
+  useEffect(() => { setData(initialData); }, [initialData]);
   const session = useAction();
   const context = useMemo(() => ({ basePath, assetPath, petHref, trackerHref, Link, navigate }), [basePath, assetPath, petHref, trackerHref, Link, navigate]);
   const current = SECTIONS.find((s) => s.id === section);
@@ -104,12 +107,25 @@ export function ProfilePage({
                     messages={data.messages}
                     actions={actions}
                     canPublish={canPublishCommunity}
-                    startTab={section === 'community' ? 'community' : mailBox === 'sent' ? 'sent' : 'inbox'}
+                    startTab={section === 'community' ? 'community' : mailBox === 'sent' || mailBox === 'archive' || mailBox === 'folder' ? mailBox : 'inbox'}
+                    startFolderId={mailBox === 'folder' ? mailFolder : undefined}
                     mailAlerts={data.notifications.mailAlerts !== false}
                     onChange={(messages) => setData((d) => ({ ...d, messages }))}
                   />
                 )}
-                {section === 'insured-items' && <InsuredItems key={cover} cover={cover} answers={data.answers} actions={actions} catalogue={catalogue} allInOneVisible={allInOneVisible} onChange={(answers) => setData((d) => ({ ...d, answers }))} />}
+                {section === 'insured-items' && (
+                  <InsuredItems
+                    key={cover}
+                    cover={cover}
+                    answers={data.answers}
+                    items={data.items ?? []}
+                    actions={actions}
+                    catalogue={catalogue}
+                    allInOneVisible={allInOneVisible}
+                    onChange={(answers) => setData((d) => ({ ...d, answers }))}
+                    onItems={(items) => setData((d) => ({ ...d, items }))}
+                  />
+                )}
                 {section === 'quotes' && <Quotes quotes={data.quotes} pending={data.pending} actions={actions} onChange={(quotes) => setData((d) => ({ ...d, quotes }))} />}
                 {section === 'documents' && <PolicyDocuments documents={data.documents} actions={actions} onChange={(update) => setData((d) => ({ ...d, documents: update(d.documents) }))} />}
                 {section === 'settings' && <Settings notifications={data.notifications} actions={actions} onSignOut={signOut} onChange={(notifications) => setData((d) => ({ ...d, notifications }))} />}

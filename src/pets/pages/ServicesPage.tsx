@@ -50,7 +50,7 @@ function Services() {
   return (
     <>
       <PageHead eyebrow="Pet concierge" title="Pet services" lead={hasProviders ? 'Find a provider or ask our concierge to arrange it for you.' : 'Choose a service and our concierge will arrange it for you.'} />
-      <div className="mig-wrap pets-page">
+      <div className="wrap pets-page">
         {household!.pets.length === 0 && (
           <Notice>
             Add a pet before requesting a service. <button type="button" className="pets-link" onClick={() => actions.addPet()}>Add a pet</button>

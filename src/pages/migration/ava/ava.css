@@ -801,8 +801,29 @@ textarea.ava-mail-input {
   color: #5b6478;
 }
 
-.ava-mail-matches button:hover {
+.ava-mail-matches button:hover,
+.ava-mail-matches button.is-picked {
   background: color-mix(in srgb, var(--brand-accent, #8bd8bd) 20%, transparent);
+}
+
+.ava-mail-people {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ava-mail-matches {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.ava-mail-matches button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ava-mail-matches li.ava-mail-hint {
+  padding: 0.55rem 0.75rem;
 }
 
 .ava-mail-hint {

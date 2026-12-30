@@ -48,6 +48,8 @@ export const PAGES: PageMeta[] = [
   ...PRODUCTS.map((p) => page(`/${p.slug}`, `${p.title} | BCovered`, p.description, { service: p.title, faqs: p.faqs })),
   page('/news', 'News | BCovered', 'Insurance news and practical guides for South African drivers and homeowners, from BCovered.'),
   page('/other', 'Other | BCovered', 'Business insurance, Ava and My App from BCovered.'),
+  page('/pets', 'Pet Insurance | BCovered', 'Protect the four-legged members of your family. Compare pet insurance options with BCovered.'),
+  page('/cartrack', 'Trackers | BCovered', 'Protect your vehicle with wireless tags, live GPS tracking, and Vision cameras from Cartrack.'),
   page('/contact-us', 'Contact Us | BCovered', 'Have a question or need help choosing the right cover? Our friendly support team is here to assist you every step of the way.'),
   page('/pi', 'Personal Information | BCovered', 'The BCovered adheres to all regulations and guarantees that none of your information will be used unlawfully or unethically'),
   page('/terms', 'Terms & Conditions | BCovered', 'Read the full BCovered terms and conditions. This page lays out all the provisions and policies related to this website.'),
@@ -59,7 +61,7 @@ export const NOT_FOUND_META: PageMeta = { path: '/404', title: 'Page not found |
 
 export const pageMeta = (path: string) => {
   const clean = path.replace(/\/+$/, '') || '/'
-  return PAGES.find((p) => p.path === clean) ?? (clean.startsWith('/account/') ? PAGES.find((p) => p.path === '/account') : undefined)
+  return PAGES.find((p) => p.path === clean) ?? (clean.startsWith('/account/') ? PAGES.find((p) => p.path === '/account') : undefined) ?? (clean.startsWith('/pets/') ? PAGES.find((p) => p.path === '/pets') : undefined)
 }
 
 export function articleMeta(a: { path: string; title: string; excerpt: string; image_url: string | null; published_at: string | null; updated_at?: string }): PageMeta {

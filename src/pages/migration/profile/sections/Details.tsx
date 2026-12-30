@@ -6,7 +6,8 @@ export function Details({ customer, workHref, extraLinks }: { customer: Customer
   const rows: [string, string | undefined][] = [
     ['Name', customer.fullName],
     ['Login email', customer.loginEmail],
-    ['Member mail', customer.memberMail],
+    ['BCovered mailbox', customer.memberMail],
+    ['Public mailbox', customer.publicMail || customer.loginEmail],
     ['Role', customer.role],
     ['Workspace', customer.workspace],
   ];

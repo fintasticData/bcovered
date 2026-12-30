@@ -10,14 +10,21 @@ export function FrontPage({ data, onSignOut, extraLinks }: { data: ProfileData; 
   const quotes = data.quotes.filter((q) => isValidQuote(q)).length;
   const pending = data.pending.length;
   const docs = data.documents.length;
-  const identity = [data.customer.fullName, data.customer.loginEmail, data.customer.memberMail].filter(Boolean).join(' · ')
+  const myItems = data.items ?? [];
+  const coveredItems = myItems.filter((item) => item.status === 'covered').length;
+  const itemsLine = !myItems.length
+    ? 'Add things to insure'
+    : coveredItems
+      ? `${myItems.length} item${myItems.length === 1 ? '' : 's'} · ${coveredItems} covered`
+      : `${myItems.length} item${myItems.length === 1 ? '' : 's'} to insure`;
+  const identity = [data.customer.fullName, data.customer.memberMail, data.customer.publicMail || data.customer.loginEmail].filter(Boolean).join(' · ')
     || 'Your name, email and role';
 
   const tiles: { id: SectionId; title: string; line: string; icon: string; alert?: boolean }[] = [
     { id: 'details', title: 'Profile', line: identity, icon: 'icon-profile.png' },
     { id: 'inbox', title: 'Inbox', line: unreadCount ? `${unreadCount} unread` : 'All read', icon: 'icon-inbox.svg', alert: unreadAlert },
     { id: 'community', title: 'Community', line: data.latestCommunity || 'News, promotions and updates', icon: 'icon-inbox.svg' },
-    { id: 'insured-items', title: 'Insured items', line: 'Car, contents and building', icon: 'icon-insured-items.png' },
+    { id: 'insured-items', title: 'My items', line: itemsLine, icon: 'icon-insured-items.png' },
     { id: 'quotes', title: 'Quotes', line: quotes ? 'Quotes ready to compare' : pending ? 'Request with BCovered' : 'No valid quotes', icon: 'icon-quotes.png' },
     { id: 'documents', title: 'Policy documents', line: docs === 1 ? '1 document saved' : `${docs} documents saved`, icon: 'icon-policy-documents.png' },
     { id: 'settings', title: 'Settings', line: 'Password and notifications', icon: 'icon-settings.svg' },

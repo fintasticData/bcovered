@@ -1,4 +1,16 @@
 /** Shared community and news copy must stay free of personal details. */
+const POLICY_REFERENCE =
+  /\b(?:policy|claim|quote)\s*(no\.?|number|#)?\s*([A-Z0-9-]{5,})\b/gi
+
+function hasPolicyReference(text: string): boolean {
+  for (const match of text.matchAll(POLICY_REFERENCE)) {
+    const marker = match[1]
+    const id = match[2]
+    if (marker || /\d/.test(id)) return true
+  }
+  return false
+}
+
 export function communityPrivacyProblem(text: string): string | null {
   const value = text.trim()
   if (!value) return 'Write the post before publishing.'
@@ -8,7 +20,7 @@ export function communityPrivacyProblem(text: string): string | null {
   if (emails.some((email) => !/@(?:mail\.)?bcovered\.co\.za$/i.test(email))) {
     return 'Leave personal email addresses out of community posts.'
   }
-  if (/\b(?:policy|claim|quote)\s*(?:no\.?|number|#)?\s*[A-Z0-9-]{5,}\b/i.test(value)) {
+  if (hasPolicyReference(value)) {
     return 'Leave policy, claim and quote numbers out of community posts.'
   }
   return null

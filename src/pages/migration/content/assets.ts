@@ -56,6 +56,8 @@ export const migAssets = {
     logoWhiteHoriz: cartrackMedia('Logo + Guidelines', 'Copy of logo_white_horiz.svg'),
     roadVision: cartrackMedia('Photos', 'BC-Road Camera_Small.png'),
     dualVision: cartrackMedia('Photos', 'Road Vision - Dual Camera_Front_Small.png'),
+    tag: '/migration/images/cartrack-tag.png',
+    quickSilver: '/migration/images/cartrack-quick-silver.png',
     app: cartrackMedia('Photos', 'Cartrack App.png'),
     lifestyle: cartrackMedia('Photos', 'Dual Vision Lifestyle_2 - Copy.jpg'),
   },

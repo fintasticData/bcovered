@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { DEV_SIGN_IN, isDevPath, normaliseNext, signInPath } from '@/lib/routes'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { rememberResetNext, requestPasswordReset } from '@/lib/supabase/accounts'
+import { rememberedLoginEmail } from '@/lib/supabase/rememberedLogin'
 import { useSupabaseAuth } from '@/lib/supabase/client'
 
 export default function ForgotPasswordPage() {
@@ -13,7 +14,7 @@ export default function ForgotPasswordPage() {
   const rawNext = params.get('next')
   const next = rawNext ? normaliseNext(rawNext) : inDev ? DEV_SIGN_IN : null
   const signInHref = inDev ? DEV_SIGN_IN : signInPath(next ?? undefined)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => rememberedLoginEmail())
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,11 +61,12 @@ export default function ForgotPasswordPage() {
               <label htmlFor="forgot-email" className="field-label">Email</label>
               <input
                 id="forgot-email"
+                name="email"
                 type="email"
                 className="field"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
+                autoComplete="username"
                 required
               />
             </div>

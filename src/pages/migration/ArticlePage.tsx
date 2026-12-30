@@ -97,7 +97,7 @@ function Article({ a }: { a: NewsArticle }) {
               )}
             </div>
             <div className="story-art">
-              <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={372} height={193} />
+              <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={960} height={540} />
             </div>
           </div>
           <Wave />

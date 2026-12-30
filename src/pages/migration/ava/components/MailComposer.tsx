@@ -1,26 +1,25 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { Save, Send, Trash2, X } from 'lucide-react'
 import {
   deleteDraft,
-  isMemberAddress,
   MAIL_CATEGORIES,
   saveDraft,
-  searchMembers,
   sendMail,
   type MailCategory,
   type Mailbox,
-  type MemberAddress,
 } from '../services/mailbox'
+import { PeoplePicker } from './PeoplePicker'
 
 export type ComposerDraft = {
   to: string[]
+  cc?: string[]
   subject: string
   body: string
   category: MailCategory
   draftId?: string | null
 }
 
-/** Compose to app members only: recipients come from the member directory or a member address. */
+/** Compose to app members: recipients come from the directory, a BCovered mailbox, or a public email. */
 export function MailComposer({
   mailbox,
   initial,
@@ -33,57 +32,16 @@ export function MailComposer({
   onDone: (notice: string) => void
 }) {
   const [to, setTo] = useState<string[]>(initial.to)
+  const [cc, setCc] = useState<string[]>(initial.cc ?? [])
+  const [showCc, setShowCc] = useState((initial.cc ?? []).length > 0)
   const [subject, setSubject] = useState(initial.subject)
   const [body, setBody] = useState(initial.body)
   const [category, setCategory] = useState<MailCategory>(initial.category)
   const [draftId, setDraftId] = useState<string | null>(initial.draftId ?? null)
-  const [query, setQuery] = useState('')
-  const [matches, setMatches] = useState<MemberAddress[]>([])
   const [busy, setBusy] = useState<'send' | 'save' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [hint, setHint] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    const q = query.trim()
-    if (q.length < 2) {
-      setMatches([])
-      return
-    }
-    const t = window.setTimeout(() => {
-      void searchMembers(q)
-        .then((rows) => setMatches(rows.filter((r) => !to.includes(r.address))))
-        .catch(() => setMatches([]))
-    }, 200)
-    return () => window.clearTimeout(t)
-  }, [query, to])
-
-  const addRecipient = (address: string) => {
-    const a = address.trim().toLowerCase()
-    if (!a) return
-    if (!isMemberAddress(a)) {
-      setHint('Only app members can receive mail for now. Pick someone from the list.')
-      return
-    }
-    setHint(null)
-    setTo((prev) => (prev.includes(a) ? prev : [...prev, a].slice(0, 10)))
-    setQuery('')
-    setMatches([])
-    inputRef.current?.focus()
-  }
-
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',' || e.key === 'Tab') {
-      if (!query.trim()) return
-      e.preventDefault()
-      if (matches[0]) addRecipient(matches[0].address)
-      else addRecipient(query)
-    } else if (e.key === 'Backspace' && !query && to.length) {
-      setTo((prev) => prev.slice(0, -1))
-    }
-  }
-
-  const mail = () => ({ to, subject, body, category, draftId })
+  const mail = () => ({ to, cc, subject, body, category, draftId })
 
   const save = async () => {
     setBusy('save')
@@ -134,47 +92,24 @@ export function MailComposer({
         </button>
       </div>
       <p className="ava-mail-compose-note">
-        From <strong>{mailbox.address}</strong> · App members only for now
+        From <strong>{mailbox.address}</strong>
+        {mailbox.publicAddress ? <> · Public mailbox <strong>{mailbox.publicAddress}</strong></> : null}
+        {' '}· Mail stays in the app
       </p>
 
-      <label className="ava-mail-field-label" htmlFor="mail-to">To</label>
-      <div className="ava-mail-to" onClick={() => inputRef.current?.focus()}>
-        {to.map((a) => (
-          <span key={a} className="ava-mail-chip">
-            {a}
-            <button type="button" aria-label={`Remove ${a}`} onClick={() => setTo((prev) => prev.filter((x) => x !== a))}>
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
-        <input
-          id="mail-to"
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onKey}
-          placeholder={to.length ? '' : 'Type a member name'}
-          autoComplete="off"
-          aria-autocomplete="list"
-          aria-controls="mail-to-list"
-        />
-      </div>
-      {matches.length > 0 && (
-        <ul id="mail-to-list" className="ava-mail-matches" role="listbox">
-          {matches.map((m) => (
-            <li key={m.address}>
-              <button type="button" role="option" aria-selected={false} onClick={() => addRecipient(m.address)}>
-                <strong>{m.displayName}</strong>
-                <span>{m.address}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      <PeoplePicker
+        variant="ava"
+        label="To"
+        selected={to}
+        blocked={cc}
+        onChange={setTo}
+        hint="Search and tick more than one person. A comma starts the next search."
+      />
+      {showCc ? (
+        <PeoplePicker variant="ava" label="CC" selected={cc} blocked={to} onChange={setCc} />
+      ) : (
+        <button type="button" className="ava-mail-chip" onClick={() => setShowCc(true)}>Add CC</button>
       )}
-      {query.trim().length >= 2 && matches.length === 0 && !isMemberAddress(query) && (
-        <p className="ava-mail-hint">No app member matches “{query.trim()}”.</p>
-      )}
-      {hint && <p className="ava-mail-hint">{hint}</p>}
 
       <div className="ava-mail-compose-row">
         <div className="min-w-0 flex-1">
@@ -214,7 +149,7 @@ export function MailComposer({
         <button
           type="button"
           className="rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm font-semibold text-navy-800 hover:border-brand-300 disabled:opacity-60"
-          disabled={busy !== null || (!subject.trim() && !body.trim() && to.length === 0)}
+          disabled={busy !== null || (!subject.trim() && !body.trim() && to.length === 0 && cc.length === 0)}
           onClick={() => void save()}
         >
           <Save className="mr-1 inline h-4 w-4" aria-hidden /> {busy === 'save' ? 'Saving…' : 'Save draft'}

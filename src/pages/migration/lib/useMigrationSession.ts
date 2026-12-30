@@ -4,7 +4,7 @@ import { clearPersistentConversations } from '@/api/conversations'
 import { useMe, useSignOut } from '@/api/hooks'
 import { humanise } from '@/components/StatusBadge'
 import { normaliseNext, SITE_HOME } from '@/lib/routes'
-import { supabaseAuth, useSupabaseAuth } from '@/lib/supabase/client'
+import { supabaseAuth, useAuthRestored, useSupabaseAuth } from '@/lib/supabase/client'
 import { PLATFORM_ROLE_LABEL, ROLE_LABEL } from '@/server/onboarding/config'
 
 const GUEST_KEY = 'bc-mig-guest'
@@ -54,6 +54,7 @@ export function initials(name: string | null | undefined): string {
 /** Login state for the migration site: real Supabase login, browser-session guest, or signed out. */
 export function useMigrationSession() {
   const auth = useSupabaseAuth()
+  const restored = useAuthRestored()
   const guest = useSyncExternalStore(migrationGuest.subscribe, readGuest, () => false)
   const { data: me } = useMe()
   const signOutMutation = useSignOut()
@@ -84,6 +85,7 @@ export function useMigrationSession() {
 
   return {
     status,
+    restored,
     configured: auth.status !== 'unconfigured',
     email: auth.email ?? (me as { email?: string } | undefined)?.email ?? null,
     authUserId: auth.userId,

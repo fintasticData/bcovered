@@ -99,7 +99,7 @@ export default function MigrationLayout() {
         <MigrationHeader open={menu} onToggle={() => setMenu((m) => !m)} />
       </div>
       <main id="main" tabIndex={-1} className={legacy && pathname !== SYSTEMS ? 'mig-main outline-none' : 'bc-site'}>
-        <Suspense fallback={<div style={{ minHeight: '70vh' }} />}>
+        <Suspense fallback={<div className="bc-site" style={{ minHeight: '70vh', padding: '48px 24px' }} role="status">Loading…</div>}>
           <Outlet />
         </Suspense>
       </main>

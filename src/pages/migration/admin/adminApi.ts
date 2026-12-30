@@ -56,7 +56,7 @@ export type Settings = {
 }
 
 export type ArticleStatus = 'draft' | 'held' | 'published' | 'unpublished'
-export type ImageMeta = { url?: string; shot?: string; look?: string; concept?: string; prompt?: string; model?: string; cost_usd?: number; created_at?: string }
+export type ImageMeta = { url?: string; shot?: string; look?: string; concept?: string; headline?: string; prompt?: string; model?: string; cost_usd?: number; created_at?: string }
 export type Article = {
   id: string
   path: string
@@ -118,7 +118,7 @@ export const adminApi = {
       const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
       throw new Error(body?.message ?? body?.error ?? error.message)
     }
-    if (!data?.image_url) throw new Error(data?.message ?? 'The photo could not be created.')
+    if (!data?.image_url) throw new Error(data?.message ?? 'The image could not be created.')
     return data as { image_url: string; image_meta: ImageMeta }
   },
 

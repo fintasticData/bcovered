@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ensureMyMailbox, isMemberAddress, listMessages, markRead, sendMail, summarise, type MailMessage } from '../services/mailbox'
+import { directoryQuery, ensureMyMailbox, isDeliverableAddress, isMemberAddress, listMessages, markRead, sendMail, summarise, type MailMessage } from '../services/mailbox'
 
 const msg = (over: Partial<MailMessage>): MailMessage => ({
   id: Math.random().toString(36),
@@ -14,6 +14,8 @@ const msg = (over: Partial<MailMessage>): MailMessage => ({
   threadId: null,
   receivedAt: new Date().toISOString(),
   read: false,
+  userFolderId: null,
+  filedFrom: null,
   meta: {},
   ...over,
 })
@@ -61,6 +63,17 @@ describe('virtual mailbox', () => {
   it('recognises member addresses only', () => {
     expect(isMemberAddress('naledi@mail.bcovered.co.za')).toBe(true)
     expect(isMemberAddress('someone@gmail.com')).toBe(false)
+  })
+
+  it('searches the name after a comma when adding another person', () => {
+    expect(directoryQuery('Clinton Reddy, sha')).toBe('sha')
+    expect(directoryQuery('lemarkib@gmail.com')).toBe('lemarkib@gmail.com')
+  })
+
+  it('accepts a public mailbox address for in-app delivery', () => {
+    expect(isDeliverableAddress('lemark@mail.bcovered.co.za')).toBe(true)
+    expect(isDeliverableAddress('lemarkib@gmail.com')).toBe(true)
+    expect(isDeliverableAddress('not-an-address')).toBe(false)
   })
 
   it('guests cannot send', async () => {
