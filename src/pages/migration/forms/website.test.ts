@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
 import { chooseLook, composePrompt, directorInput, fallbackBrief, leftoverTitleWords, normaliseBrief, pickShot, SHOTS, thumbHeadline } from '../../../../supabase/functions/website-news-worker/imageRules'
 import { articleHref, headTags, NOT_FOUND_META, pageMeta, PAGES } from '../content/seo'
+import { articleSharePayload, articleShareUrl, emailShareHref, shareMessage, whatsappShareHref } from '../lib/shareArticle'
 import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
 import { isoYears, problem, validSaid } from './validate'
@@ -69,6 +70,13 @@ describe('website metadata and access', () => {
     expect(new Set(PAGES.map((p) => p.path)).size).toBe(PAGES.length)
     expect(headTags(NOT_FOUND_META)[0].attrs.content).toBe('noindex')
     expect(articleHref('/result/Articles/#A')).toBe('/result/Articles/%23A')
+    expect(articleShareUrl('/news/hail-season')).toBe('https://www.bcovered.co.za/news/hail-season')
+    expect(articleShareUrl('/result/Articles/#A')).toBe('https://www.bcovered.co.za/result/Articles/%23A')
+    const share = articleSharePayload({ title: 'Hail season', excerpt: 'Protect your car.', path: '/news/hail-season' })
+    expect(share.url).toBe('https://www.bcovered.co.za/news/hail-season')
+    expect(shareMessage(share)).toContain('https://www.bcovered.co.za/news/hail-season')
+    expect(whatsappShareHref(share)).toContain('wa.me')
+    expect(emailShareHref(share)).toContain('mailto:')
     expect(pageMeta('/account/quotes')?.title).toBe('Profile | BCovered')
     expect(pageMeta('/account/mail')?.noindex).toBe(true)
     expect(pageMeta('/account/community')?.title).toBe('Profile | BCovered')

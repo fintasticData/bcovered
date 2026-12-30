@@ -4,6 +4,7 @@ import { formatDate } from '../rules';
 import { Chevron, Status, useAction, useProfile } from '../shared';
 import { communityPrivacyProblem } from '../privacy';
 import { draftCommunityPost, loadCommunityFeed, publishCommunityPost } from '../profileApi';
+import { ShareArticle } from '../../components/ShareArticle';
 
 const FILTERS: { id: 'all' | CommunityKind; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -114,7 +115,7 @@ export function Community({
       {visible.map((post) => {
         const open = openId === post.id;
         return (
-          <article key={post.id} className="bcp-card bcp-card--padded">
+          <article key={post.id} className="bcp-card bcp-card--padded bcp-community-post">
             {post.imageUrl
               ? <img className="bcp-community-image" src={post.imageUrl} alt="" width={640} height={360} />
               : waitingForImage(post)
@@ -127,6 +128,7 @@ export function Community({
             <div className="bcp-actions">
               <button type="button" className="bcp-textbutton" onClick={() => setOpenId(open ? null : post.id)}>{open ? 'Show less' : 'Read more'}</button>
               {post.newsPath && <Link href={post.newsPath} className="bcp-button bcp-button--outline">Open news article</Link>}
+              <ShareArticle title={post.title} path={post.newsPath} excerpt={post.body} text={post.body} variant="profile" />
             </div>
           </article>
         );

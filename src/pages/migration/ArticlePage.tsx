@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Banknote, Car, Check, CircleCheck, CloudLightning, Cpu, FileText, House, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
 import { ArticleBlocks } from './components/ArticleBody'
+import { ShareArticle } from './components/ShareArticle'
 import { FinalCta, Hero, Icon, Post, Wave } from './components/site'
 import { websiteImage } from './content/assets'
 import { articleMeta, NOT_FOUND_META } from './content/seo'
@@ -87,6 +88,7 @@ function Article({ a }: { a: NewsArticle }) {
                 <span className="story-cat">{p.category}</span>
                 {a.published_at && <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>}
                 <span><Icon name="clock" /> {p.read_minutes} min read</span>
+                <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
               </div>
               <h1 tabIndex={-1}>{a.title}</h1>
               {p.big_picture && (
@@ -224,6 +226,9 @@ function Article({ a }: { a: NewsArticle }) {
               </ul>
             </aside>
           )}
+          <div className="story-share">
+            <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
+          </div>
           <p className="note">This article is general information and is not financial advice.</p>
         </div>
       </article>

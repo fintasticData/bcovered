@@ -105,6 +105,12 @@
 .bcp .bcp-panel .bcp-button--outline { margin-top: 26px; background: transparent; }
 .bcp .bcp-button--picked { background: var(--bcp-navy); color: #fff; }
 .bcp .bcp-textbutton { align-self: flex-start; min-height: 44px; padding: 0 8px; border: 0; background: none; font-weight: 600; text-decoration: underline; }
+.bcp .share-article { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.bcp .share-article .bcp-button { min-height: 44px; padding: 6px 18px; }
+.bcp .share-article__menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 8; display: grid; min-width: 168px; padding: 8px; border: 1px solid var(--bcp-line); border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgb(36 54 101 / .16); }
+.bcp .share-article__menu button, .bcp .share-article__menu a { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; text-align: left; }
+.bcp .share-article__menu button:hover, .bcp .share-article__menu a:hover { background: var(--bcp-pale); }
+.bcp .share-article__note { margin: 0; font-size: 14px; font-weight: 600; color: var(--bcp-good); }
 .bcp .bcp-center { display: block; margin: 28px auto 0; }
 .bcp-details { display: flex; flex-direction: column; gap: 14px; }
 .bcp-details dt { font-size: 14px; color: var(--bcp-muted); }
@@ -293,6 +299,8 @@
 .bcp-quote-empty > div { flex: 1 1 240px; }
 .bcp-card--padded > .bcp-pill { margin: 10px 0 12px; }
 #community-create, #mail-compose { scroll-margin-top: 188px; }
+.bcp-community-post { overflow: visible; }
+.bcp-community-post .share-article { z-index: 5; }
 .bcp-community-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 0 0 12px; border-radius: 18px; background: var(--bcp-pale); }
 .bcp-community-image--wait { display: flex; align-items: center; justify-content: center; color: var(--bcp-navy); font-weight: 700; }
 .bcp-quote-unquoted { margin-top: 8px; }

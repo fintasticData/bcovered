@@ -4,6 +4,7 @@ import { websiteImage } from '../content/assets'
 import { ADD_ONS, BENEFITS, COVERS, PARTNERS, PET_COVER, QUOTE_LINK, STEPS, type Art, type Faq } from '../content/website'
 import { articleHref } from '../content/seo'
 import { formatNewsDate, newsDay, type NewsCard } from '../lib/websiteApi'
+import { ShareArticle } from './ShareArticle'
 
 const ICONS = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
@@ -307,20 +308,25 @@ export function Faqs({ items }: { items: Faq[] }) {
 export function Post({ a }: { a: NewsCard }) {
   const p = (a.profile ?? {}) as { category?: string; read_minutes?: number }
   return (
-    <Link className="post" to={articleHref(a.path)}>
-      <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={640} height={360} loading="lazy" />
-      <div>
-        {p.category && <span className="post-cat">{p.category}</span>}
-        {a.published_at && (
-          <span className="post-meta">
-            <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>
-            {p.read_minutes ? ` · ${p.read_minutes} min read` : ''}
-          </span>
-        )}
-        <h3>{a.title}</h3>
-        {a.excerpt && <p>{a.excerpt}</p>}
+    <article className="post">
+      <Link className="post-link" to={articleHref(a.path)}>
+        <img src={a.image_url || websiteImage('news-1.webp')} alt="" width={640} height={360} loading="lazy" />
+        <div>
+          {p.category && <span className="post-cat">{p.category}</span>}
+          {a.published_at && (
+            <span className="post-meta">
+              <time dateTime={newsDay(a.published_at)}>{formatNewsDate(a.published_at)}</time>
+              {p.read_minutes ? ` · ${p.read_minutes} min read` : ''}
+            </span>
+          )}
+          <h3>{a.title}</h3>
+          {a.excerpt && <p>{a.excerpt}</p>}
+        </div>
+      </Link>
+      <div className="post-share">
+        <ShareArticle title={a.title} path={a.path} excerpt={a.excerpt} />
       </div>
-    </Link>
+    </article>
   )
 }
 
