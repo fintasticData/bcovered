@@ -251,6 +251,7 @@ html.bc-html{scroll-behavior:smooth;scroll-padding-top:92px;-webkit-text-size-ad
 .bc-site .top.dark .acct-me{background:#fff;border-color:#fff;color:var(--navy)}
 .bc-site .top.dark .acct-me:hover{background:var(--mist)}
 .bc-site .acct-me b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font:800 .95rem var(--head)}
+.bc-site .acct-mail{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--coral);color:#061430;font:800 12px/22px var(--body);text-align:center}
 .bc-site .acct-menu{position:absolute;right:0;top:calc(100% + 10px);width:270px;padding:10px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line),0 18px 44px rgb(26 40 80/.22);z-index:2}
 .bc-site .acct-menu :focus-visible{outline-color:#0f7a5a}
 .bc-site .acct-who{display:grid;gap:2px;padding:8px 12px 12px;margin-bottom:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}

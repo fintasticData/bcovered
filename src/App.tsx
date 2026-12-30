@@ -156,7 +156,9 @@ const MigrationBusinessPage = lazy(() => import('./pages/migration/BusinessPage'
 const MigrationBusinessRisksPage = lazy(() => import('./pages/migration/BusinessRisksPage'))
 const MigrationFleetWorkspacePage = lazy(() => import('./pages/migration/FleetWorkspacePage'))
 const MigrationSignInPage = lazy(() => import('./pages/migration/SignInPage'))
-const MigrationAccountPage = lazy(() => import('./pages/migration/AccountPage'))
+const MigrationAccountPage = lazy(() => import('./pages/migration/ProfileAccountPage'))
+const DeskMailPage = lazy(() => import('./pages/migration/admin/DeskMailPage'))
+const ProfileOpsPage = lazy(() => import('./pages/migration/admin/ProfileOpsPage'))
 const MigrationAccessPage = lazy(() => import('./pages/migration/AccessPage'))
 const MigrationNotFoundPage = lazy(() => import('./pages/migration/NotFoundPage'))
 const MigrationAvaMailPage = lazy(() => import('./pages/migration/ava/MailPage'))
@@ -382,6 +384,29 @@ export default function App() {
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="account" element={<MigrationAccountPage />} />
+          <Route path="account/details" element={<MigrationAccountPage />} />
+          <Route path="account/inbox" element={<MigrationAccountPage />} />
+          <Route path="account/community" element={<MigrationAccountPage />} />
+          <Route path="account/insured-items" element={<MigrationAccountPage />} />
+          <Route path="account/quotes" element={<MigrationAccountPage />} />
+          <Route path="account/documents" element={<MigrationAccountPage />} />
+          <Route path="account/settings" element={<MigrationAccountPage />} />
+          <Route
+            path="account/mail"
+            element={
+              <AccessGate area="website_admin">
+                <DeskMailPage />
+              </AccessGate>
+            }
+          />
+          <Route
+            path="account/profile-ops"
+            element={
+              <AccessGate area="website_admin">
+                <ProfileOpsPage />
+              </AccessGate>
+            }
+          />
           <Route
             path="account/access"
             element={

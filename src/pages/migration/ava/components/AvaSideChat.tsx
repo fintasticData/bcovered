@@ -15,6 +15,7 @@ import { useMe } from '@/api/hooks'
 import { avaWorkspaceStore } from '../avaWorkspaceStore'
 import { migrationTurn } from '../services/migrationTurn'
 import { isQeIntent, qeViaAva, type AvaQuoteInline } from '../services/qeViaAva'
+import { saveAvaQuoteToProfile } from '../services/saveAvaQuoteToProfile'
 import {
   applyChatAnswer,
   draftSummary,
@@ -375,9 +376,10 @@ export function AvaSideChat({
         if (qe) {
           if (customRequest) setIntakeActive(false)
           applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
+          const saved = qe.quoteInline ? await saveAvaQuoteToProfile(qe.quoteInline) : null
           patchAva(avaId, {
             pending: false,
-            text: qe.reply,
+            text: saved ? `${qe.reply}\n\n${saved.message}` : qe.reply,
             steps: qe.steps,
             kind: 'quotes',
             actions: qe.actions as ChipAction[],
@@ -560,9 +562,10 @@ export function AvaSideChat({
         })
         if (qe) {
           applyTurnObjects({ ...qe, displayedOrder: snap.state.displayedOrder, selected: snap.state.selected })
+          const saved = qe.quoteInline ? await saveAvaQuoteToProfile(qe.quoteInline) : null
           patchAva(avaId, {
             pending: false,
-            text: qe.reply,
+            text: saved ? `${qe.reply}\n\n${saved.message}` : qe.reply,
             steps: qe.steps,
             kind: 'quotes',
             quote: qe.quoteInline ?? null,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canAccess } from '@/lib/access'
 import { chooseLook, composePrompt, directorInput, fallbackBrief, normaliseBrief, pickShot, SHOTS } from '../../../../supabase/functions/website-news-worker/imageRules'
-import { articleHref, headTags, NOT_FOUND_META, PAGES } from '../content/seo'
+import { articleHref, headTags, NOT_FOUND_META, pageMeta, PAGES } from '../content/seo'
 import { blocksOf, normaliseProfile, unsupportedFigures } from '../lib/articleProfile'
 import { FORMS, formFields, serverSpec } from './formSpec'
 import { isoYears, problem, validSaid } from './validate'
@@ -59,6 +59,9 @@ describe('website metadata and access', () => {
     expect(new Set(PAGES.map((p) => p.path)).size).toBe(PAGES.length)
     expect(headTags(NOT_FOUND_META)[0].attrs.content).toBe('noindex')
     expect(articleHref('/result/Articles/#A')).toBe('/result/Articles/%23A')
+    expect(pageMeta('/account/quotes')?.title).toBe('Profile | BCovered')
+    expect(pageMeta('/account/mail')?.noindex).toBe(true)
+    expect(pageMeta('/account/community')?.title).toBe('Profile | BCovered')
   })
 
   it('limits website admin to the owner and developers', () => {

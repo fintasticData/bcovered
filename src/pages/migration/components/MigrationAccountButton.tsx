@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { AppWindow, KeyRound, LayoutGrid, LogIn, LogOut, PawPrint, Settings2, UserRound } from 'lucide-react'
+import { AppWindow, Inbox, KeyRound, LayoutGrid, LogIn, LogOut, PawPrint, Settings2, UserRound } from 'lucide-react'
 import { ACCESS_ROLE_LABEL } from '@/lib/access'
 import { ACCOUNT, APP_BASE, avaPath, SIGN_IN, signInPath, SITE_HOME, SYSTEMS } from '@/lib/routes'
 import { initials, migrationGuest, useMigrationSession } from '../lib/useMigrationSession'
 import { useRestrictedLinks } from '../lib/useRestrictedLinks'
+import { loadUnreadMail } from '../profile/profileAva'
 
 const AUTH_PAGES = [SIGN_IN, '/forgot-password', '/reset-password']
 
@@ -15,8 +16,9 @@ function signInHref(pathname: string) {
 function useAccountLinks() {
   const { access, links } = useRestrictedLinks()
   const items = [
+    { to: `${ACCOUNT}/inbox`, label: 'Inbox', icon: Inbox },
     { to: ACCOUNT, label: 'Account', icon: UserRound },
-    { to: `${ACCOUNT}#password`, label: 'Change password', icon: KeyRound },
+    { to: `${ACCOUNT}/settings`, label: 'Change password', icon: KeyRound },
     { to: APP_BASE, label: 'My App', icon: AppWindow },
     { to: '/pets/my', label: 'My Pets', icon: PawPrint },
     { to: avaPath('desk'), label: 'Ava Work', icon: LayoutGrid },
@@ -31,8 +33,25 @@ export function MigrationAccountButton() {
   const { access, items } = useAccountLinks()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (s.status !== 'signed_in') { setUnread(0); return }
+    let live = true
+    const refresh = () => {
+      loadUnreadMail().then((row) => {
+        if (live) setUnread(row.mailAlerts ? row.unread : 0)
+      }).catch(() => undefined)
+    }
+    refresh()
+    window.addEventListener('bcp-unread-changed', refresh)
+    return () => {
+      live = false
+      window.removeEventListener('bcp-unread-changed', refresh)
+    }
+  }, [s.status, pathname])
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -74,11 +93,12 @@ export function MigrationAccountButton() {
         className="acct-btn acct-me"
         aria-expanded={open}
         aria-controls="acct-menu"
-        aria-label={`Account menu for ${s.name ?? 'you'}`}
+        aria-label={unread ? `Account menu for ${s.name ?? 'you'}, ${unread} unread messages` : `Account menu for ${s.name ?? 'you'}`}
         onClick={() => setOpen((v) => !v)}
       >
         <b aria-hidden="true">{initials(s.name) || 'Me'}</b>
         <span>Account</span>
+        {unread > 0 && <i className="acct-mail" aria-hidden="true">{unread > 9 ? '9+' : unread}</i>}
       </button>
       {open && (
         <div className="acct-menu" id="acct-menu">

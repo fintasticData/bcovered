@@ -159,9 +159,9 @@ function requireDatabase(mailbox: Mailbox) {
   return supabase
 }
 
-/** App-member address book (other members only). */
+/** App-member address book (other members only). An empty query lists members for the dropdown. */
 export async function searchMembers(query: string): Promise<MemberAddress[]> {
-  if (!supabase || !useDatabase() || query.trim().length < 2) return []
+  if (!supabase || !useDatabase()) return []
   const { data, error } = await supabase.rpc('mailbox_directory', { p_query: query.trim() })
   if (error) throw new Error(error.message)
   return (data as { address: string; display_name: string }[]).map((r) => ({ address: r.address, displayName: r.display_name }))

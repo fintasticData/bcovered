@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Icon } from '../components/site'
 import { searchVehicles, submitWebsiteForm, suburbsFor, WebsiteError, type Answers } from '../lib/websiteApi'
 import { formFields, type Field, type FormSpec } from './formSpec'
+import { advanceQueue, nextQueuedForm, prefillForCover, readPrefill, storePrefill } from '../profile/prefill'
 import { dateRange, problem, yearsIn } from './validate'
 
 const str = (a: Answers, k: string) => (typeof a[k] === 'string' ? (a[k] as string) : '')
@@ -246,7 +247,7 @@ const PiLink = () => <Link to="/pi">www.bcovered.co.za/pi</Link>
 
 export function SteppedForm({ spec }: { spec: FormSpec }) {
   const [at, setAt] = useState(0)
-  const [answers, setAnswers] = useState<Answers>({})
+  const [answers, setAnswers] = useState<Answers>(() => readPrefill(spec.type) ?? {})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [consent, setConsent] = useState(false)
   const [marketing, setMarketing] = useState(false)
@@ -337,6 +338,8 @@ export function SteppedForm({ spec }: { spec: FormSpec }) {
     }
   }
 
+  const queued = nextQueuedForm()
+
   if (reference)
     return (
       <div className="bc-card" id="quote-form" ref={card}>
@@ -347,6 +350,21 @@ export function SteppedForm({ spec }: { spec: FormSpec }) {
           </h3>
           <p>{spec.done.body}</p>
           <p className="hint">Reference: {reference}</p>
+          {queued && (
+            <p>
+              <Link
+                className="bc-btn navy"
+                to={queued.path}
+                onClick={() => {
+                  const payload = prefillForCover(queued.cover)
+                  const next = advanceQueue()
+                  if (payload) storePrefill(payload, next)
+                }}
+              >
+                Continue to the next cover
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     )

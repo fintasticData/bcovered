@@ -89,6 +89,7 @@ export function documentTitleFor(pathname: string) {
   if (isUnder(pathname, MCP_PATH)) return 'MCP · BCovered'
   if (isUnder(pathname, '/pets')) return 'Pet Insurance · BCovered'
   if (pathname === SYSTEMS) return 'Systems · BCovered'
+  if (pathname === ACCOUNT || pathname.startsWith(`${ACCOUNT}/`)) return 'Profile · BCovered'
   return SITE_TITLE
 }
 

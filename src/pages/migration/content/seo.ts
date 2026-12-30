@@ -38,8 +38,8 @@ function graph(path: string, title: string, extra: { service?: string; faqs?: Fa
   return { '@context': 'https://schema.org', '@graph': g }
 }
 
-const page = (path: string, title: string, description: string, extra?: { service?: string; faqs?: Faq[] }): PageMeta => ({
-  path, title, description, jsonLd: graph(path, title, extra),
+const page = (path: string, title: string, description: string, extra?: { service?: string; faqs?: Faq[]; noindex?: boolean }): PageMeta => ({
+  path, title, description, noindex: extra?.noindex, jsonLd: graph(path, title, extra),
 })
 
 export const PAGES: PageMeta[] = [
@@ -52,11 +52,15 @@ export const PAGES: PageMeta[] = [
   page('/pi', 'Personal Information | BCovered', 'The BCovered adheres to all regulations and guarantees that none of your information will be used unlawfully or unethically'),
   page('/terms', 'Terms & Conditions | BCovered', 'Read the full BCovered terms and conditions. This page lays out all the provisions and policies related to this website.'),
   page('/sitemap', 'Sitemap | BCovered', 'Every page on the BCovered website.'),
+  page('/account', 'Profile | BCovered', 'Your BCovered profile, quotes and policy documents.', { noindex: true }),
 ]
 
 export const NOT_FOUND_META: PageMeta = { path: '/404', title: 'Page not found | BCovered', description: '', noindex: true }
 
-export const pageMeta = (path: string) => PAGES.find((p) => p.path === (path.replace(/\/+$/, '') || '/'))
+export const pageMeta = (path: string) => {
+  const clean = path.replace(/\/+$/, '') || '/'
+  return PAGES.find((p) => p.path === clean) ?? (clean.startsWith('/account/') ? PAGES.find((p) => p.path === '/account') : undefined)
+}
 
 export function articleMeta(a: { path: string; title: string; excerpt: string; image_url: string | null; published_at: string | null; updated_at?: string }): PageMeta {
   const url = abs(articleHref(a.path))
